@@ -66,8 +66,8 @@ main.texts-wide { max-width: 76rem; }
 .tx-notes li::marker { color: var(--accent, currentColor); }
 /* while a page loads (loading(), loaderEl(), card() in js/reader.js): an empty place for the text */
 .tx-loading { min-height: 60vh; }
-/* the loading page: fixed in the middle of the screen, a turning ring and one line, no box */
-.tx-loader { position: fixed; left: 50%; top: 50%; z-index: 1005; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: .35rem; max-width: min(16rem, 86vw); text-align: center; color: #8a8a8a; font-size: .8rem; pointer-events: none; }
+/* the loading page: in the empty place of the text, sticky in the middle of the screen; a turning ring and one line, no box */
+.tx-loader { position: sticky; top: calc(50vh - 1.5rem); display: flex; flex-direction: column; align-items: center; gap: .35rem; max-width: min(16rem, 86vw); margin: 0 auto; padding-top: 2rem; text-align: center; color: #8a8a8a; font-size: .8rem; line-height: 1.35; pointer-events: none; }
 .tx-loader[hidden] { display: none; }
 .tx-loader-ring { width: 1.2rem; height: 1.2rem; border-radius: 50%; border: 2px solid rgba(138, 138, 138, .25); border-top-color: #8a8a8a; animation: tx-spin .8s linear infinite; }
 @keyframes tx-spin { to { transform: rotate(360deg); } }
