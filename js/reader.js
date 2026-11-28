@@ -494,6 +494,72 @@
     document.querySelectorAll(`[data-k="${k}"]`).forEach(e => e.classList.toggle("on", on));
   }
 
+  // ---------- swiping on a phone turns the page, as in the viewer of the dictionaries (dict/viewer.js): the text follows the finger and tilts
+  // around the point where it is held, a pill at the edge shows the target page; released after 80px the old page slides out, the new one in.
+  // A finger to the left = the next page. Only a clearly horizontal drag counts, so scrolling stays as it is.
+  function swipe(reader, box) {
+    const COMMIT = 80, DAMP = .6, TILT = 10;
+    const quiet = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const hint = side => { const h = el("div", { class: `tx-swipe tx-swipe-${side}`, "aria-hidden": "true" }, el("i", { class: `bi bi-chevron-${side === "prev" ? "left" : "right"}` }), el("span")); document.body.append(h); return h; };
+    const hints = { prev: hint("prev"), next: hint("next") };
+    let drag = null, busy = false;
+    const valid = t => t >= 1 && t <= canvases.length;
+    const clearHints = () => Object.values(hints).forEach(h => { h.style.opacity = 0; h.classList.remove("is-ready"); });
+    const move = dx => {
+      const target = p + (dx < 0 ? 1 : -1), ok = valid(target);
+      const tilt = quiet() ? 0 : Math.max(-TILT, Math.min(TILT, dx / box.clientWidth * TILT * (ok ? 1 : .3)));
+      box.style.transition = "none"; box.style.transform = `translateX(${dx * (ok ? DAMP : .2)}px) rotate(${tilt}deg)`;
+      for (const [h, side] of [[hints.prev, 1], [hints.next, -1]]) {
+        const on = ok && dx * side > 0;
+        h.style.opacity = on ? Math.min(1, Math.abs(dx) / COMMIT) : 0;
+        h.classList.toggle("is-ready", on && Math.abs(dx) >= COMMIT);
+        if (on) h.lastChild.textContent = `${t("p.", "tr.")} ${target - ownOffset + urlOffset}`;
+      }
+    };
+    const back = () => { box.style.transition = "transform .25s ease-out"; box.style.transform = ""; };
+    const turnTo = async dir => {
+      busy = true;
+      const w = box.clientWidth;
+      if (!quiet()) {
+        box.style.transition = "transform .26s ease-in, opacity .26s ease-in";
+        box.style.transform = `translateX(${-dir * w * .6}px) rotate(${-dir * TILT}deg)`; box.style.opacity = "0";
+        await new Promise(r => setTimeout(r, 260));
+      }
+      box.style.transition = "none"; box.style.transform = `translateX(${dir * w * .35}px) rotate(${dir * TILT / 2}deg)`;
+      await go(p + dir);
+      reader.scrollIntoView({ block: "start" });
+      box.offsetWidth;
+      box.style.transition = quiet() ? "none" : "transform .28s ease-out, opacity .28s ease-out";
+      box.style.transform = ""; box.style.opacity = "";
+      setTimeout(() => { box.style.transition = ""; busy = false; }, 300);
+    };
+    box.addEventListener("touchstart", e => {
+      drag = null;
+      if (busy || e.touches.length !== 1 || (window.visualViewport && visualViewport.scale > 1.15)) return;
+      const tt = e.touches[0], r = box.getBoundingClientRect();
+      drag = { x: tt.clientX, y: tt.clientY, dx: 0, h: null };
+      box.style.transformOrigin = `${tt.clientX - r.left}px ${tt.clientY - r.top}px`;
+    }, { passive: true });
+    box.addEventListener("touchmove", e => {
+      if (!drag) return;
+      if (e.touches.length !== 1) { drag = null; clearHints(); back(); return; }
+      const dx = e.touches[0].clientX - drag.x, dy = e.touches[0].clientY - drag.y;
+      if (drag.h == null && Math.hypot(dx, dy) > 10) drag.h = Math.abs(dx) > Math.abs(dy) * 1.5;
+      if (!drag.h) return;
+      drag.dx = dx; move(dx);
+    }, { passive: true });
+    const end = cancelled => {
+      if (!drag) return;
+      const { dx, h } = drag; drag = null;
+      if (!h) return;
+      clearHints();
+      const dir = dx < 0 ? 1 : -1;
+      if (!cancelled && Math.abs(dx) >= COMMIT && valid(p + dir)) turnTo(dir); else back();
+    };
+    box.addEventListener("touchend", () => end(false), { passive: true });
+    box.addEventListener("touchcancel", () => end(true), { passive: true });
+  }
+
   function go(np) { np = Math.max(1, Math.min(canvases.length, np)); if (np !== p) { p = np; return render(); } }
 
   async function init() {
@@ -553,6 +619,7 @@
     const turn = async d => { const before = p; await go(p + d); if (p !== before) reader.scrollIntoView({ block: "start" }); };
     reader.querySelector('[data-act="prev-foot"]').addEventListener("click", () => turn(-1));
     reader.querySelector('[data-act="next-foot"]').addEventListener("click", () => turn(1));
+    swipe(reader, $("text"));
     reader.querySelector("input").addEventListener("change", e => go(parseInt(e.target.value, 10) - urlOffset + ownOffset || p));
     const inkBtns = reader.querySelectorAll("[data-ink]");
     const setInk = () => inkBtns.forEach(b => b.classList.toggle("active", b.dataset.ink === ink));
