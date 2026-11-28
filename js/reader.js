@@ -525,16 +525,15 @@
         box.style.transform = `translateX(${-dir * w * .6}px) rotate(${-dir * TILT}deg)`; box.style.opacity = "0";
         await new Promise(r => setTimeout(r, 260));
       }
-      // while the next page loads the box stays in place and visible, so that the loading picture shows (a slow IIIF server)
+      // the turn ends with a blank page that says it is loading: it slides in at once, the text of the page takes its place when it is there (a slow IIIF server)
       box.replaceChildren(loaderEl(t("Loading the text …", "Đang tải văn bản …"))); box.setAttribute("aria-busy", "true");
-      box.style.transition = "none"; box.style.transform = ""; box.style.opacity = "";
       reader.scrollIntoView({ block: "start" });
-      await go(p + dir);
-      reader.scrollIntoView({ block: "start" });
-      box.style.transform = `translateX(${dir * w * .35}px) rotate(${dir * TILT / 2}deg)`; box.style.opacity = "0";
+      box.style.transition = "none"; box.style.transform = `translateX(${dir * w * .35}px) rotate(${dir * TILT / 2}deg)`; box.style.opacity = "0";
       box.offsetWidth;
       box.style.transition = quiet() ? "none" : "transform .28s ease-out, opacity .28s ease-out";
       box.style.transform = ""; box.style.opacity = "";
+      await go(p + dir);
+      reader.scrollIntoView({ block: "start" });
       setTimeout(() => { box.style.transition = ""; busy = false; }, 300);
     };
     box.addEventListener("touchstart", e => {
