@@ -220,7 +220,8 @@
     let mask = null;
     loading(t("Loading the scan …", "Đang tải bản quét …"));
     if (ink === "clean") { try { mask = await cleanUrl(cv); } catch { mask = null; } if (mine !== p) return; }
-    if (!mask) { try { await loadImage(imageUrl(cv)); } catch { /* the cells stay empty, the readings are there */ } if (mine !== p) return; }
+    let scan = null;
+    if (!mask) { try { scan = await loadImage(imageUrl(cv)); } catch { /* the cells stay empty, the readings are there */ } if (mine !== p) return; }
     const ratio = cv.h / cv.w, sz = sizes(lines), med = sz.med;
     // the widths in units of h: the usual cell (cf) and each wider character; h shrinks until the longest verse fits the column
     const bwOf = b => (b[2] - b[0]) / (med * ratio);
@@ -256,7 +257,12 @@
           if (w > cw) { cell.style.width = w + "px"; sp.style.width = w + "px"; }
           const size = `${W}px ${H}px`, pos = `${-(cx - w / 2)}px ${-(cy - ch / 2)}px`;
           if (mask) Object.assign(sp.style, { webkitMaskImage: `url("${src}")`, maskImage: `url("${src}")`, webkitMaskSize: size, maskSize: size, webkitMaskPosition: pos, maskPosition: pos });
-          else Object.assign(sp.style, { backgroundImage: `url("${src}")`, backgroundSize: size, backgroundPosition: pos });
+          else if (scan) {   // the scan: each character drawn once into a small canvas of its own (a background of the whole page, scaled up, was decoded anew while scrolling on phones)
+            const dpr = Math.min(2, window.devicePixelRatio || 1), k = scan.naturalWidth / W, c = document.createElement("canvas");
+            c.width = Math.round(w * dpr); c.height = Math.round(ch * dpr); c.className = "tx-sp-c";
+            c.getContext("2d").drawImage(scan, (cx - w / 2) * k, (cy - ch / 2) * k, w * k, ch * k, 0, 0, c.width, c.height);
+            sp.append(c);
+          }
           const ov = document.createElement("span"); ov.className = "tx-box"; ov.dataset.k = cell.dataset.k;
           Object.assign(ov.style, { left: b[0] / 100 + "%", top: b[1] / 100 + "%", width: (b[2] - b[0]) / 100 + "%", height: (b[3] - b[1]) / 100 + "%" });
           $("boxes").append(ov);
@@ -495,11 +501,11 @@
     document.querySelectorAll(`[data-k="${k}"]`).forEach(e => e.classList.toggle("on", on));
   }
 
-  // ---------- swiping on a phone turns the page, as in the viewer of the dictionaries (dict/viewer.js): the text follows the finger and tilts
+  // ---------- swiping on a phone turns the page, as in the viewer of the dictionaries (dict/viewer.js): the text follows the finger (no tilt)
   // around the point where it is held, a pill at the edge shows the target page; released after 80px the old page slides out, the new one in.
   // A finger to the left = the next page. Only a clearly horizontal drag counts, so scrolling stays as it is.
   function swipe(reader, box) {
-    const COMMIT = 80, DAMP = .6, TILT = 10;
+    const COMMIT = 80, DAMP = .6, TILT = 0;   // no tilt (the owner)
     const quiet = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
     const hint = side => { const h = el("div", { class: `tx-swipe tx-swipe-${side}`, "aria-hidden": "true" }, el("i", { class: `bi bi-chevron-${side === "prev" ? "left" : "right"}` }), el("span")); document.body.append(h); return h; };
     const hints = { prev: hint("prev"), next: hint("next") };
