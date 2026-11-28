@@ -52,6 +52,12 @@
     <figure class="tx-page" id="page" hidden><div class="tx-page-inner"><img alt="" id="page-img"><div class="tx-boxes" id="boxes"></div></div></figure>
   </div>
   <p class="tx-message" id="message" hidden></p>
+  <!-- the same page buttons below the text: one reads down to the end of the page and turns it there -->
+  <nav class="tx-foot" aria-label="Pages" data-vi-aria-label="Trang">
+    <button type="button" class="btn btn-quiet btn-pill" data-act="prev-foot"><i class="bi bi-chevron-left"></i> <span data-vi="Trang trước">Previous page</span></button>
+    <span class="small text-body-secondary"><span data-vi="Trang">Page</span> <span id="foot-page">–</span> / <span id="foot-total">–</span></span>
+    <button type="button" class="btn btn-quiet btn-pill" data-act="next-foot"><span data-vi="Trang sau">Next page</span> <i class="bi bi-chevron-right"></i></button>
+  </nav>
 </section>
 <p class="small text-body-secondary mt-3 mb-0" id="credit"><span>Every character is cut from the scan of the library (IIIF); the reading below it is the transcription of the writer.</span></p>
 </main>
