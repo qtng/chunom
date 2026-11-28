@@ -21,7 +21,7 @@
 /* the cards of the reader's transcriptions (js/shelf.js): the ribbon of the Maurice Durand collection across the top right corner */
 .works .reader-card { position: relative; overflow: hidden; }
 .reader-card .ribbon { position: absolute; z-index: 3; top: 3.3rem; right: -3.4rem; width: 16rem; padding: .28rem 0; transform: rotate(45deg); text-align: center;
-  background: var(--cinnabar, #a8362a); color: #fff; font-size: .66rem; font-weight: 700; letter-spacing: .03em; line-height: 1.2; box-shadow: 0 2px 6px rgba(0, 0, 0, .28); pointer-events: none; }
+  background: #24406b; color: #fff; font-size: .66rem; font-weight: 700; letter-spacing: .03em; line-height: 1.2; box-shadow: 0 2px 6px rgba(0, 0, 0, .28); pointer-events: none; }
 .reader-card .ribbon::before, .reader-card .ribbon::after { content: ""; position: absolute; left: 0; right: 0; height: 1px; background: rgba(255, 255, 255, .45); }
 .reader-card .ribbon::before { top: 2px; }
 .reader-card .ribbon::after { bottom: 2px; }
