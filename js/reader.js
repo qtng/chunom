@@ -187,6 +187,9 @@
     $("reader").querySelector("input").value = urlPage();
     $("reader").querySelector('[data-act="prev"]').disabled = p <= 1;
     $("reader").querySelector('[data-act="next"]').disabled = p >= canvases.length;
+    $("reader").querySelector('[data-act="prev-foot"]').disabled = p <= 1;
+    $("reader").querySelector('[data-act="next-foot"]').disabled = p >= canvases.length;
+    $("foot-page").textContent = urlPage(); $("foot-total").textContent = $("total").textContent;
     state();
     const n = textPage(), box = $("text"), mine = p;
     $("page-img").src = cv ? imageUrl(cv) : "";
@@ -546,6 +549,10 @@
     const reader = $("reader");
     reader.querySelector('[data-act="prev"]').addEventListener("click", () => go(p - 1));
     reader.querySelector('[data-act="next"]').addEventListener("click", () => go(p + 1));
+    // below the text: turn the page and go back up to its beginning
+    const turn = async d => { const before = p; await go(p + d); if (p !== before) reader.scrollIntoView({ block: "start" }); };
+    reader.querySelector('[data-act="prev-foot"]').addEventListener("click", () => turn(-1));
+    reader.querySelector('[data-act="next-foot"]').addEventListener("click", () => turn(1));
     reader.querySelector("input").addEventListener("change", e => go(parseInt(e.target.value, 10) - urlOffset + ownOffset || p));
     const inkBtns = reader.querySelectorAll("[data-ink]");
     const setInk = () => inkBtns.forEach(b => b.classList.toggle("active", b.dataset.ink === ink));
