@@ -281,7 +281,7 @@ Loaded only by the pages of shelf/ (a work: the switches and IDS; the table of c
   }
 
   // the table of contents: the transcriptions of the reader (/chunom/reader/texts.json, the scan with its reading) as cards among the works, in the order of the titles;
-  // released ones for everybody, the others for admins only (with a badge); a copy of Maurice Durand with the ribbon of his collection
+  // released ones for everybody, the others for admins only (with a badge); a copy of Maurice Durand with a ribbon of his name
   var works = !read && document.querySelector('main .works');
   if (works) readerCards(works);
   function sortKey(t) { return (t || '').toLowerCase().replace(/đ/g, 'd').normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
@@ -305,14 +305,14 @@ Loaded only by the pages of shelf/ (a work: the switches and IDS; the table of c
             '<span data-vi="' + x.pages + ' trang">' + x.pages + ' pages</span></span>' +
             (x.writer ? '<span class="cd"><span data-vi="' + esc(x.writer) + ' chép">copied by ' + esc(x.writer) + '</span></span>' : '') + '</small>';
           var badge = x.released ? '' : ' <span class="badge-withheld" data-vi="Chưa công bố">Not released</span>';
-          var ribbon = x.writer === 'Maurice Durand' ? '<span class="ribbon"><span data-vi="Sưu tập Maurice Durand">Maurice Durand Collection</span></span>' : '';
+          var ribbon = x.writer === 'Maurice Durand' ? '<span class="ribbon">Maurice Durand</span>' : '';
           a.innerHTML = x.cover
             ? ribbon + '<img class="bg" src="' + esc(x.cover) + '" alt="" loading="lazy"><div class="head">' + head + badge + '</div><div class="body">' + sum + line + '</div>'
             : ribbon + head + badge + sum + line;
           // the ribbon leads to the page of his collection (a link of its own inside the card: a click, Enter)
           var rb = a.querySelector('.ribbon');
           if (rb) {
-            rb.setAttribute('role', 'link'); rb.tabIndex = 0; rb.title = 'Maurice Durand Collection';
+            rb.setAttribute('role', 'link'); rb.tabIndex = 0; rb.title = 'Maurice Durand';
             var go = function (e) { if (e.type === 'keydown' && e.key !== 'Enter') return; e.preventDefault(); e.stopPropagation(); location.href = '/chunom/durand/'; };
             rb.addEventListener('click', go); rb.addEventListener('keydown', go);
           }
