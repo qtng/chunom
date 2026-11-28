@@ -154,31 +154,32 @@
   // the waiting picture while a page is prepared: verses of ink blots that are written one after the other (6 and 8 as a lục bát),
   // the step below it; only after 150 ms, so that a page from the cache does not flicker
   let loadStep = null, loadTimer = 0;
-  function loaderEl(step) {
-    const wrap = document.createElement("div"); wrap.className = "tx-loading"; wrap.setAttribute("role", "status");
-    let i = 0;
-    for (const n of [6, 8, 6, 8]) {
-      const row = document.createElement("div"); row.className = "tx-loading-verse";
-      for (let k = 0; k < n; k++) {
-        const c = document.createElement("span"); c.className = "tx-loading-cell"; c.style.setProperty("--i", i++);
-        c.append(document.createElement("i"), document.createElement("b"));
-        row.append(c);
-      }
-      wrap.append(row);
+  // while a page loads: the text keeps an empty place, and a small card with a turning ring sits in the middle of the screen (fixed, so it is
+  // seen wherever the page is scrolled to); after 5 s it says that the scans come from the library
+  let loaderCard = null;
+  function card(step) {
+    if (!loaderCard) {
+      loaderCard = el("div", { class: "tx-loader", role: "status" }, el("span", { class: "tx-loader-ring", "aria-hidden": "true" }), el("span", { class: "tx-loader-step" }),
+        el("span", { class: "tx-loader-hint" }, t("The scans come from the library: this can take a few seconds.", "Bản quét được tải từ thư viện: có thể mất vài giây.")));
+      document.body.append(loaderCard);
     }
-    const cap = document.createElement("p"); cap.className = "tx-loading-cap";
-    const st = document.createElement("span"); st.className = "tx-loading-step"; st.textContent = step;
-    const hint = document.createElement("span"); hint.className = "tx-loading-hint";
-    hint.textContent = t("The scans come from the library: the first page can take a few seconds.", "Bản quét được tải từ thư viện: trang đầu có thể mất vài giây.");
-    cap.append(Object.assign(document.createElement("i"), { className: "bi bi-brush" }), " ", st, hint);
-    wrap.append(cap);
+    if (step == null) { loaderCard.hidden = true; return; }
+    loaderCard.querySelector(".tx-loader-step").textContent = step;
+    if (loaderCard.hidden !== false) {
+      loaderCard.hidden = false; const h = loaderCard.querySelector(".tx-loader-hint"); h.hidden = true;
+      clearTimeout(card.hintTimer); card.hintTimer = setTimeout(() => { if (!loaderCard.hidden) h.hidden = false; }, 5000);
+    }
+  }
+  function loaderEl(step) {
+    card(step);
+    const wrap = document.createElement("div"); wrap.className = "tx-loading";
     return wrap;
   }
   function loading(step) {
     loadStep = step; const box = $("text");
-    if (step == null) { clearTimeout(loadTimer); loadTimer = 0; box.removeAttribute("aria-busy"); box.querySelector(".tx-loading")?.remove(); return; }
+    if (step == null) { clearTimeout(loadTimer); loadTimer = 0; box.removeAttribute("aria-busy"); box.querySelector(".tx-loading")?.remove(); card(null); return; }
     const l = box.querySelector(".tx-loading");
-    if (l) { l.querySelector(".tx-loading-step").textContent = step; return; }
+    if (l) { card(step); return; }
     if (!loadTimer) loadTimer = setTimeout(() => { loadTimer = 0; if (loadStep != null) { box.replaceChildren(loaderEl(loadStep)); box.setAttribute("aria-busy", "true"); } }, 150);
   }
 
