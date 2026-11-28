@@ -534,13 +534,11 @@
       }
       // the turn ends with a blank page that says it is loading: it slides in at once, the text of the page takes its place when it is there (a slow IIIF server)
       box.replaceChildren(loaderEl(t("Loading the text …", "Đang tải văn bản …"))); box.setAttribute("aria-busy", "true");
-      reader.scrollIntoView({ block: "start" });
       box.style.transition = "none"; box.style.transform = `translateX(${dir * w * .35}px) rotate(${dir * TILT / 2}deg)`; box.style.opacity = "0";
       box.offsetWidth;
       box.style.transition = quiet() ? "none" : "transform .28s ease-out, opacity .28s ease-out";
       box.style.transform = ""; box.style.opacity = "";
       await go(p + dir);
-      reader.scrollIntoView({ block: "start" });
       setTimeout(() => { box.style.transition = ""; busy = false; }, 300);
     };
     box.addEventListener("touchstart", e => {
