@@ -63,33 +63,18 @@ main.texts-wide { max-width: 76rem; }
 .tx-fn { font-size: .62em; margin-left: .05em; color: var(--accent, currentColor); }
 .tx-notes { max-width: 34rem; margin: 1.2rem auto 0; padding-left: 1.6rem; color: var(--ink, currentColor); }
 .tx-notes li::marker { color: var(--accent, currentColor); }
-/* the waiting picture (loading()): ink blots written one after the other, verse by verse, then a pause; the step and, after a while, a hint */
-.tx-loading { padding: .6rem 0 .4rem; }
-.tx-loading-verse { display: flex; justify-content: center; gap: 2px; margin: 0 0 .8rem; }
-.tx-loading-cell { display: flex; flex-direction: column; align-items: center; width: var(--cw, 2.6rem); }
-.tx-loading-cell i { display: block; width: 72%; aspect-ratio: 1; margin: 14% 0 6%; background: var(--ink, currentColor); opacity: .07;
-  border-radius: 42% 58% 47% 53% / 55% 41% 59% 45%; transform: scale(.8) rotate(-4deg);
-  animation: tx-ink 4.2s cubic-bezier(.3, .7, .4, 1) infinite; animation-delay: calc(var(--i) * 95ms); }
-.tx-loading-cell:nth-child(3n) i { border-radius: 55% 45% 38% 62% / 47% 60% 40% 53%; }
-.tx-loading-cell:nth-child(3n+1) i { border-radius: 48% 52% 60% 40% / 40% 52% 48% 60%; }
-.tx-loading-cell b { display: block; width: 58%; height: .32rem; border-radius: 1rem; background: var(--muted, currentColor); opacity: .1;
-  animation: tx-read 4.2s ease-out infinite; animation-delay: calc(var(--i) * 95ms + 180ms); }
-@keyframes tx-ink {
-  0% { opacity: .07; transform: scale(.8) rotate(-4deg); }
-  9% { opacity: .5; transform: scale(1.03) rotate(0); }
-  18%, 72% { opacity: .3; transform: scale(1) rotate(0); }
-  100% { opacity: .07; transform: scale(.8) rotate(-4deg); }
-}
-@keyframes tx-read { 0% { opacity: .08; } 12%, 72% { opacity: .3; } 100% { opacity: .08; } }
-.tx-loading-cap { margin: .4rem 0 0; text-align: center; color: var(--muted, currentColor); }
-.tx-loading-cap .bi { display: inline-block; color: var(--accent, currentColor); animation: tx-brush 1.4s ease-in-out infinite alternate; }
-@keyframes tx-brush { from { transform: rotate(-12deg) translateX(-2px); } to { transform: rotate(10deg) translateX(2px); } }
-.tx-loading-hint { display: block; font-size: .82rem; margin-top: .25rem; opacity: 0; animation: tx-fade .8s ease 5s forwards; }
-@keyframes tx-fade { to { opacity: .85; } }
-@media (prefers-reduced-motion: reduce) {
-  .tx-loading-cell i, .tx-loading-cell b, .tx-loading-cap .bi { animation: none; opacity: .2; transform: none; }
-  .tx-loading-hint { animation: none; opacity: .85; }
-}
+/* while a page loads (loading(), loaderEl(), card() in js/reader.js): an empty place for the text */
+.tx-loading { min-height: 60vh; }
+/* the card of the loading page: fixed in the middle of the screen, a turning ring and one line */
+.tx-loader { position: fixed; left: 50%; top: 50%; z-index: 1005; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: .5rem; max-width: min(18rem, 86vw); padding: 1rem 1.3rem; border-radius: 1rem; text-align: center;
+  background: color-mix(in srgb, var(--paper, #fffdf8) 94%, transparent); color: var(--muted, currentColor); box-shadow: 0 .5rem 1.6rem rgba(0, 0, 0, .18); font-size: .95rem; }
+.tx-loader[hidden] { display: none; }
+.tx-loader-ring { width: 2rem; height: 2rem; border-radius: 50%; border: 3px solid color-mix(in srgb, var(--accent, #a8362a) 22%, transparent); border-top-color: var(--accent, #a8362a); animation: tx-spin .8s linear infinite; }
+@keyframes tx-spin { to { transform: rotate(360deg); } }
+.tx-loader-hint { font-size: .8rem; animation: tx-fade .8s ease both; }
+.tx-loader-hint[hidden] { display: none; }
+@keyframes tx-fade { from { opacity: 0; } to { opacity: .85; } }
+@media (prefers-reduced-motion: reduce) { .tx-loader-ring { animation-duration: 2.4s; } .tx-loader-hint { animation: none; } }
 /* the translations (a passage below its last verse) */
 .tx-tr { max-width: 36rem; margin: -.3rem auto 1.2rem; padding: .3rem .85rem; border-left: 3px solid color-mix(in srgb, var(--accent, currentColor) 45%, transparent); border-radius: 0 .4rem .4rem 0; }
 .tx-tr p { margin: 0; font-style: italic; color: var(--muted, currentColor); font-size: .95rem; line-height: 1.45; }
