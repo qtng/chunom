@@ -176,6 +176,31 @@
     .badge-rank { border-color: var(--field); color: var(--muted); }
 
     #copy-toast { background: var(--ink); border-color: var(--ink); color: Canvas; }
+
+    /* the banner of a special occasion (#occ), in place of the title while it is shown: on the desktop a large card, on the phone a flat band under the menu bar
+       from edge to edge; ink blue on the left, a page of the notebook on the right that fades in softly (a mask on the image, no veil over it) */
+    .occ-on .hero { padding-top: 0 !important; }
+    .occ-on .hero .han, .occ-on .hero h1 { display: none; }
+    .occ { position: relative; display: flex; align-items: center; max-width: 62rem; height: 17rem; margin: 2rem auto 1.8rem; border-radius: 1.1rem; overflow: hidden; text-align: left; text-decoration: none;
+      color: #fff; background: #24406b; box-shadow: 0 1.2rem 2.6rem rgba(40, 20, 10, .3); }
+    .occ[hidden] { display: none; }
+    .occ::after { content: ""; position: absolute; top: 0; bottom: 0; right: 0; width: 78%; background: url("https://collections.library.yale.edu/iiif/2/10731978/pct:0,5,100,45/1400,/0/default.jpg") 60% 30% / cover; filter: contrast(1.1);
+      -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.03) 8%, rgba(0,0,0,.1) 15%, rgba(0,0,0,.22) 22%, rgba(0,0,0,.38) 29%, rgba(0,0,0,.56) 36%, rgba(0,0,0,.73) 43%, rgba(0,0,0,.87) 50%, rgba(0,0,0,.96) 57%, #000 64%); mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.03) 8%, rgba(0,0,0,.1) 15%, rgba(0,0,0,.22) 22%, rgba(0,0,0,.38) 29%, rgba(0,0,0,.56) 36%, rgba(0,0,0,.73) 43%, rgba(0,0,0,.87) 50%, rgba(0,0,0,.96) 57%, #000 64%); }
+    .occ .t { position: relative; z-index: 2; display: block; max-width: 30rem; padding: 0 2.4rem; }
+    .occ .stamp { display: inline-block; padding: .2rem .6rem; border: 2px solid currentColor; border-radius: 4px; color: #ffc2bc; font-family: "Courier New", monospace; font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; transform: rotate(-3deg); }
+    .hero .occ .name { display: block; margin: .6rem 0 .35rem; font-family: Georgia, "Times New Roman", serif; font-style: italic; font-weight: 700; font-size: 2.6rem; line-height: 1.05; color: #fff; }
+    .occ .sub { display: block; font-size: 1.05rem; line-height: 1.45; margin-bottom: 1rem; color: #e3eaf5; }
+    .occ .go { display: inline-block; padding: .45rem 1.1rem; border-radius: 2rem; font-weight: 700; background: #b8262e; color: #fff; }
+    .occ:hover .go { filter: brightness(1.1); }
+    @media (max-width: 767.98px) {
+      .occ { height: 12rem; margin: 0 calc(50% - 50vw) 1.4rem; max-width: none; border-radius: 0; box-shadow: 0 .5rem .9rem -.4rem rgba(40, 20, 10, .35); }
+      .occ::after { width: 58%; }
+      .occ .t { padding: 0 .3rem 0 1.1rem; max-width: 58%; }
+      .occ .stamp { font-size: .66rem; padding: .1rem .45rem; }
+      .hero .occ .name { font-size: 1.6rem; margin: .4rem 0 .2rem; }
+      .occ .sub { font-size: .85rem; margin-bottom: .5rem; }
+      .occ .go { padding: .25rem .8rem; font-size: .85rem; }
+    }
   </style>
 </head>
 <body>
@@ -183,6 +208,9 @@
 
   <header class="hero pt-4 pt-sm-5 pb-4 mb-4">
     <div class="container text-center">
+      <!-- the banner of a special occasion: shown until OCC_UNTIL in place of the title (the script below); for the next occasion change its content and the date -->
+      <a class="occ" id="occ" href="/chunom/durand/" hidden><span class="t"><span class="stamp"><span>1966 – 2026</span> · <span data-vi="60 năm sau">60 years later</span></span><span class="name">Maurice Durand</span><span class="sub"><span data-vi="Những tập vở Nôm của ông, âm đọc màu đỏ dưới từng chữ.">His Nôm notebooks, the reading in red under every character.</span></span><span class="go"><span data-vi="Khám phá">Discover</span> →</span></span></a>
+      <script>(function () { var OCC_UNTIL = "2027-01-01"; if (Date.now() < Date.parse(OCC_UNTIL)) { document.getElementById("occ").hidden = false; document.documentElement.classList.add("occ-on"); } })();</script>
       <div class="han mb-2">𡨸喃</div>
       <h1 class="mb-3">Chữ Nôm</h1>
       <p class="lead mx-auto mb-4" data-vi="Việt Nam, bằng chữ của chính mình.">Vietnam, in its own characters.</p>
