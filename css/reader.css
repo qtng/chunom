@@ -12,8 +12,8 @@ main.texts-wide { max-width: 76rem; }
 .tx-cell { display: flex; flex-direction: column; align-items: center; width: var(--cw); padding: 0; border: 0; background: none; color: inherit; border-radius: .3rem; }
 .tx-sp { display: block; width: var(--cw); height: var(--ch); background-repeat: no-repeat; border-radius: .25rem; }
 .tx-sp.ink { background-color: var(--ink, currentColor); -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
-.tx-qn { font-size: .8rem; line-height: 1.25; margin-top: .1rem; white-space: nowrap; color: var(--ink, currentColor); }
-@media (max-width: 575.98px) { .tx-qn { font-size: .68rem; } }
+.tx-qn { font-size: clamp(.95rem, calc(var(--cw) * .32), 1.2rem); line-height: 1.25; margin-top: .15rem; white-space: nowrap; color: var(--ink, currentColor); }   /* the reading grows with the cell */
+@media (max-width: 575.98px) { .tx-qn { font-size: clamp(.78rem, calc(var(--cw) * .32), .95rem); } }
 .tx-cell:hover, .tx-cell.on, .tx-cell.pinned { background: color-mix(in srgb, var(--accent, currentColor) 12%, transparent); }
 .tx-cell:focus-visible { outline: 2px solid var(--accent, currentColor); outline-offset: 1px; }
 .tx-page { position: sticky; top: 4.5rem; margin: 0; }
