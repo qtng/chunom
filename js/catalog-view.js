@@ -118,7 +118,7 @@
         basis ? el("span", { class: "text-secondary" }, ` (${t(basis[0], basis[1])})`) : null,
         work.script_evidence ? el("span", { class: "d-block text-secondary source-text" }, work.script_evidence) : null),
       ...row(t("Library", "Thư viện"), i.holding.institution + (i.holding.city ? `, ${i.holding.city}` : ""),
-        /Maurice Durand/.test(i.holding.institution) ? el("a", { class: "d-block", href: "/chunom/durand/" }, t("Maurice Durand Collection →", "Sưu tập Maurice Durand →")) : null),
+        /Maurice Durand/.test(i.holding.institution) ? el("a", { class: "d-block", href: "/chunom/durand/" }, "Maurice Durand →") : null),
       ...row(t("Shelfmark", "Ký hiệu"), i.holding.shelfmark),
       ...(i.physical.date ? row(t("Date of the copy", "Niên đại của bản"), i.physical.date) : []),
       ...row(t("Content of this copy", "Nội dung của bản này"), contentText(i)),
