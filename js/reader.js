@@ -154,14 +154,13 @@
   // the waiting picture while a page is prepared: verses of ink blots that are written one after the other (6 and 8 as a lục bát),
   // the step below it; only after 150 ms, so that a page from the cache does not flicker
   let loadStep = null, loadTimer = 0;
-  // while a page loads: the text keeps an empty place, and a small card with a turning ring sits in the middle of the screen (fixed, so it is
-  // seen wherever the page is scrolled to); after 5 s it says that the scans come from the library
+  // while a page loads: the text keeps an empty place with a small turning ring and one line in it, sticky in the middle of the screen (so it is
+  // seen wherever the page is scrolled to, and never over the toolbar); after 5 s it says that the scans come from the library
   let loaderCard = null;
   function card(step) {
     if (!loaderCard) {
       loaderCard = el("div", { class: "tx-loader", role: "status" }, el("span", { class: "tx-loader-ring", "aria-hidden": "true" }), el("span", { class: "tx-loader-step" }),
         el("span", { class: "tx-loader-hint" }, t("The scans come from the library: this can take a few seconds.", "Bản quét được tải từ thư viện: có thể mất vài giây.")));
-      document.body.append(loaderCard);
     }
     if (step == null) { loaderCard.hidden = true; return; }
     loaderCard.querySelector(".tx-loader-step").textContent = step;
@@ -173,6 +172,7 @@
   function loaderEl(step) {
     card(step);
     const wrap = document.createElement("div"); wrap.className = "tx-loading";
+    wrap.append(loaderCard);   // in the empty place of the text, sticky: it stays in view while the page is scrolled
     return wrap;
   }
   function loading(step) {
