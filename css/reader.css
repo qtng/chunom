@@ -26,6 +26,8 @@ main.texts-wide { max-width: 76rem; }
 .tx-nom svg { width: .75em; height: .75em; vertical-align: -.05em; }   /* an IDS, drawn: a little smaller than a character */
 .tx-nom.todo { color: var(--muted, currentColor); }   /* a suggestion not saved yet: grey until the owner saves it */
 .tx-nom.open { font-family: system-ui, sans-serif; font-size: 1.1rem; color: var(--accent, currentColor); opacity: .7; }
+.tx-text.owner-view { touch-action: auto; }
+.owner-view .tx-qn { font-size: 1.15rem; }
 .tx-qs { display: block; flex: none; margin-top: .1rem; border-radius: .15rem; }   /* the owner: the reading on the scan */
 .nom-ic { font-family: var(--font-cjk), serif; font-style: normal; }
 .tx-qn { font-size: 1rem; line-height: 1.25; margin-top: .15rem; white-space: nowrap; color: var(--ink, currentColor); }   /* the size of the text of the page */
@@ -55,6 +57,8 @@ main.texts-wide { max-width: 76rem; }
 .tx-edit { display: grid; gap: .25rem; margin-top: .5rem; min-width: 15rem; }
 .tx-edit label { margin: .2rem 0 0; color: var(--muted, currentColor); }
 .tx-row { display: flex; gap: .4rem; align-items: center; }
+.tx-edit .form-control, .tx-edit .form-select { font-size: 1.1rem; }   /* readable on the phone */
+.tx-edit .tx-in-glyph { font-size: 1.4rem; }
 .tx-in-glyph { font-family: var(--font-cjk), serif; font-size: 1.2rem; }
 .tx-prev { font-family: var(--font-cjk), serif; font-size: 1.6rem; min-width: 1.6rem; }
 .tx-forms { display: flex; flex-wrap: wrap; gap: .25rem; }

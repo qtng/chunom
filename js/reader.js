@@ -545,6 +545,7 @@
     const r = $("reader");
     r.querySelectorAll(".owner-only").forEach(x => { x.hidden = !owner; });
     $("text").classList.toggle("show-unsure", owner && unsureOn);
+    $("text").classList.toggle("owner-view", owner && (nomOn || qsOn));   // the fields of the owner on the page: larger readings, the gestures of the browser
     const b = r.querySelector('[data-act="unsure"]'); if (b) { b.classList.toggle("active", unsureOn); b.setAttribute("aria-pressed", unsureOn); }
     const nb = r.querySelector('[data-act="nom"]'); if (nb) { nb.classList.toggle("active", nomOn); nb.setAttribute("aria-pressed", nomOn); }
     const qsb = r.querySelector('[data-act="qscan"]'); if (qsb) { qsb.classList.toggle("active", qsOn); qsb.setAttribute("aria-pressed", qsOn); }
@@ -597,6 +598,7 @@
     box.addEventListener("touchstart", e => {
       drag = null;
       if (busy || e.touches.length !== 1 || (window.visualViewport && visualViewport.scale > 1.15)) return;
+      if ($("text").classList.contains("owner-view")) return;   // the owner at work: the browser zooms and moves the page, no turning by swiping
       const tt = e.touches[0], r = box.getBoundingClientRect();
       drag = { x: tt.clientX, y: tt.clientY, dx: 0, h: null };
       box.style.transformOrigin = `${tt.clientX - r.left}px ${tt.clientY - r.top}px`;
@@ -702,7 +704,12 @@
       const c = e.target.closest(".tx-cell"); if (!c || !cur) return;
       if (pop && pop.dataset.k === c.dataset.k) closePop(); else openPop(c);
     });
-    document.addEventListener("click", e => { if (pop && !pop.contains(e.target) && !e.target.closest(".tx-cell") && document.contains(e.target)) closePop(); });
+    // a click outside closes the popover, but only one that also began outside it: the candidates of ime.js (.vietime) are outside the popover
+    // and are gone before the click arrives, which then lands on the page below
+    let downOut = false;
+    const outside = x => !!pop && x instanceof Element && document.contains(x) && !pop.contains(x) && !x.closest(".tx-cell, .vietime");
+    document.addEventListener("pointerdown", e => { downOut = outside(e.target); }, true);
+    document.addEventListener("click", e => { if (downOut && outside(e.target)) closePop(); downOut = false; });
     reader.querySelector('[data-act="unsure"]').addEventListener("click", () => { unsureOn = !unsureOn; store.set({ unsure: unsureOn }); ownerUi(); });
     reader.querySelector('[data-act="next-unsure"]').addEventListener("click", e => { e.stopPropagation(); nextUnsure(); });
     reader.querySelector('[data-act="nom"]').addEventListener("click", () => { nomOn = !nomOn; store.set({ nom: nomOn }); ownerUi(); render(); });
