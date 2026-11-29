@@ -538,8 +538,8 @@
       box.offsetWidth;
       box.style.transition = quiet() ? "none" : "transform .28s ease-out, opacity .28s ease-out";
       box.style.transform = ""; box.style.opacity = "";
-      await go(p + dir);
-      setTimeout(() => { box.style.transition = ""; busy = false; }, 300);
+      go(p + dir);   // not awaited: one may turn on while this page is still loading
+      setTimeout(() => { box.style.transition = ""; busy = false; }, quiet() ? 0 : 300);
     };
     box.addEventListener("touchstart", e => {
       drag = null;
@@ -624,7 +624,7 @@
     reader.querySelector('[data-act="prev"]').addEventListener("click", () => go(p - 1));
     reader.querySelector('[data-act="next"]').addEventListener("click", () => go(p + 1));
     // below the text: turn the page and go back up to its beginning
-    const turn = async d => { const before = p; await go(p + d); if (p !== before) reader.scrollIntoView({ block: "start" }); };
+    const turn = d => { const before = p; go(p + d); if (p !== before) reader.scrollIntoView({ block: "start" }); };
     reader.querySelector('[data-act="prev-foot"]').addEventListener("click", () => turn(-1));
     reader.querySelector('[data-act="next-foot"]').addEventListener("click", () => turn(1));
     swipe(reader, $("text"));
