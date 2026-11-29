@@ -52,6 +52,8 @@
     if (!ownPages.has(n)) ownPages.set(n, srpc("text_page_owner", { p_item: entry.item, p_page: n }).catch(e => { ownPages.delete(n); throw e; }));
     return ownPages.get(n);
   }
+  // open = still to be done by the owner: unsure, not read yet, or a suggestion put in (cands) that the owner has not saved yet (checked)
+  const isOpen = oc => !!oc && (!!oc[2] || !oc[1] || (!!oc[5] && !oc[4]));
   const isIds = g => !!g && (/[\u2FF0-\u2FFF\u{16FF1}]/u.test(g) || [...g].length > 1);
   async function drawGlyph(elm, g) {
     elm.textContent = "";
@@ -250,7 +252,7 @@
         const b = cellData[1];
         const cell = document.createElement("button"); cell.type = "button"; cell.className = "tx-cell"; cell.dataset.k = `${li}.${ci}`;
         const oc = own && own[li] && own[li].cells[ci];
-        if (oc && (oc[2] || !oc[1])) cell.classList.add("unsure");   // unsure, or not read yet (no character): both are open
+        if (isOpen(oc)) cell.classList.add("unsure");
         const sp = document.createElement("span"); sp.className = "tx-sp" + (mask ? " ink" : "");
         if (b) {
           const cx = px((b[0] + b[2]) / 2, W), cy = px((b[1] + b[3]) / 2, H);
@@ -272,7 +274,7 @@
         if (cellData[5]) notes.push({ k: `${li}.${ci}`, qn: cellData[0], qm: cellData[5] });
         writeQn(r, cellData, cellData[5] ? notes.length : 0);
         if (owner && nomOn && own) {   // the character entered for it (an IDS drawn), "?" while it is open
-          const nm = document.createElement("span"); nm.className = "tx-nom" + (oc && oc[1] ? "" : " open"); nm.lang = "vi-Hani";
+          const nm = document.createElement("span"); nm.className = "tx-nom" + (oc && oc[1] ? "" : " open") + (isOpen(oc) ? " todo" : ""); nm.lang = "vi-Hani";
           drawGlyph(nm, oc && oc[1]); cell.append(sp, nm, r);
         } else cell.append(sp, r);
         row.append(cell);
@@ -474,7 +476,7 @@
         const [id, g, uns, nt, chk, q, pb, pa, qm] = r;
         cur.own[li].cells[ci] = [id, g, uns, nt, chk, oc[5]];
         const lc = cur.lines[li].cells[ci]; lc[0] = q; lc[3] = pb; lc[4] = pa; lc[5] = qm;
-        const k = cell.dataset.k, wasOpen = !oc[1] || oc[2];
+        const k = cell.dataset.k, wasOpen = isOpen(oc);
         await render();   // the footnotes are numbered on the page
         const c = document.querySelector(`.tx-cell[data-k="${k}"]`);
         if (wasOpen && g && !uns) {   // first correction: straight on to the next open token of the page
@@ -522,7 +524,7 @@
     if (here) { openPop(here); here.scrollIntoView({ block: "center" }); return; }
     for (let n = cur.n + 1; n <= entry.pages; n++) {
       let own; try { own = await ownOf(n); } catch { return; }
-      if (own.some(l => l.cells.some(c => c[2] || !c[1]))) { await go(n + ownOffset); const c = document.querySelector("#text .tx-cell.unsure"); if (c) { openPop(c); c.scrollIntoView({ block: "center" }); } return; }
+      if (own.some(l => l.cells.some(isOpen))) { await go(n + ownOffset); const c = document.querySelector("#text .tx-cell.unsure"); if (c) { openPop(c); c.scrollIntoView({ block: "center" }); } return; }
     }
   }
   function ownerUi() {

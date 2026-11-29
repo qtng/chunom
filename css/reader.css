@@ -24,6 +24,7 @@ main.texts-wide { max-width: 76rem; }
 .tx-sp.ink { background-color: var(--ink, currentColor); -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
 .tx-nom { font-family: var(--font-cjk), serif; font-size: 1.9rem; line-height: 1.1; color: var(--ink, currentColor); }   /* the owner: the entered character */
 .tx-nom svg { width: .75em; height: .75em; vertical-align: -.05em; }   /* an IDS, drawn: a little smaller than a character */
+.tx-nom.todo { color: var(--muted, currentColor); }   /* a suggestion not saved yet: grey until the owner saves it */
 .tx-nom.open { font-family: system-ui, sans-serif; font-size: 1.1rem; color: var(--accent, currentColor); opacity: .7; }
 .nom-ic { font-family: var(--font-cjk), serif; font-style: normal; }
 .tx-qn { font-size: 1rem; line-height: 1.25; margin-top: .15rem; white-space: nowrap; color: var(--ink, currentColor); }   /* the size of the text of the page */
