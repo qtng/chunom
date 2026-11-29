@@ -22,6 +22,22 @@
     "en": "An old tale of Lord Thao, a Nôm poem in lục bát verses, copied by hand with the reading in Quốc ngữ under every character.",
     "vi": "Truyện xưa về chúa Thao, một truyện thơ Nôm theo thể lục bát, chép tay với âm đọc quốc ngữ dưới từng chữ."
    }
+  },
+  {
+   "item": "yale-10924756",
+   "work": "tuyen-phu-ngo-phoi-tan-truyen",
+   "released": false,
+   "manifest": "https://collections.library.yale.edu/manifests/10924756",
+   "pages": 104,
+   "copies": {
+    "yale-10924756": 0
+   },
+   "writer": "Maurice Durand",
+   "ink": {
+    "paper": 190,
+    "ink": 110,
+    "red": "drop"
+   }
   }
  ]
 }

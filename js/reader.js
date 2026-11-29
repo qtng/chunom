@@ -250,7 +250,7 @@
         const b = cellData[1];
         const cell = document.createElement("button"); cell.type = "button"; cell.className = "tx-cell"; cell.dataset.k = `${li}.${ci}`;
         const oc = own && own[li] && own[li].cells[ci];
-        if (oc && oc[2]) cell.classList.add("unsure");
+        if (oc && (oc[2] || !oc[1])) cell.classList.add("unsure");   // unsure, or not read yet (no character): both are open
         const sp = document.createElement("span"); sp.className = "tx-sp" + (mask ? " ink" : "");
         if (b) {
           const cx = px((b[0] + b[2]) / 2, W), cy = px((b[1] + b[3]) / 2, H);
@@ -425,6 +425,31 @@
     };
     const pbIn = sel(PB, pb0, t("Before", "Trước")), paIn = sel(PA, pa0, t("After", "Sau"));
     const forms = el("div", { class: "tx-forms" });
+    // the suggestions of the first correction (cands: [[glyph, ids, source], …]): every button puts its text into the field, where the cursor was
+    // (or over the selection); if the field was not touched yet, it replaces the content. The buttons never focus the field (no keyboard).
+    let caret = null;
+    const keep = () => { if (document.activeElement === gIn) caret = [gIn.selectionStart, gIn.selectionEnd]; };
+    for (const ev of ["focus", "select", "keyup", "pointerup", "input"]) gIn.addEventListener(ev, () => setTimeout(keep));
+    const put = s => {
+      if (caret) { const [a, b] = caret; gIn.setRangeText(s, a, b, "end"); caret = [a + s.length, a + s.length]; }
+      else { gIn.value = s; }
+      preview();
+    };
+    const cbtn = (s, cls, title, draw) => {
+      const b = el("button", { type: "button", class: "btn btn-sm btn-quiet " + cls, lang: "vi-Hani", title, tabindex: "-1" });
+      if (draw) drawGlyph(b, s); else b.textContent = s;
+      b.addEventListener("pointerdown", e => e.preventDefault());   // keep the focus where it is
+      b.addEventListener("mousedown", e => e.preventDefault());
+      b.addEventListener("click", () => put(s));
+      return b;
+    };
+    const cands = el("div", { class: "tx-cands" });
+    for (const [g, ids, src] of (oc[5] || [])) {
+      if (!g) continue;
+      const row = el("div", { class: "tx-cand" }, cbtn(g, "tx-cand-g", src || "", true));
+      if (ids && ids !== g) row.append(cbtn(ids, "tx-cand-ids", "IDS", false));
+      cands.append(row);
+    }
     const err = el("div", { class: "tx-err small", hidden: true });
     let pt; const preview = () => { clearTimeout(pt); pt = setTimeout(() => (isIds(gIn.value.trim()) ? drawGlyph(prev, gIn.value.trim()) : (prev.textContent = "")), 200); };
     gIn.addEventListener("input", preview); preview();
@@ -443,16 +468,22 @@
       try {
         const r = await srpc("text_token_update", { p_id: oc[0], p_glyph: gIn.value, p_qn: qIn.value, p_unsure: uIn.checked, p_note: nIn.value, p_punct_before: pbIn.value, p_punct_after: paIn.value, p_qn_modern: mIn.value });
         const [id, g, uns, nt, chk, q, pb, pa, qm] = r;
-        cur.own[li].cells[ci] = [id, g, uns, nt, chk];
+        cur.own[li].cells[ci] = [id, g, uns, nt, chk, oc[5]];
         const lc = cur.lines[li].cells[ci]; lc[0] = q; lc[3] = pb; lc[4] = pa; lc[5] = qm;
-        const k = cell.dataset.k;
+        const k = cell.dataset.k, wasOpen = !oc[1] || oc[2];
         await render();   // the footnotes are numbered on the page
-        const c = document.querySelector(`.tx-cell[data-k="${k}"]`); if (c) openPop(c);
+        const c = document.querySelector(`.tx-cell[data-k="${k}"]`);
+        if (wasOpen && g && !uns) {   // first correction: straight on to the next open token of the page
+          const all = [...document.querySelectorAll("#text .tx-cell")], i = all.findIndex(x => x.dataset.k === k);
+          const nx = all.slice(i + 1).find(x => x.classList.contains("unsure"));
+          if (nx) { openPop(nx, true); nx.scrollIntoView({ block: "nearest" }); return; }
+        }
+        if (c) openPop(c);
       } catch (e) { err.textContent = t("Not saved: ", "Chưa lưu: ") + e.message; err.hidden = false; }
     };
     const form = el("form", { class: "tx-edit" },
       el("label", { class: "small" }, t("Character", "Chữ")), el("div", { class: "tx-row" }, gIn, prev),
-      forms,
+      cands.childElementCount ? cands : null, forms,
       el("label", { class: "small" }, t("Reading (as written)", "Âm đọc (nguyên văn)")), qIn,
       el("label", { class: "small" }, t("Modern spelling (if different)", "Chính tả ngày nay (nếu khác)")), mIn,
       el("label", { class: "small" }, t("Punctuation (before / after)", "Dấu câu (trước / sau)")), el("div", { class: "tx-row" }, pbIn, el("span", { class: "small text-body-secondary" }, t("reading", "âm đọc")), paIn),
@@ -487,7 +518,7 @@
     if (here) { openPop(here); here.scrollIntoView({ block: "center" }); return; }
     for (let n = cur.n + 1; n <= entry.pages; n++) {
       let own; try { own = await ownOf(n); } catch { return; }
-      if (own.some(l => l.cells.some(c => c[2]))) { await go(n + ownOffset); const c = document.querySelector("#text .tx-cell.unsure"); if (c) { openPop(c); c.scrollIntoView({ block: "center" }); } return; }
+      if (own.some(l => l.cells.some(c => c[2] || !c[1]))) { await go(n + ownOffset); const c = document.querySelector("#text .tx-cell.unsure"); if (c) { openPop(c); c.scrollIntoView({ block: "center" }); } return; }
     }
   }
   function ownerUi() {

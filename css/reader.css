@@ -54,6 +54,14 @@ main.texts-wide { max-width: 76rem; }
 .tx-forms { display: flex; flex-wrap: wrap; gap: .25rem; }
 .tx-form { font-family: var(--font-cjk), serif; font-size: 1.1rem; padding: .05rem .4rem; }
 .tx-form small { font-family: system-ui, sans-serif; font-size: .65rem; color: var(--muted, currentColor); }
+.tx-cands { display: flex; flex-direction: column; gap: .2rem; margin: .25rem 0; }
+.tx-cand { display: flex; gap: .3rem; align-items: center; }
+.tx-cand-g {  font-size: 1.5rem; line-height: 1.2; min-width: 2.6rem; padding: .1rem .45rem; }
+.tx-cand-g svg { width: 1em; height: 1em; vertical-align: -.12em; }
+.tx-cand-ids {  font-size: 1.05rem; padding: .15rem .45rem; flex: 1; text-align: left; }
+html .tx-pop .btn.tx-cand-g:not(.btn-close):not(.btn-link), html .tx-pop .btn.tx-cand-ids:not(.btn-close):not(.btn-link), html .tx-pop .btn.tx-form:not(.btn-close):not(.btn-link) { font-family: var(--font-cjk), serif; font-style: normal; font-weight: 400; }   /* over the serif of the theme's buttons */
+html .tx-pop .btn.tx-cand-g:not(.btn-close):not(.btn-link) { font-size: 1.6rem; line-height: 1.2; }
+html .tx-pop .btn.tx-cand-ids:not(.btn-close):not(.btn-link) { font-size: 1.15rem; }
 .tx-err { color: var(--accent, currentColor); }
 .show-unsure .tx-cell.unsure { outline: 2px dashed var(--accent, currentColor); outline-offset: -1px; }   /* on the cell: the mask of the sprite would clip it */
 .tx-ctx { cursor: grab; touch-action: none; user-select: none; overflow: hidden; }
