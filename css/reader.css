@@ -22,6 +22,11 @@ main.texts-wide { max-width: 76rem; }
 .tx-sp { display: block; width: var(--cw); height: var(--ch); background-repeat: no-repeat; border-radius: .25rem; }
 .tx-sp-c { display: block; width: 100%; height: 100%; }
 .tx-sp.ink { background-color: var(--ink, currentColor); -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+.tx-nom { font-family: var(--font-cjk), serif; font-size: 1.9rem; line-height: 1.1; color: var(--ink, currentColor); }   /* the owner: the entered character */
+.tx-nom svg { width: .75em; height: .75em; vertical-align: -.05em; }   /* an IDS, drawn: a little smaller than a character */
+.tx-nom.todo { color: var(--muted, currentColor); }   /* a suggestion not saved yet: grey until the owner saves it */
+.tx-nom.open { font-family: system-ui, sans-serif; font-size: 1.1rem; color: var(--accent, currentColor); opacity: .7; }
+.nom-ic { font-family: var(--font-cjk), serif; font-style: normal; }
 .tx-qn { font-size: 1rem; line-height: 1.25; margin-top: .15rem; white-space: nowrap; color: var(--ink, currentColor); }   /* the size of the text of the page */
 @media (max-width: 575.98px) { .tx-qn { font-size: .875rem; letter-spacing: -.01em; } }   /* 14px: larger, and long readings of neighbours run together in the narrow cells of a phone */
 .tx-cell:hover, .tx-cell.on, .tx-cell.pinned { background: color-mix(in srgb, var(--accent, currentColor) 12%, transparent); }
@@ -54,6 +59,14 @@ main.texts-wide { max-width: 76rem; }
 .tx-forms { display: flex; flex-wrap: wrap; gap: .25rem; }
 .tx-form { font-family: var(--font-cjk), serif; font-size: 1.1rem; padding: .05rem .4rem; }
 .tx-form small { font-family: system-ui, sans-serif; font-size: .65rem; color: var(--muted, currentColor); }
+.tx-cands { display: flex; flex-direction: column; gap: .2rem; margin: .25rem 0; }
+.tx-cand { display: flex; gap: .3rem; align-items: center; }
+.tx-cand-g {  font-size: 1.5rem; line-height: 1.2; min-width: 2.6rem; padding: .1rem .45rem; }
+.tx-cand-g svg { width: 1em; height: 1em; vertical-align: -.12em; }
+.tx-cand-ids {  font-size: 1.05rem; padding: .15rem .45rem; flex: 1; text-align: left; }
+html .tx-pop .btn.tx-cand-g:not(.btn-close):not(.btn-link), html .tx-pop .btn.tx-cand-ids:not(.btn-close):not(.btn-link), html .tx-pop .btn.tx-form:not(.btn-close):not(.btn-link) { font-family: var(--font-cjk), serif; font-style: normal; font-weight: 400; }   /* over the serif of the theme's buttons */
+html .tx-pop .btn.tx-cand-g:not(.btn-close):not(.btn-link) { font-size: 1.6rem; line-height: 1.2; }
+html .tx-pop .btn.tx-cand-ids:not(.btn-close):not(.btn-link) { font-size: 1.15rem; }
 .tx-err { color: var(--accent, currentColor); }
 .show-unsure .tx-cell.unsure { outline: 2px dashed var(--accent, currentColor); outline-offset: -1px; }   /* on the cell: the mask of the sprite would clip it */
 .tx-ctx { cursor: grab; touch-action: none; user-select: none; overflow: hidden; }
