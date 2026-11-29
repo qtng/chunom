@@ -706,6 +706,16 @@
     reader.querySelector('[data-act="unsure"]').addEventListener("click", () => { unsureOn = !unsureOn; store.set({ unsure: unsureOn }); ownerUi(); });
     reader.querySelector('[data-act="next-unsure"]').addEventListener("click", e => { e.stopPropagation(); nextUnsure(); });
     reader.querySelector('[data-act="nom"]').addEventListener("click", () => { nomOn = !nomOn; store.set({ nom: nomOn }); ownerUi(); render(); });
+    reader.querySelector('[data-act="confirm-page"]').addEventListener("click", async e => {
+      e.stopPropagation(); if (!cur) return;
+      const n = cur.n, open = (cur.own || []).reduce((s, l) => s + l.cells.filter(c => c[1] && !c[2] && !c[4]).length, 0);
+      if (!open) { alert(t("Nothing to confirm on this page.", "Trang này không còn gì để xác nhận.")); return; }
+      if (!confirm(t(`Confirm the ${open} suggested characters of this page? Characters without a suggestion and the unsure ones stay open.`,
+                     `Xác nhận ${open} chữ được đề xuất trên trang này? Các chữ chưa có đề xuất và các chữ chưa chắc vẫn để mở.`))) return;
+      try { await srpc("text_page_confirm", { p_item: entry.item, p_page: n }); }
+      catch (err) { alert(t("Not saved: ", "Chưa lưu: ") + err.message); return; }
+      ownPages.delete(n); closePop(); await render();
+    });
     reader.querySelector('[data-act="qscan"]').addEventListener("click", () => { qsOn = !qsOn; store.set({ qscan: qsOn }); ownerUi(); render(); });
     document.addEventListener("keydown", e => {
       if (e.key === "Escape" && pop) { const k = pop.dataset.k; closePop(); document.querySelector(`.tx-cell[data-k="${k}"]`)?.focus(); return; }
