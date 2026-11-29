@@ -26,6 +26,7 @@ main.texts-wide { max-width: 76rem; }
 .tx-nom svg { width: .75em; height: .75em; vertical-align: -.05em; }   /* an IDS, drawn: a little smaller than a character */
 .tx-nom.todo { color: var(--muted, currentColor); }   /* a suggestion not saved yet: grey until the owner saves it */
 .tx-nom.open { font-family: system-ui, sans-serif; font-size: 1.1rem; color: var(--accent, currentColor); opacity: .7; }
+.tx-qs { display: block; flex: none; margin-top: .1rem; border-radius: .15rem; }   /* the owner: the reading on the scan */
 .nom-ic { font-family: var(--font-cjk), serif; font-style: normal; }
 .tx-qn { font-size: 1rem; line-height: 1.25; margin-top: .15rem; white-space: nowrap; color: var(--ink, currentColor); }   /* the size of the text of the page */
 @media (max-width: 575.98px) { .tx-qn { font-size: .875rem; letter-spacing: -.01em; } }   /* 14px: larger, and long readings of neighbours run together in the narrow cells of a phone */

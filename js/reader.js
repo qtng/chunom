@@ -26,7 +26,7 @@
   }
   // the owner (app_metadata.is_owner, checked by the database): the Nôm of every token (text_page_owner), editing (text_token_update)
   const QATT = "https://qatt.org/";
-  let owner = false, unsureOn = !!store.get().unsure, nomOn = store.get().nom !== false, cur = null, pop = null;   // nomOn: the owner sees the entered Nôm under each character
+  let owner = false, unsureOn = !!store.get().unsure, nomOn = store.get().nom !== false, qsOn = store.get().qscan !== false, cur = null, pop = null;   // nomOn: the owner sees the entered Nôm under each character
   const ownPages = new Map(); // text page -> [{line, cells: [[id, glyph, unsure, note, checked]]}]
   const maybeOwner = () => { try { return JSON.parse(localStorage.getItem("sb-kfgqhhmdzboszpwsqkxt-auth-token"))?.user?.app_metadata?.is_owner === true; } catch { return false; } };
   const loadScript = src => new Promise((ok, no) => {
@@ -226,7 +226,7 @@
     loading(t("Loading the scan …", "Đang tải bản quét …"));
     if (ink === "clean") { try { mask = await cleanUrl(cv); } catch { mask = null; } if (mine !== p) return; }
     let scan = null;
-    if (!mask) { try { scan = await loadImage(imageUrl(cv)); } catch { /* the cells stay empty, the readings are there */ } if (mine !== p) return; }
+    if (!mask || (owner && qsOn && own)) { try { scan = await loadImage(imageUrl(cv)); } catch { /* the cells stay empty, the readings are there */ } if (mine !== p) return; }
     const ratio = cv.h / cv.w, sz = sizes(lines), med = sz.med;
     // the widths in units of h: the usual cell (cf) and each wider character; h shrinks until the longest verse fits the column
     const bwOf = b => (b[2] - b[0]) / (med * ratio);
@@ -262,7 +262,7 @@
           if (w > cw) { cell.style.width = w + "px"; sp.style.width = w + "px"; }
           const size = `${W}px ${H}px`, pos = `${-(cx - w / 2)}px ${-(cy - ch / 2)}px`;
           if (mask) Object.assign(sp.style, { webkitMaskImage: `url("${src}")`, maskImage: `url("${src}")`, webkitMaskSize: size, maskSize: size, webkitMaskPosition: pos, maskPosition: pos });
-          else if (scan) {   // the scan: each character drawn once into a small canvas of its own (a background of the whole page, scaled up, was decoded anew while scrolling on phones)
+          else if (scan && !mask) {   // the scan: each character drawn once into a small canvas of its own (a background of the whole page, scaled up, was decoded anew while scrolling on phones)
             const dpr = Math.min(2, window.devicePixelRatio || 1), k = scan.naturalWidth / W, c = document.createElement("canvas");
             c.width = Math.round(w * dpr); c.height = Math.round(ch * dpr); c.className = "tx-sp-c";
             c.getContext("2d").drawImage(scan, (cx - w / 2) * k, (cy - ch / 2) * k, w * k, ch * k, 0, 0, c.width, c.height);
@@ -275,10 +275,22 @@
         const r = document.createElement("span"); r.className = "tx-qn";
         if (cellData[5]) notes.push({ k: `${li}.${ci}`, qn: cellData[0], qm: cellData[5] });
         writeQn(r, cellData, cellData[5] ? notes.length : 0);
+        cell.append(sp);
         if (owner && nomOn && own) {   // the character entered for it (an IDS drawn), "?" while it is open
           const nm = document.createElement("span"); nm.className = "tx-nom" + (oc && oc[1] ? "" : " open") + (isOpen(oc) ? " todo" : ""); nm.lang = "vi-Hani";
-          drawGlyph(nm, oc && oc[1]); cell.append(sp, nm, r);
-        } else cell.append(sp, r);
+          drawGlyph(nm, oc && oc[1]); cell.append(nm);
+        }
+        const qb = cellData[2];
+        if (owner && qsOn && own && scan && qb) {   // the owner: the reading as written on the scan, to compare with the transcription below it
+          const k = scan.naturalWidth / W, bw = px(qb[2] - qb[0], W), bh2 = px(qb[3] - qb[1], H);
+          const cwid = parseFloat(cell.style.width) || cw, f = Math.min(1, 1.3 * cwid / bw, (ch * .6) / bh2), dpr = Math.min(2, window.devicePixelRatio || 1);
+          const c = document.createElement("canvas"); c.className = "tx-qs"; c.width = Math.round(bw * f * dpr); c.height = Math.round(bh2 * f * dpr);
+          c.style.width = Math.round(bw * f) + "px"; c.style.height = Math.round(bh2 * f) + "px";
+          c.getContext("2d").drawImage(scan, px(qb[0], W) * k, px(qb[1], H) * k, bw * k, bh2 * k, 0, 0, c.width, c.height);
+          if (bw * f > cwid) c.style.marginInline = Math.floor((cwid - bw * f) / 2) + "px";   // a little wider than the cell, centred
+          cell.append(c);
+        }
+        cell.append(r);
         row.append(cell);
       });
       frag.push(row);
@@ -535,6 +547,7 @@
     $("text").classList.toggle("show-unsure", owner && unsureOn);
     const b = r.querySelector('[data-act="unsure"]'); if (b) { b.classList.toggle("active", unsureOn); b.setAttribute("aria-pressed", unsureOn); }
     const nb = r.querySelector('[data-act="nom"]'); if (nb) { nb.classList.toggle("active", nomOn); nb.setAttribute("aria-pressed", nomOn); }
+    const qsb = r.querySelector('[data-act="qscan"]'); if (qsb) { qsb.classList.toggle("active", qsOn); qsb.setAttribute("aria-pressed", qsOn); }
   }
 
   function mark(k, on) {
@@ -693,6 +706,17 @@
     reader.querySelector('[data-act="unsure"]').addEventListener("click", () => { unsureOn = !unsureOn; store.set({ unsure: unsureOn }); ownerUi(); });
     reader.querySelector('[data-act="next-unsure"]').addEventListener("click", e => { e.stopPropagation(); nextUnsure(); });
     reader.querySelector('[data-act="nom"]').addEventListener("click", () => { nomOn = !nomOn; store.set({ nom: nomOn }); ownerUi(); render(); });
+    reader.querySelector('[data-act="confirm-page"]').addEventListener("click", async e => {
+      e.stopPropagation(); if (!cur) return;
+      const n = cur.n, open = (cur.own || []).reduce((s, l) => s + l.cells.filter(c => c[1] && !c[2] && !c[4]).length, 0);
+      if (!open) { alert(t("Nothing to confirm on this page.", "Trang này không còn gì để xác nhận.")); return; }
+      if (!confirm(t(`Confirm the ${open} suggested characters of this page? Characters without a suggestion and the unsure ones stay open.`,
+                     `Xác nhận ${open} chữ được đề xuất trên trang này? Các chữ chưa có đề xuất và các chữ chưa chắc vẫn để mở.`))) return;
+      try { await srpc("text_page_confirm", { p_item: entry.item, p_page: n }); }
+      catch (err) { alert(t("Not saved: ", "Chưa lưu: ") + err.message); return; }
+      ownPages.delete(n); closePop(); await render();
+    });
+    reader.querySelector('[data-act="qscan"]').addEventListener("click", () => { qsOn = !qsOn; store.set({ qscan: qsOn }); ownerUi(); render(); });
     document.addEventListener("keydown", e => {
       if (e.key === "Escape" && pop) { const k = pop.dataset.k; closePop(); document.querySelector(`.tx-cell[data-k="${k}"]`)?.focus(); return; }
       if (e.target.closest("input, textarea, select")) return;
