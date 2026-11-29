@@ -12,6 +12,24 @@
   },
   "items": [
     {
+      "id": "https://collections.library.yale.edu/manifests/10727710",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Âm Chất Văn Diễn Âm (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 8, folder 57)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10728597",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "An Lãng Chiêu Thuyền Tự Từ Đạo Hạnh Sự Tívh Thực Lục (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 8, folder 58)"
+        ]
+      }
+    },
+    {
       "id": "https://iiif.archive.org/iiif/3/ARC.HOANG.24/manifest.json",
       "type": "Manifest",
       "label": {
@@ -71,6 +89,15 @@
       "label": {
         "none": [
           "An Nam phong thổ thoại (Yale University Library (Maurice Durand collection), AB.483)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10924968",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "An Nam phong thổ thoại (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 13, folder 127)"
         ]
       }
     },
@@ -165,6 +192,15 @@
       }
     },
     {
+      "id": "https://collections.library.yale.edu/manifests/10729022",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Bạch Vận Thi Tập (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 8, folder 59)"
+        ]
+      }
+    },
+    {
       "id": "https://iiif.archive.org/iiif/3/ARC.HOANG.56/manifest.json",
       "type": "Manifest",
       "label": {
@@ -188,6 +224,15 @@
       "label": {
         "none": [
           "Bạch Viên Tôn các truyện (Bibliothèque nationale de France, Département des Manuscrits, Vietnamien B 114)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10687885",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Bài Văn Sách (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 5, folder 1)"
         ]
       }
     },
@@ -291,11 +336,38 @@
       }
     },
     {
+      "id": "https://collections.library.yale.edu/manifests/10693040",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Bích Câu kỳ ngộ (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 5, folder 2)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10729023",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Bích Câu kỳ ngộ (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 8, folder 60)"
+        ]
+      }
+    },
+    {
       "id": "https://iiif.archive.org/iiif/3/ARC.HOANG.18/manifest.json",
       "type": "Manifest",
       "label": {
         "none": [
           "Bích câu kỳ ngộ (Chuyện Tú Uyên (Bibliothèque universitaire des langues et civilisations (BULAC), fonds Hoàng Xuân Hãn, ARC.HOANG.18)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10924969",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Bình Định Nam Giao Lục (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 13, folder 128)"
         ]
       }
     },
@@ -327,6 +399,15 @@
       }
     },
     {
+      "id": "https://collections.library.yale.edu/manifests/10732458",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Bướm hoa tân truyện (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 10, folder 85)"
+        ]
+      }
+    },
+    {
       "id": "https://iiif.archive.org/iiif/3/ca-co-lac-chuong-q-5/manifest.json",
       "type": "Manifest",
       "label": {
@@ -341,6 +422,51 @@
       "label": {
         "none": [
           "Ca dao Hưng Nguyên (Bibliothèque universitaire des langues et civilisations (BULAC), fonds Hoàng Xuân Hãn, ARC.HOANG.51)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10732459",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Ca Dao Ngạn Ngữ Phương Ngôn (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 10, folder 86)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10693200",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Ca Trù Thể Cách (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 5, folder 3)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10732460",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Ca Trù Thể Cách (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 10, folder 87)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10732461",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Ca Trù Thể Cách (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 10, folder 88)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10732462",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Ca Trù Thể Cách (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 10, folder 89)"
         ]
       }
     },
@@ -395,6 +521,15 @@
       "label": {
         "none": [
           "Chàng chuối tân truyện (Not stated (upload to the Internet Archive), not stated)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10932480",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Châu Sơ Kim Lục (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 14, folder 155)"
         ]
       }
     },
@@ -458,6 +593,33 @@
       "label": {
         "none": [
           "Chinh phụ ngâm (Not stated (upload to the Internet Archive), not stated)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10732463",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Chinh phụ ngâm (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 10, folder 90)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10924970",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Chinh phụ ngâm (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 13, folder 129)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10693454",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Chinh Phú Ngâm Bị Lục (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 5, folder 4)"
         ]
       }
     },
@@ -606,11 +768,38 @@
       }
     },
     {
+      "id": "https://collections.library.yale.edu/manifests/10693552",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Cung oán ngâm khúc (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 5, folder 5)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10695896",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Cung oán ngâm khúc (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 5, folder 6)"
+        ]
+      }
+    },
+    {
       "id": "https://iiif.archive.org/iiif/3/ARC.HOANG.10/manifest.json",
       "type": "Manifest",
       "label": {
         "none": [
           "Cung Oán thi (Bibliothèque universitaire des langues et civilisations (BULAC), fonds Hoàng Xuân Hãn, ARC.HOANG.10)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10696073",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Cung Oán thi (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 5, folder 7)"
         ]
       }
     },
@@ -719,6 +908,15 @@
       "label": {
         "none": [
           "Đại Nam Quốc sử Diễn ca (Not stated (upload to the Internet Archive), not stated)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10696792",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Đại Nam Quốc Túy (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 5, folder 8)"
         ]
       }
     },
@@ -1038,11 +1236,29 @@
       }
     },
     {
+      "id": "https://collections.library.yale.edu/manifests/10729025",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Địa tạng bản hạnh (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 8, folder 61)"
+        ]
+      }
+    },
+    {
       "id": "https://iiif.archive.org/iiif/3/dia-tang-kinh-giai-thich-hoa-ngon-q.-ha/manifest.json",
       "type": "Manifest",
       "label": {
         "none": [
           "Địa Tạng Kinh thích giải Hoa ngôn (Not stated (upload to the Internet Archive), not stated)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10729032",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Dịch Chi Vi Qúy Tập (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 8, folder 62)"
         ]
       }
     },
@@ -1142,6 +1358,15 @@
       "label": {
         "none": [
           "Đoàn thị thực lục Hồng Hà văn sĩ gia phả (Bibliothèque universitaire des langues et civilisations (BULAC), fonds Hoàng Xuân Hãn, ARC.HOANG.13)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10732465",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Đông Tác Nguyễn Đại Vương Bản Truyện Giẫn Âm (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 10, folder 92)"
         ]
       }
     },
@@ -1290,6 +1515,15 @@
       }
     },
     {
+      "id": "https://collections.library.yale.edu/manifests/10729034",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Hà Ninh Tổng Đốc Chuyện (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 8, folder 63)"
+        ]
+      }
+    },
+    {
       "id": "https://chunom.org/chunom/catalog/manifests/commons-nlv-r-1727.json",
       "type": "Manifest",
       "label": {
@@ -1304,6 +1538,15 @@
       "label": {
         "none": [
           "[Hà Nội] (map, 1873) (Bibliothèque nationale de France, not stated)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10697103",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Hải Dương Phong Vật Khúc (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 5, folder 9)"
         ]
       }
     },
@@ -1353,6 +1596,15 @@
       }
     },
     {
+      "id": "https://collections.library.yale.edu/manifests/10729371",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Hạnh Thục Ca (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 9, folder 64)"
+        ]
+      }
+    },
+    {
       "id": "https://chunom.org/chunom/catalog/manifests/commons-hanoi-notice-dong-xuan-1923.json",
       "type": "Manifest",
       "label": {
@@ -1362,11 +1614,74 @@
       }
     },
     {
+      "id": "https://collections.library.yale.edu/manifests/10732466",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Hảo Cầu Tân Truyện (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 10, folder 93)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10907706",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Hảo Cầu Tân Truyện (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 11, folder 94)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10729372",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Hảo Cầu Thục Nữ Tiểu Thuyết (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 9, folder 65)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10697330",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Hịch Đánh Quân Nhà Nguyễn (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 5, folder 10)"
+        ]
+      }
+    },
+    {
       "id": "https://iiif.archive.org/iiif/3/ho-thuong-thu-gia-le/manifest.json",
       "type": "Manifest",
       "label": {
         "none": [
           "Hồ Thượng thư gia lễ (Not stated (upload to the Internet Archive), not stated)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10907707",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Hồ Xuân Hương Thi Tập (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 11, folder 95)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10907708",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Hồ Xuân Hương Thi Tập (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 11, folder 96)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10729373",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Hòa Bình Quan Lang Sử Lược Ca Âm (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 9, folder 66)"
         ]
       }
     },
@@ -1412,6 +1727,15 @@
       "label": {
         "none": [
           "Hoàng trừ truyện (Bibliothèque universitaire des langues et civilisations (BULAC), fonds Hoàng Xuân Hãn, ARC.HOANG.104)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10913815",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Hoàng Trừu Truyện (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 11, folder 97)"
         ]
       }
     },
@@ -1587,11 +1911,56 @@
       }
     },
     {
+      "id": "https://collections.library.yale.edu/manifests/10921086",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Hồng Đức quốc âm thi tập (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 11, folder 98)"
+        ]
+      }
+    },
+    {
       "id": "https://iiif.archive.org/iiif/3/ARC.HOANG.46/manifest.json",
       "type": "Manifest",
       "label": {
         "none": [
           "Hồng nghĩa giác tư y thư (Bibliothèque universitaire des langues et civilisations (BULAC), fonds Hoàng Xuân Hãn, ARC.HOANG.46)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10921087",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Huấn Nữ Diễn Ca (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 11, folder 99)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10921088",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Hương Sơn Quan Thế Âm Chân Kinh (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 11, folder 100)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10921169",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Hương Sơn Quan Thế Âm Chân Kinh Tân Dịch (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 11, folder 101)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10932479",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Hữu Kế Chuyện (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 14, folder 154)"
         ]
       }
     },
@@ -1619,6 +1988,15 @@
       "label": {
         "none": [
           "Khảo cứu Kiều (Bibliothèque universitaire des langues et civilisations (BULAC), fonds Hoàng Xuân Hãn, ARC.HOANG.38)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10921170",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Khẩu Sử Ký (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 11, folder 102)"
         ]
       }
     },
@@ -1821,6 +2199,15 @@
       }
     },
     {
+      "id": "https://collections.library.yale.edu/manifests/10921327",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Kinh Bắc Lạng Dật Sĩ Trần Ngôn (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 11, folder 103)"
+        ]
+      }
+    },
+    {
       "id": "https://iiif.archive.org/iiif/3/ARC.HOANG.64/manifest.json",
       "type": "Manifest",
       "label": {
@@ -1884,6 +2271,15 @@
       }
     },
     {
+      "id": "https://collections.library.yale.edu/manifests/10921540",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Lâm tuyền kỳ ngộ (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 11, folder 104)"
+        ]
+      }
+    },
+    {
       "id": "https://gallica.bnf.fr/iiif/ark:/12148/btv1b10093262m/manifest.json",
       "type": "Manifest",
       "label": {
@@ -1929,11 +2325,38 @@
       }
     },
     {
+      "id": "https://collections.library.yale.edu/manifests/10921691",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Lê Triều Ngự Trế Quốc Âm Thi (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 12, folder 105)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10921729",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Lê Triều Nguyễn Tướng Công Gia Huấn Ca (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 12, folder 106)"
+        ]
+      }
+    },
+    {
       "id": "https://iiif.archive.org/iiif/3/ARC.HOANG.79/manifest.json",
       "type": "Manifest",
       "label": {
         "none": [
           "Lê triều tạo sĩ đăng khoa lục (Bibliothèque universitaire des langues et civilisations (BULAC), fonds Hoàng Xuân Hãn, ARC.HOANG.79)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10700482",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Lê Triều Tướng Công Nguyễn Trãi Gia Huấn Ca (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 5, folder 11)"
         ]
       }
     },
@@ -1961,6 +2384,15 @@
       "label": {
         "none": [
           "Lôi Dương Nhuế Biện Lê tiên sinh thi tập (Bibliothèque universitaire des langues et civilisations (BULAC), fonds Hoàng Xuân Hãn, ARC.HOANG.70)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10729467",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Long Thành Cảnh Trí Ca (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 9, folder 67)"
         ]
       }
     },
@@ -2055,6 +2487,33 @@
       }
     },
     {
+      "id": "https://collections.library.yale.edu/manifests/10924971",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Lưu Bình Dương Lễ Sử Tích Diễn Âm (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 13, folder 130)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10700782",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Lưu Bình Dương Lễ Tân Truyện (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 5, folder 12)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10701493",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Lưu Bình Dương Lễ Tân Truyện (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 5, folder 13)"
+        ]
+      }
+    },
+    {
       "id": "https://gallica.bnf.fr/iiif/ark:/12148/btv1b10093267v/manifest.json",
       "type": "Manifest",
       "label": {
@@ -2069,6 +2528,24 @@
       "label": {
         "none": [
           "Lưu-Bình phú (Not stated (upload to the Internet Archive), not stated)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10924972",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Lưu Nguyễn Nhập Thiên Thai Tân Truyện (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 13, folder 131)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10701602",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Lưu Nguyễn Phổ Diễn Âm (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 5, folder 14)"
         ]
       }
     },
@@ -2100,11 +2577,38 @@
       }
     },
     {
+      "id": "https://collections.library.yale.edu/manifests/10924973",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Lý-công tân-truyện (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 13, folder 132)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10925084",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Mạc Sử Diễn Âm (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 13, folder 133)"
+        ]
+      }
+    },
+    {
       "id": "https://iiif.archive.org/iiif/3/ARC.HOANG.60/manifest.json",
       "type": "Manifest",
       "label": {
         "none": [
           "Mai Đình mộng ký (Bibliothèque universitaire des langues et civilisations (BULAC), fonds Hoàng Xuân Hãn, ARC.HOANG.60)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10925197",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Mai Đình mộng ký (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 13, folder 134)"
         ]
       }
     },
@@ -2145,11 +2649,29 @@
       }
     },
     {
+      "id": "https://collections.library.yale.edu/manifests/10925976",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Mộng Hiền Truyện (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 13, folder 135)"
+        ]
+      }
+    },
+    {
       "id": "https://iiif.archive.org/iiif/3/mong-son-thi-thuc-khoa-nghi-1918/manifest.json",
       "type": "Manifest",
       "label": {
         "none": [
           "Mông Sơn thí thực khoa nghi (Not stated (upload to the Internet Archive), not stated)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10926044",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Nam Giao Kim Lý Hạng Ca Dao Chú Giải (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 13, folder 136)"
         ]
       }
     },
@@ -2163,6 +2685,15 @@
       }
     },
     {
+      "id": "https://collections.library.yale.edu/manifests/10921774",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Nam Hải Quan Âm Phật Sự Tích Ca (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 12, folder 107)"
+        ]
+      }
+    },
+    {
       "id": "https://gallica.bnf.fr/iiif/ark:/12148/btv1b10093380x/manifest.json",
       "type": "Manifest",
       "label": {
@@ -2172,11 +2703,56 @@
       }
     },
     {
+      "id": "https://collections.library.yale.edu/manifests/10926599",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Nam Mô Tân Truyện (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 13, folder 137)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10701763",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Nam Nữ Đối Ca (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 5, folder 15)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10702351",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Nam Nữ Đối Ca (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 5, folder 16)"
+        ]
+      }
+    },
+    {
       "id": "https://gallica.bnf.fr/iiif/ark:/12148/btv1b10093309n/manifest.json",
       "type": "Manifest",
       "label": {
         "none": [
           "Nam quốc giai sự (Bibliothèque nationale de France, Département des Manuscrits, Vietnamien A 80)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10927987",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Nam Sử Diễn Ca (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 13, folder 138)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10702239",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Nam Thiên Đệ Nhất Đôṇg Hành Trình Ngâm Khúc (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 6, folder 17)"
         ]
       }
     },
@@ -2195,6 +2771,15 @@
       "label": {
         "none": [
           "Nam-vô tân-truyện (Not stated (upload to the Internet Archive), not stated)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10729795",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Nam Xương Liệt Nữ Truyện (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 9, folder 68)"
         ]
       }
     },
@@ -2348,6 +2933,15 @@
       "label": {
         "none": [
           "Ngoại phiên thư hàn: thư của An Nam (国立公文書館 (National Archives of Japan), 内閣文庫, １８４－０３７６-0034)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10729796",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Ngọc Hoa Cổ Tích Chuyện (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 9, folder 69)"
         ]
       }
     },
@@ -2541,6 +3135,15 @@
       }
     },
     {
+      "id": "https://collections.library.yale.edu/manifests/10702340",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Ngũ Luân Thi Ca (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 6, folder 18)"
+        ]
+      }
+    },
+    {
       "id": "https://iiif.archive.org/iiif/3/ngu-thien-tu-dich-quoc-ngu/manifest.json",
       "type": "Manifest",
       "label": {
@@ -2555,6 +3158,15 @@
       "label": {
         "none": [
           "Nguyễn Bá Xuyến: lí lịch, hành trạng, quốc ngữ thi ca tập (Bibliothèque universitaire des langues et civilisations (BULAC), fonds Hoàng Xuân Hãn, ARC.HOANG.67)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10729921",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Nguyễn Đạt Nguyễn Sinh Tân Chuyện (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 9, folder 70)"
         ]
       }
     },
@@ -2586,6 +3198,15 @@
       }
     },
     {
+      "id": "https://collections.library.yale.edu/manifests/10921811",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Nguyệt Lịnh Quốc Âm Ca (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 12, folder 108)"
+        ]
+      }
+    },
+    {
       "id": "https://iiif.archive.org/iiif/3/ARC.HOANG.57/manifest.json",
       "type": "Manifest",
       "label": {
@@ -2609,6 +3230,15 @@
       "label": {
         "none": [
           "Nhất thời lễ tụng nhật dụng hành trì tập yếu chư nghi (Bibliothèque universitaire des langues et civilisations (BULAC), fonds Hoàng Xuân Hãn, ARC.HOANG.130)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10921997",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Nhật Tỉnh Ngâm (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 12, folder 109)"
         ]
       }
     },
@@ -2649,11 +3279,101 @@
       }
     },
     {
+      "id": "https://collections.library.yale.edu/manifests/10705216",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Nhị Độ Mai Tinh Tuyển (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 6, folder 19)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10709021",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Nhị Độ Mai Tinh Tuyển (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 6, folder 20)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10709022",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Nhị Độ Mai Tinh Tuyển (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 6, folder 21)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10709023",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Nhị Độ Mai Tinh Tuyển (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 6, folder 22)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10709024",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Nhị Độ Mai Tinh Tuyển (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 6, folder 23)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10709453",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Nhị Thập Tứ Hiếu Diễn Ca (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 6, folder 24)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10729922",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Nhị Thập Tứ Nữ Tắc Diễn Âm (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 9, folder 71)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10933027",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Nhị Thập Tứ Trung Diễn Ca (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, 13 (copy 1) and 14 (copy 2) | Folder 139)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10933030",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Nhị Thập Tứ Trung Diễn Ca (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 13, folder 139)"
+        ]
+      }
+    },
+    {
       "id": "https://chunom.org/chunom/catalog/manifests/commons-nhu-tay-nhut-trinh-1890.json",
       "type": "Manifest",
       "label": {
         "none": [
           "Như tây nhựt trình (Bibliothèque nationale de France, not stated (Gallica btv1b10889751m))"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10933018",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Nhuận Chính Trung Hiếu Tiết Nghĩa (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 14, folder 156)"
         ]
       }
     },
@@ -2685,11 +3405,65 @@
       }
     },
     {
+      "id": "https://collections.library.yale.edu/manifests/10927988",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Nữ-Lưu tương truyện (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 14, folder 140)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10927989",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Nữ Tắc Diễn Âm (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 14, folder 141)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10709646",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Nữ Tắc Diễn Ca (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 6, folder 25)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10927990",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Nữ Tú tài Tân Truyện (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 14, folder 142)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10714363",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Ô Châu Cận Lục (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 7, folder 31)"
+        ]
+      }
+    },
+    {
       "id": "https://gallica.bnf.fr/iiif/ark:/12148/btv1b100932795/manifest.json",
       "type": "Manifest",
       "label": {
         "none": [
           "Ông ninh cổ-truyện (Bibliothèque nationale de France, Département des Manuscrits, Vietnamien B 95)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10714367",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Ông ninh cổ-truyện (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 7, folder 32)"
         ]
       }
     },
@@ -2730,11 +3504,29 @@
       }
     },
     {
+      "id": "https://collections.library.yale.edu/manifests/10714766",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Phạm Công Tân Truyện (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 7, folder 33)"
+        ]
+      }
+    },
+    {
       "id": "https://iiif.archive.org/iiif/3/ARC.HOANG.49/manifest.json",
       "type": "Manifest",
       "label": {
         "none": [
           "Phạm Kinh Vỹ niên phả (Bibliothèque universitaire des langues et civilisations (BULAC), fonds Hoàng Xuân Hãn, ARC.HOANG.49)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10709647",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Phan Trần Truyện Trùng Duyệt (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 6, folder 26)"
         ]
       }
     },
@@ -2757,11 +3549,38 @@
       }
     },
     {
+      "id": "https://collections.library.yale.edu/manifests/10709748",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Phật Thuyết Đại Thánh Mạt Kiếp Chân Kinh (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 6, folder 27)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10922203",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Phật Thuyết Đại Thánh Mạt Kiếp Chân Kinh (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 12, folder 110)"
+        ]
+      }
+    },
+    {
       "id": "https://iiif.archive.org/iiif/3/phat-tu-an-thien-giai-quoc-am-luc-chuong/manifest.json",
       "type": "Manifest",
       "label": {
         "none": [
           "Phật tử an thiền giải quốc âm lục chương (Not stated (upload to the Internet Archive), not stated)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10714767",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Phỏng Thi Kinh Quốc Phong (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 7, folder 34)"
         ]
       }
     },
@@ -2780,6 +3599,15 @@
       "label": {
         "none": [
           "Phong-tinh tân-truyện (Not stated (upload to the Internet Archive), not stated)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10715533",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Phong-tinh tân-truyện (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 7, folder 35)"
         ]
       }
     },
@@ -2829,11 +3657,83 @@
       }
     },
     {
+      "id": "https://collections.library.yale.edu/manifests/10928055",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Phù-dung tân-truyện (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 14, folder 143)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10928091",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Phù Lục Trinh Quốc Công Phùng Thượng Thư Lưởng Gia Sấm Thuyết (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 14, folder 144)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10928320",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Phù Ủng Ca Qủy (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 14, folder 145)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10928410",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Phương Hoa Bị Lục (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 14, folder 146)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10729923",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Phương Hoa Tân Chuyện (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 9, folder 72)"
+        ]
+      }
+    },
+    {
       "id": "https://iiif.archive.org/iiif/3/ARC.HOANG.12/manifest.json",
       "type": "Manifest",
       "label": {
         "none": [
           "Phượng minh toàn tập (Bibliothèque universitaire des langues et civilisations (BULAC), fonds Hoàng Xuân Hãn, ARC.HOANG.12)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10713725",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Phương Ngôn Phú (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 6, folder 28)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10713726",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Phương Ngôn Tục Ngữ (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 6, folder 29)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10713727",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Phương Ngôn Tục Ngữ (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 6, folder 30)"
         ]
       }
     },
@@ -2852,6 +3752,24 @@
       "label": {
         "none": [
           "Qua-da-giê-si-ma Mùa ăn chay cả (Not stated (upload to the Internet Archive), not stated)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10715534",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Quan Âm Chính Văn Tân Truyện (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 7, folder 36)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10929089",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Quan Âm Chính Văn Tân Truyện (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 14, folder 148)"
         ]
       }
     },
@@ -2910,6 +3828,15 @@
       }
     },
     {
+      "id": "https://collections.library.yale.edu/manifests/10922277",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Quan-âm tống-tử bản hạnh (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 12, folder 111)"
+        ]
+      }
+    },
+    {
       "id": "https://iiif.archive.org/iiif/3/quan-phu-tu-kinh-huan-hop-khac/manifest.json",
       "type": "Manifest",
       "label": {
@@ -2928,11 +3855,29 @@
       }
     },
     {
+      "id": "https://collections.library.yale.edu/manifests/10922402",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Quế Sơn Tam Nguyên Thi Tập: Cai Lương Phú (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 12, folder 112)"
+        ]
+      }
+    },
+    {
       "id": "https://iiif.archive.org/iiif/3/ARC.HOANG.66/manifest.json",
       "type": "Manifest",
       "label": {
         "none": [
           "Quế Sơn thi tập (Bibliothèque universitaire des langues et civilisations (BULAC), fonds Hoàng Xuân Hãn, ARC.HOANG.66)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10922403",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Quốc Âm Diễn Thi: Cao Dao (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 12, folder 113)"
         ]
       }
     },
@@ -2955,6 +3900,15 @@
       }
     },
     {
+      "id": "https://collections.library.yale.edu/manifests/10715535",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Quốc Âm Thư Mục (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 7, folder 37)"
+        ]
+      }
+    },
+    {
       "id": "https://gallica.bnf.fr/iiif/ark:/12148/btv1b100930478/manifest.json",
       "type": "Manifest",
       "label": {
@@ -2969,6 +3923,78 @@
       "label": {
         "none": [
           "Quốc văn tạp lục (Bibliothèque universitaire des langues et civilisations (BULAC), fonds Hoàng Xuân Hãn, ARC.HOANG.116)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10730114",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Quốc Văn Tùng Ký (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 9, folder 73)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10922404",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Quốc Văn Tùng Ký (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 12, folder 114)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10922716",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Quốc Văn Tùng Ký (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 12, folder 115)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10922717",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Quốc Văn Tùng Ký (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 12, folder 116)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10922718",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Quốc Văn Tùng Ký (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 12, folder 117)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10922941",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Quốc Văn Tùng Ký (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 12, folder 118)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10922942",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Quốc Văn Tùng Ký : Tú Xương Thi Tập (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 12, folder 119)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10923123",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Quốc Văn Tùng Ký : Yên Đổ Thi Tập (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 12, folder 120)"
         ]
       }
     },
@@ -3225,6 +4251,24 @@
       }
     },
     {
+      "id": "https://collections.library.yale.edu/manifests/10715536",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Sãi Vãi (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 7, folder 38)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10730267",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Sãi Vãi (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 9, folder 74)"
+        ]
+      }
+    },
+    {
       "id": "https://iiif.archive.org/iiif/3/sai-vai-tan-luc-quoc-am-dien-ca/manifest.json",
       "type": "Manifest",
       "label": {
@@ -3288,11 +4332,38 @@
       }
     },
     {
+      "id": "https://collections.library.yale.edu/manifests/10928509",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "So Nghiêu Đối Thoại (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 14, folder 147)"
+        ]
+      }
+    },
+    {
       "id": "https://iiif.archive.org/iiif/3/so-tap-kich-thich-phap-a.-1381/manifest.json",
       "type": "Manifest",
       "label": {
         "none": [
           "Sơ tập kích thích pháp (A.1381 (Not stated (upload to the Internet Archive), not stated)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10923284",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Song Phung Kỳ Duyên (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 12, folder 121)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10923537",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Song Phung Kỳ Duyên (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 12, folder 122)"
         ]
       }
     },
@@ -3338,6 +4409,15 @@
       "label": {
         "none": [
           "Sứ trình tiện lãm khúc (Bibliothèque universitaire des langues et civilisations (BULAC), fonds Hoàng Xuân Hãn, ARC.HOANG.65)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10715537",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Sứ trình tiện lãm khúc (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 7, folder 39)"
         ]
       }
     },
@@ -3531,11 +4611,38 @@
       }
     },
     {
+      "id": "https://collections.library.yale.edu/manifests/10715538",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Tây Du Truyện (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 7, folder 40)"
+        ]
+      }
+    },
+    {
       "id": "https://iiif.archive.org/iiif/3/ARC.HOANG.8/manifest.json",
       "type": "Manifest",
       "label": {
         "none": [
           "Tây dương liệt phụ truyện (Bibliothèque universitaire des langues et civilisations (BULAC), fonds Hoàng Xuân Hãn, ARC.HOANG.8)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10716696",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Tây dương liệt phụ truyện (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 7, folder 41)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10931191",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Tây Dương Quân Thiên Lạc (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 14, folder 150)"
         ]
       }
     },
@@ -3603,6 +4710,15 @@
       }
     },
     {
+      "id": "https://collections.library.yale.edu/manifests/10932384",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Thánh Du Quảng Huấn Diễn Nghĩa (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 14, folder 151)"
+        ]
+      }
+    },
+    {
       "id": "https://iiif.archive.org/iiif/3/thanh-giao-kinh-nguyen/manifest.json",
       "type": "Manifest",
       "label": {
@@ -3648,11 +4764,38 @@
       }
     },
     {
+      "id": "https://collections.library.yale.edu/manifests/10722990",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Thánh Tổ Kệ Diễn Quốc Âm (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 7, folder 42)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10923625",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Thanh Tông Ngữ Vịnh Tử Thời Thi Tập (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 12, folder 124)"
+        ]
+      }
+    },
+    {
       "id": "https://iiif.archive.org/iiif/3/thap-gioi-co-hon-quoc-ngu-van/manifest.json",
       "type": "Manifest",
       "label": {
         "none": [
           "Thập giới cô hồn quốc ngữ văn (Not stated (upload to the Internet Archive), not stated)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10722991",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Thập Nhị Tiên Nàng Thỉnh Luyện Bí Pháp (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 7, folder 43)"
         ]
       }
     },
@@ -3761,6 +4904,15 @@
       "label": {
         "none": [
           "Thiên Nam tiệp chú ngoại kỷ sử lược (Not stated (upload to the Internet Archive), not stated)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10722992",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Thiên Nam Toàn Quốc Diễn Âm (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 7, folder 44)"
         ]
       }
     },
@@ -3909,6 +5061,15 @@
       }
     },
     {
+      "id": "https://collections.library.yale.edu/manifests/10722993",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Thụ Dạ Lữ Hoài Ngâm Khúc (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 7, folder 45)"
+        ]
+      }
+    },
+    {
       "id": "https://iiif.archive.org/iiif/3/thu-kinh-dai-toan-tiet-yeu-dien-nghia-q.-5/manifest.json",
       "type": "Manifest",
       "label": {
@@ -3936,11 +5097,29 @@
       }
     },
     {
+      "id": "https://collections.library.yale.edu/manifests/10924100",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Thừ Thức Tân Chuyện (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 13, folder 125)"
+        ]
+      }
+    },
+    {
       "id": "https://iiif.archive.org/iiif/3/ARC.HOANG.69/manifest.json",
       "type": "Manifest",
       "label": {
         "none": [
           "Thư Trai thi văn quốc âm tập (Bibliothèque universitaire des langues et civilisations (BULAC), fonds Hoàng Xuân Hãn, ARC.HOANG.69)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10730537",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Thư Vị Văn Châu (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 9, folder 76)"
         ]
       }
     },
@@ -4026,6 +5205,51 @@
       }
     },
     {
+      "id": "https://collections.library.yale.edu/manifests/10730892",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Tì Bà quốc âm tân truyện (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 10, folder 79)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10923624",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Tiên Phả Dịch Lục (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 12, folder 123)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10722994",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Tiến Sĩ Vũ Văn Tuấn Vinh Qui (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 7, folder 46)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10723633",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Tiên Thánh Văn Tập (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 7, folder 47)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10730529",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Tiên Thánh Văn Tập (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 9, folder 75)"
+        ]
+      }
+    },
+    {
       "id": "https://iiif.archive.org/iiif/3/tiet-khi-nien-van-tap/manifest.json",
       "type": "Manifest",
       "label": {
@@ -4062,11 +5286,29 @@
       }
     },
     {
+      "id": "https://collections.library.yale.edu/manifests/10723634",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Tống Trân Tân Truyện (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 8, folder 48)"
+        ]
+      }
+    },
+    {
       "id": "https://iiif.archive.org/iiif/3/tran-dai-vuong-chinh-kinh-dich-am/manifest.json",
       "type": "Manifest",
       "label": {
         "none": [
           "Trần Đại vương chính kinh dịch âm (Not stated (upload to the Internet Archive), not stated)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10730539",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Trận Vong Tướng Sĩ Văn (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 10, folder 77)"
         ]
       }
     },
@@ -4121,6 +5363,24 @@
       "label": {
         "none": [
           "Trinh thử truyện (Not stated (upload to the Internet Archive), not stated)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10723635",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Trinh thử truyện (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 8, folder 49)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10730538",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Trống Quân Tân Chuyện Tam Thập Lục Chuyện (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 10, folder 78)"
         ]
       }
     },
@@ -4197,6 +5457,15 @@
       }
     },
     {
+      "id": "https://collections.library.yale.edu/manifests/10723636",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Truyện Đổng Thiên Vương (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 8, folder 50)"
+        ]
+      }
+    },
+    {
       "id": "https://chunom.org/chunom/catalog/manifests/commons-truyen-ky-man-luc-1952.json",
       "type": "Manifest",
       "label": {
@@ -4206,11 +5475,38 @@
       }
     },
     {
+      "id": "https://collections.library.yale.edu/manifests/10727704",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Truyện Vua Lê Thai Tổ (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 8, folder 51)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10727705",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Truyện Vua Quang Trung (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 8, folder 52)"
+        ]
+      }
+    },
+    {
       "id": "https://iiif.archive.org/iiif/3/tu-duc-thanh-che-tu-hoc-giai-nghia-ca-i-nghia/manifest.json",
       "type": "Manifest",
       "label": {
         "none": [
           "Tự Đức thánh chế tự học giải nghĩa ca (Not stated (upload to the Internet Archive), not stated)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10727706",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Tứ Linh Truyện (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 8, folder 53)"
         ]
       }
     },
@@ -4287,6 +5583,33 @@
       }
     },
     {
+      "id": "https://collections.library.yale.edu/manifests/10727707",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Từ Thức Tân Truyện (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 8, folder 54)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10727708",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Tục Ngạn Tập Biên (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 8, folder 55)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10727709",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Tướng Pháp Quốc Ngữ Ca (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 8, folder 56)"
+        ]
+      }
+    },
+    {
       "id": "https://gallica.bnf.fr/iiif/ark:/12148/btv1b10093258w/manifest.json",
       "type": "Manifest",
       "label": {
@@ -4305,11 +5628,29 @@
       }
     },
     {
+      "id": "https://collections.library.yale.edu/manifests/10924756",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Tuyển phu ngộ phối tân truyện (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 13, folder 126)"
+        ]
+      }
+    },
+    {
       "id": "https://iiif.archive.org/iiif/3/ARC.HOANG.72/manifest.json",
       "type": "Manifest",
       "label": {
         "none": [
           "[Tuyển tập thơ văn Việt Nam] (Bibliothèque universitaire des langues et civilisations (BULAC), fonds Hoàng Xuân Hãn, ARC.HOANG.72)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10932481",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Tuyên Tỉnh Hành Trình Ngâm Khúc (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 14, folder 152)"
         ]
       }
     },
@@ -4350,11 +5691,65 @@
       }
     },
     {
+      "id": "https://collections.library.yale.edu/manifests/10730939",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Vân Cát Thấn Nữ Cổ Lục Diễn Âm (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 10, folder 80)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10730940",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Văn Sách: Vấn Hăy Ăn Thời Béo (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 10, folder 81)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10930005",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Văn Tiên Cổ Tích Tân Truyện (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 14, folder 149)"
+        ]
+      }
+    },
+    {
       "id": "https://iiif.archive.org/iiif/3/van-tien-co-tich-truyen/manifest.json",
       "type": "Manifest",
       "label": {
         "none": [
           "Vân Tiên cổ tích truyện (Not stated (upload to the Internet Archive), not stated)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10731336",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Vân Trung Nguyệt Kính Tân Truyện (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 10, folder 82)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10932478",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Vân Trung Nguyệt Kính Tân Truyện (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 14, folder 153)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10732456",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Vị Thành Giai Cú Tập Biên (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 10, folder 83)"
         ]
       }
     },
@@ -4427,6 +5822,15 @@
       "label": {
         "none": [
           "御製詩五集總目二目錄二 (Bibliothèque nationale de France, Département des Manuscrits, Vietnamien A 106)"
+        ]
+      }
+    },
+    {
+      "id": "https://collections.library.yale.edu/manifests/10732457",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Vọng Phu (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 10, folder 84)"
         ]
       }
     },
