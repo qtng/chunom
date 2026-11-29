@@ -26,7 +26,7 @@
   }
   // the owner (app_metadata.is_owner, checked by the database): the Nôm of every token (text_page_owner), editing (text_token_update)
   const QATT = "https://qatt.org/";
-  let owner = false, unsureOn = !!store.get().unsure, cur = null, pop = null;
+  let owner = false, unsureOn = !!store.get().unsure, nomOn = store.get().nom !== false, cur = null, pop = null;   // nomOn: the owner sees the entered Nôm under each character
   const ownPages = new Map(); // text page -> [{line, cells: [[id, glyph, unsure, note, checked]]}]
   const maybeOwner = () => { try { return JSON.parse(localStorage.getItem("sb-kfgqhhmdzboszpwsqkxt-auth-token"))?.user?.app_metadata?.is_owner === true; } catch { return false; } };
   const loadScript = src => new Promise((ok, no) => {
@@ -271,7 +271,11 @@
         const r = document.createElement("span"); r.className = "tx-qn";
         if (cellData[5]) notes.push({ k: `${li}.${ci}`, qn: cellData[0], qm: cellData[5] });
         writeQn(r, cellData, cellData[5] ? notes.length : 0);
-        cell.append(sp, r); row.append(cell);
+        if (owner && nomOn && own) {   // the character entered for it (an IDS drawn), "?" while it is open
+          const nm = document.createElement("span"); nm.className = "tx-nom" + (oc && oc[1] ? "" : " open"); nm.lang = "vi-Hani";
+          drawGlyph(nm, oc && oc[1]); cell.append(sp, nm, r);
+        } else cell.append(sp, r);
+        row.append(cell);
       });
       frag.push(row);
       if (seq && ends.has(seq)) frag.push(trEl(ends.get(seq)));
@@ -526,6 +530,7 @@
     r.querySelectorAll(".owner-only").forEach(x => { x.hidden = !owner; });
     $("text").classList.toggle("show-unsure", owner && unsureOn);
     const b = r.querySelector('[data-act="unsure"]'); if (b) { b.classList.toggle("active", unsureOn); b.setAttribute("aria-pressed", unsureOn); }
+    const nb = r.querySelector('[data-act="nom"]'); if (nb) { nb.classList.toggle("active", nomOn); nb.setAttribute("aria-pressed", nomOn); }
   }
 
   function mark(k, on) {
@@ -683,6 +688,7 @@
     document.addEventListener("click", e => { if (pop && !pop.contains(e.target) && !e.target.closest(".tx-cell") && document.contains(e.target)) closePop(); });
     reader.querySelector('[data-act="unsure"]').addEventListener("click", () => { unsureOn = !unsureOn; store.set({ unsure: unsureOn }); ownerUi(); });
     reader.querySelector('[data-act="next-unsure"]').addEventListener("click", e => { e.stopPropagation(); nextUnsure(); });
+    reader.querySelector('[data-act="nom"]').addEventListener("click", () => { nomOn = !nomOn; store.set({ nom: nomOn }); ownerUi(); render(); });
     document.addEventListener("keydown", e => {
       if (e.key === "Escape" && pop) { const k = pop.dataset.k; closePop(); document.querySelector(`.tx-cell[data-k="${k}"]`)?.focus(); return; }
       if (e.target.closest("input, textarea, select")) return;
