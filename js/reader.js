@@ -21,7 +21,7 @@
   let showTrans = store.get().trans !== false;
   const passPages = new Map(); // text page -> {lines: [[line, seq]], passages: [[id, seq_from, seq_to, en, vi, checked]]}
   function passagesOf(n) {
-    if (!passPages.has(n)) passPages.set(n, rpc("text_passages_page", { p_item: entry.item, p_page: n }).catch(() => { passPages.delete(n); return { lines: [], passages: [] }; }));
+    if (!passPages.has(n)) passPages.set(n, read("text_passages_page", { p_item: entry.item, p_page: n }).catch(() => { passPages.delete(n); return { lines: [], passages: [] }; }));
     return passPages.get(n);
   }
   // the owner (app_metadata.is_owner, checked by the database): the Nôm of every token (text_page_owner), editing (text_token_update)
@@ -84,8 +84,10 @@
     if (!r.ok) throw new Error(r.status);
     return r.json();
   }
+  // the owner reads with the own token: items that are not public are given to the owner only
+  const read = (name, args) => (owner || maybeOwner()) ? srpc(name, args).catch(() => rpc(name, args)) : rpc(name, args);
   async function linesOf(n) {
-    if (!pages.has(n)) pages.set(n, rpc("text_page", { p_item: entry.item, p_page: n }).catch(e => { pages.delete(n); throw e; }));
+    if (!pages.has(n)) pages.set(n, read("text_page", { p_item: entry.item, p_page: n }).catch(e => { pages.delete(n); throw e; }));
     return pages.get(n);
   }
 
