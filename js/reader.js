@@ -14,7 +14,8 @@
                   set(o) { try { localStorage.setItem("texts1", JSON.stringify({ ...store.get(), ...o })); } catch {} } };
 
   let entry, urlItem, urlOffset, ownOffset, canvases = [], catalogItems = [], workTexts = [], p = 1;
-  let ink = store.get().ink || "clean", showPage = !!store.get().page;
+  let ink = "clean",   // "clean" (Writing) for everybody; a work can ask for "original" (the scan) with "mode": "scan" in texts.json
+       showPage = !!store.get().page;
   const pages = new Map();   // text page -> lines
   // the translations (text_passages_page): a passage is a range of lines (by seq, across pages), shown below its last line; en always, vi where it helps
   let showTrans = store.get().trans !== false;
@@ -122,7 +123,7 @@
     // the same page in the catalogue: the copy asked for, else the first matching copy the catalogue has
     const cat = catalogItems.includes(urlItem) ? urlItem : (Object.keys(entry.copies).find(i => catalogItems.includes(i)) || "");
     const cp = p - ownOffset + (entry.copies[cat] ?? ownOffset);
-    $("to-catalog").href = `/chunom/catalog/view.html?work=${encodeURIComponent(entry.work)}${cat ? `&item=${encodeURIComponent(cat)}` : ""}#p=${cp}`;
+    $("to-catalog").href = $("to-catalog-foot").href = `/chunom/catalog/view.html?work=${encodeURIComponent(entry.work)}${cat ? `&item=${encodeURIComponent(cat)}` : ""}#p=${cp}`;
   }
 
   function sizes(lines) {
@@ -581,12 +582,13 @@
     const wk = entry ? entry.work : q.get("work");
     workTexts = index.texts.filter(x => x.work === wk);
     if (!entry) entry = workTexts[0];
+    if (entry && entry.mode === "scan") ink = "original";
     const work = catalog && catalog.works.find(w => w.id === wk);
     catalogItems = work ? work.items.filter(i => !i.withheld).map(i => i.id) : [];   // withheld copies (admins only in the catalogue) are not linked
     if (!entry) {
       const h = $("work-title"); h.removeAttribute("data-vi");
       h.textContent = t("This copy has no transcription yet.", "Bản này chưa có bản phiên âm."); $("reader").hidden = true;
-      if (wk) $("to-catalog").href = `/chunom/catalog/view.html?work=${encodeURIComponent(wk)}${asked ? `&item=${encodeURIComponent(asked)}` : ""}${location.hash}`;
+      if (wk) $("to-catalog").href = $("to-catalog-foot").href = `/chunom/catalog/view.html?work=${encodeURIComponent(wk)}${asked ? `&item=${encodeURIComponent(asked)}` : ""}${location.hash}`;
       return;
     }
     if (!entry.released) note(t("Not released yet: this transcription is still being checked and is not shown in the catalogue or the Bookshelf.", "Chưa công bố: bản phiên âm này đang được kiểm tra và chưa hiện trong thư mục và tủ sách."));
@@ -629,10 +631,6 @@
     reader.querySelector('[data-act="next-foot"]').addEventListener("click", () => turn(1));
     swipe(reader, $("text"));
     reader.querySelector("input").addEventListener("change", e => go(parseInt(e.target.value, 10) - urlOffset + ownOffset || p));
-    const inkBtns = reader.querySelectorAll("[data-ink]");
-    const setInk = () => inkBtns.forEach(b => b.classList.toggle("active", b.dataset.ink === ink));
-    inkBtns.forEach(b => b.addEventListener("click", () => { ink = b.dataset.ink; store.set({ ink }); setInk(); render(); }));
-    setInk();
     const pb = reader.querySelector('[data-act="page"]');
     const setPage = () => { pb.setAttribute("aria-pressed", showPage); pb.classList.toggle("active", showPage); reader.classList.toggle("with-page", showPage); };
     pb.addEventListener("click", () => { showPage = !showPage; store.set({ page: showPage }); setPage(); render(); });
