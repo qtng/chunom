@@ -666,9 +666,10 @@
       }
       if (e.key === "ArrowLeft") go(p - 1); else if (e.key === "ArrowRight") go(p + 1);
     });
-    addEventListener("resize", () => { if (pop) closePop(); });
+    let rw = innerWidth;   // only a change of the width counts: the keyboard of a phone changes the height when a field gets the focus
+    addEventListener("resize", () => { if (pop && innerWidth !== rw) closePop(); });
     window.addEventListener("hashchange", () => { const m = location.hash.match(/p=(\d+)/); if (m) go(parseInt(m[1], 10) - urlOffset + ownOffset); });
-    let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(render, 150); });
+    let rt; window.addEventListener("resize", () => { if (innerWidth === rw) return; rw = innerWidth; clearTimeout(rt); rt = setTimeout(render, 150); });
     ownerUi();
     document.addEventListener("readingschange", render);
     document.addEventListener("langchange", render);
