@@ -331,7 +331,7 @@
     sel.addEventListener("change", () => { if (sel.value) run(() => srpc("text_passage_split", { p_id: id, p_seq: +sel.value })); });
     f.addEventListener("submit", e => { e.preventDefault(); run(() => srpc("text_passage_save", { p_id: id, p_en: ten.value, p_vi: tvi.value, p_checked: chk.checked })); });
     f.addEventListener("keydown", e => { if (e.key === "Escape") { e.stopPropagation(); render(); } });
-    d.replaceChildren(f); ten.focus();
+    d.replaceChildren(f);
   }
 
   // ---------- the popover of a token: the place with its context (everybody); for the owner the Nôm, the notes and the editor ----------
@@ -405,7 +405,6 @@
     }
     document.body.append(pop);
     place(cell);
-    if (edit) pop.querySelector("input")?.focus();
   }
   function editor(cell, li, ci, qn, oc, pb0, pa0) {
     const gIn = el("input", { class: "form-control form-control-sm tx-in-glyph", lang: "vi-Hani", autocomplete: "off", spellcheck: "false", placeholder: t("Character or IDS", "Chữ hoặc IDS") });
