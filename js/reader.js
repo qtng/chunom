@@ -709,7 +709,9 @@
     let downOut = false;
     const outside = x => !!pop && x instanceof Element && document.contains(x) && !pop.contains(x) && !x.closest(".tx-cell, .vietime");
     document.addEventListener("pointerdown", e => { downOut = outside(e.target); }, true);
-    document.addEventListener("click", e => { if (downOut && outside(e.target)) closePop(); downOut = false; });
+    // the editor is closed only on purpose (Save, Cancel, Esc, another character): a keyboard on the phone (handwriting, its candidates) can
+    // send events that look like a tap elsewhere
+    document.addEventListener("click", e => { if (downOut && outside(e.target) && !pop.querySelector("form")) closePop(); downOut = false; });
     reader.querySelector('[data-act="unsure"]').addEventListener("click", () => { unsureOn = !unsureOn; store.set({ unsure: unsureOn }); ownerUi(); });
     reader.querySelector('[data-act="next-unsure"]').addEventListener("click", e => { e.stopPropagation(); nextUnsure(); });
     reader.querySelector('[data-act="nom"]').addEventListener("click", () => { nomOn = !nomOn; store.set({ nom: nomOn }); ownerUi(); render(); });
