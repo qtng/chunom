@@ -35,3 +35,21 @@
 .sh-read { padding: 0 .15rem; border: 0; border-radius: .25rem; background: none; color: inherit; font: inherit; cursor: pointer; }
 .sh-read:hover { text-decoration: underline; }
 .sh-read.on { background: color-mix(in srgb, var(--accent, #b8262e) 18%, transparent); color: var(--ink, currentColor); }
+/* the search (a dialog): every place of readings / characters in the transcription */
+.sh-dlg { width: min(46rem, calc(100vw - 1.5rem)); max-height: calc(100vh - 3rem); padding: .9rem 1rem; border: 1px solid var(--line, #ccc); border-radius: .8rem; background: var(--paper, #fff); color: var(--ink, inherit); }
+.sh-dlg::backdrop { background: rgba(0, 0, 0, .35); }
+.sh-dlg-head { display: flex; align-items: center; gap: .4rem; margin-bottom: .4rem; position: sticky; top: -.9rem; background: var(--paper, #fff); padding: .2rem 0; z-index: 1; }
+.sh-dlg-head input { flex: 1; min-width: 0; }
+.sh-res + .sh-res { margin-top: .9rem; }
+.sh-res-head { font-size: 1rem; margin: 0 0 .3rem; }
+.sh-res-term { font-weight: 700; }
+.sh-res-term.han { font-family: var(--font-cjk), serif; font-size: 1.3rem; font-weight: 400; }
+.sh-res-list { margin: 0; padding-left: 1.6rem; }
+.sh-res-list li { margin-bottom: .35rem; }
+.sh-res-where { display: inline-block; min-width: 5.5rem; margin-right: .4rem; vertical-align: top; }
+.sh-res-line { display: inline-flex; flex-wrap: wrap; gap: .2rem .25rem; }
+.sh-res-tok { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.15; }
+.sh-res-tok { padding: 2px; border-radius: .3rem; }
+.sh-res-tok.hit { background: color-mix(in srgb, var(--accent, #b8262e) 28%, transparent); }
+.sh-res-img { display: block; width: 40px; height: 40px; object-fit: contain; border-radius: .2rem; background: #eef0f0; }
+.sh-res-q { font-size: .85rem; }

@@ -35,5 +35,15 @@
   <p class="sh-message" id="message"></p>
   <div id="groups"></div>
 </main>
+<dialog class="sh-dlg" id="search" aria-labelledby="search-title">
+  <form class="sh-dlg-head" id="search-form">
+    <h2 class="h6 m-0" id="search-title"><span data-vi="Tìm trong văn bản">Search the text</span></h2>
+    <input class="form-control form-control-sm" id="search-q" type="search" lang="vi" autocomplete="off" spellcheck="false" placeholder="Characters, IDS or readings" data-vi-placeholder="Chữ, IDS hoặc âm đọc">
+    <button type="submit" class="btn btn-sm btn-accent"><i class="bi bi-search"></i></button>
+    <button type="button" class="btn btn-sm btn-quiet" id="search-close" aria-label="Close" data-vi-aria-label="Đóng"><i class="bi bi-x-lg"></i></button>
+  </form>
+  <p class="small text-body-secondary mb-2"><span data-vi="Các từ cách nhau bằng dấu cách được tìm riêng; đặt trong ngoặc kép để tìm các chữ liền nhau.">Terms separated by spaces are searched one by one; put consecutive ones in quotes.</span></p>
+  <div id="search-res"></div>
+</dialog>
 </body>
 </html>
