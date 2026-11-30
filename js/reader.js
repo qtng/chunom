@@ -735,10 +735,16 @@
       }
       if (e.key === "ArrowLeft") go(p - 1); else if (e.key === "ArrowRight") go(p + 1);
     });
-    let rw = innerWidth;   // only a change of the width counts: the keyboard of a phone changes the height when a field gets the focus
-    addEventListener("resize", () => { if (pop && innerWidth !== rw) closePop(); });
+    // the cells are sized to the width of the page: a real change of the width (turning the phone) lays the page out again. The layout width
+    // (clientWidth) is used: the keyboard of a phone (its height, also a handwriting keyboard that grows while one writes) and zooming do not change it.
+    // While the editor is open nothing happens at all: the work in the form would be lost.
+    let rw = document.documentElement.clientWidth;
     window.addEventListener("hashchange", () => { const m = location.hash.match(/p=(\d+)/); if (m) go(parseInt(m[1], 10) - urlOffset + ownOffset); });
-    let rt; window.addEventListener("resize", () => { if (innerWidth === rw) return; rw = innerWidth; clearTimeout(rt); rt = setTimeout(render, 150); });
+    let rt; window.addEventListener("resize", () => {
+      const w = document.documentElement.clientWidth;
+      if (w === rw || (pop && pop.querySelector("form"))) return;
+      rw = w; closePop(); clearTimeout(rt); rt = setTimeout(render, 150);
+    });
     ownerUi();
     document.addEventListener("readingschange", render);
     document.addEventListener("langchange", render);
