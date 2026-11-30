@@ -274,6 +274,7 @@
         const cell = document.createElement("button"); cell.type = "button"; cell.className = "tx-cell"; cell.dataset.k = `${li}.${ci}`;
         const oc = own && own[li] && own[li].cells[ci];
         if (isOpen(oc)) cell.classList.add("unsure");
+        if (oc && !oc[7]) cell.classList.add("shape-open");   // the shape not confirmed yet (reader/shapes.html): apart from "unsure"
         const sp = document.createElement("span"); sp.className = "tx-sp" + (mask ? " ink" : "");
         if (b) {
           const cx = px((b[0] + b[2]) / 2, W), cy = px((b[1] + b[3]) / 2, H);
@@ -539,7 +540,7 @@
       try {
         const r = await srpc("text_token_update", { p_id: oc[0], p_glyph: gIn.value, p_qn: qIn.value, p_unsure: uIn.checked, p_note: nIn.value, p_punct_before: pbIn.value, p_punct_after: paIn.value, p_qn_modern: mIn.value, p_glyph_modern: gmIn.value });
         const [id, g, uns, nt, chk, q, pb, pa, qm, gm] = r;
-        cur.own[li].cells[ci] = [id, g, uns, nt, chk, oc[5], gm];
+        cur.own[li].cells[ci] = [id, g, uns, nt, chk, oc[5], gm, oc[7]];   // oc[7]: shape_checked, not changed by a save
         const lc = cur.lines[li].cells[ci]; lc[0] = q; lc[3] = pb; lc[4] = pa; lc[5] = qm; lc[6] = nt; lc[7] = gm; lc[8] = gm || qm || nt ? g : null;
         closePop();   // saved: the popover closes, nothing else opens (the owner, 2026-11-30)
         await render();   // the footnotes are numbered on the page
