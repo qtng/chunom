@@ -57,8 +57,8 @@
     if (!ownPages.has(n)) ownPages.set(n, srpc("text_page_owner", { p_item: entry.item, p_page: n }).catch(e => { ownPages.delete(n); throw e; }));
     return ownPages.get(n);
   }
-  // open = still to be done by the owner: unsure, not read yet, or a suggestion put in (cands) that the owner has not saved yet (checked)
-  const isOpen = oc => !!oc && (!!oc[2] || !oc[1] || (!!oc[5] && !oc[4]));
+  // open = still to be done by the owner: unsure, not read yet, or not confirmed by the owner (checked: a save or "confirm the page"); a character set in shapes.html is not a confirmation
+  const isOpen = oc => !!oc && (!!oc[2] || !oc[1] || !oc[4]);
   const isIds = g => !!g && (/[\u2FF0-\u2FFF\u{16FF1}]/u.test(g) || [...g].length > 1);
   async function drawGlyph(elm, g) {
     elm.textContent = "";
