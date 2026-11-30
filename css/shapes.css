@@ -47,9 +47,9 @@
 .sh-res-list { margin: 0; padding-left: 1.6rem; }
 .sh-res-list li { margin-bottom: .35rem; }
 .sh-res-where { display: inline-block; min-width: 5.5rem; margin-right: .4rem; vertical-align: top; }
-.sh-res-line { display: inline-flex; flex-wrap: wrap; gap: .15rem .35rem; }
+.sh-res-line { display: inline-flex; flex-wrap: wrap; gap: .2rem .25rem; }
 .sh-res-tok { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.15; }
-.sh-res-tok.hit { background: color-mix(in srgb, var(--accent, #b8262e) 18%, transparent); border-radius: .25rem; padding: 0 .15rem; }
-.sh-res-g { font-family: var(--font-cjk), serif; font-size: 1.15rem; }
+.sh-res-tok { padding: 2px; border-radius: .3rem; }
+.sh-res-tok.hit { background: color-mix(in srgb, var(--accent, #b8262e) 28%, transparent); }
+.sh-res-img { display: block; width: 40px; height: 40px; object-fit: contain; border-radius: .2rem; background: #eef0f0; }
 .sh-res-q { font-size: .85rem; }
-.sh-res-g svg { width: 1.15rem; height: 1.15rem; color: var(--accent, currentColor); }

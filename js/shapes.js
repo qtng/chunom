@@ -138,6 +138,7 @@
   async function cutAll() {
     const pages = [], seen = new Set();   // the pages in the order of the groups: the large groups fill first
     for (const key of order) for (const id of server.get(key)) { const p = info.get(id).page; if (!seen.has(p)) { seen.add(p); pages.push(p); } }
+    for (const p of [...byPage.keys()].sort((a, b) => a - b)) if (!seen.has(p)) { seen.add(p); pages.push(p); }   // then the pages without open groups
     let i = 0;
     const worker = async () => { while (i < pages.length) await cutPage(pages[i++]); };
     await Promise.all([worker(), worker(), worker()]);
@@ -286,9 +287,10 @@
         const line = el("span", { class: "sh-res-line" });
         h.ctx.forEach((c, x) => {
           const hit = x >= h.i && x < h.i + h.k;
-          let gl = null;
-          if (c[1] != null) { gl = el("span", { class: "sh-res-g", lang: "vi-Hani" }); if (isIds(c[1])) drawGlyph(gl, c[1]); else gl.textContent = c[1] || "？"; }   // the owner: the character (an IDS drawn)
-          line.append(el("span", { class: "sh-res-tok" + (hit ? " hit" : "") }, gl, el("span", { class: "sh-res-q", lang: "vi" }, c[0] || "·")));
+          // the character as cut from the scan (the owner: the token id is given), its reading below; the entered character only as a tooltip
+          let im = null;
+          if (c[2] != null && info.has(c[2])) { im = el("img", { class: "sh-res-img", alt: "", title: c[1] || "" }); thumbInto(im, c[2]); }
+          line.append(el("span", { class: "sh-res-tok" + (hit ? " hit" : "") }, im, el("span", { class: "sh-res-q", lang: "vi" }, c[0] || "·")));
         });
         list.append(el("li", {}, el("a", { href: `/chunom/reader/?work=${encodeURIComponent(entry.work)}&item=${encodeURIComponent(entry.item)}#p=${h.p + offset}`, target: "_blank", class: "sh-res-where small" }, `${t("p.", "tr.")} ${h.p} · ${t("l.", "d.")} ${h.l}`), line));
       }
@@ -356,8 +358,11 @@
     catch (e) { message(e.code === "42501" ? t("Only the owner can use this page (signed in on chunom.org).", "Chỉ chủ sở hữu mới dùng được trang này (đăng nhập trên chunom.org).") : t("Could not be loaded: ", "Không tải được: ") + e.message); return; }
     for (const [r, g, toks] of data.groups) {
       const key = r + ":" + g; order.push(key); server.set(key, toks.map(x => x[0]));
-      for (const [id, page, box, qn] of toks) { info.set(id, { page, box, qn }); if (!byPage.has(page)) byPage.set(page, []); byPage.get(page).push(id); }
+      for (const [id, page, box, qn] of toks) info.set(id, { page, box, qn });
     }
+    // every token of the transcription is cut (not only those in the groups): the search shows the places as cut characters
+    for (const [id, page, box] of data.cut || []) { if (!info.has(id)) info.set(id, { page, box, qn: null }); }
+    for (const [id, v] of info) { if (!byPage.has(v.page)) byPage.set(v.page, []); byPage.get(v.page).push(id); }
     done = data.done; total = data.total;
     draft = data.draft && data.draft.trees ? data.draft : { v: 1, trees: {}, marks: [], seen: [], last: null, at: 0 };
     try { const loc = JSON.parse(localStorage.getItem(localKey())); if (loc && loc.trees && (loc.at || 0) > (draft.at || 0)) { draft = loc; $("save-state").textContent = t("Not saved yet …", "Chưa lưu …"); clearTimeout(saveTimer); saveTimer = setTimeout(save, 500); } } catch {}
