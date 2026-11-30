@@ -95,4 +95,5 @@ main { max-width: 56rem; }
 /* the footnote of a card: lines and transcriber, then author and date, dimmed so the summary stands out */
 .hero small.d-block { opacity: .6; }
 .meta > summary { cursor: pointer; font-weight: 600; } .meta[open] > summary { margin-bottom: .5rem; }
+.card-title-en { display: block; color: var(--accent, currentColor); font-weight: 600; line-height: 1.3; margin-bottom: .25rem; }   /* the English title of a card, apart from the summary */
 html[lang="vi"] .title-en { display: none; }   /* the English title of a work: only on the English page */

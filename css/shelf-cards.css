@@ -16,6 +16,7 @@
 .card-cover .body { margin: 0 .6rem .6rem; padding: .7rem .9rem; background: rgba(255, 253, 248, .84); border-radius: .6rem; color: #1a1410; }
 .card-cover .body * { color: #1a1410 !important; }
 .card-cover .body .text-secondary, .card-cover .body small { color: #4a3d30 !important; }
+.card-cover .body .card-title-en { color: var(--accent, #b85c38) !important; }   /* the English title keeps the accent on the light panel */
 .cd { display: block; }
 .works small.d-block, .card-cover .body small { opacity: .6; }
 /* the cards of the reader's transcriptions (js/shelf.js): the ribbon "Maurice Durand" across the top right corner */
