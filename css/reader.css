@@ -23,10 +23,10 @@ main.texts-wide { max-width: 76rem; }
 .tx-sp-c { display: block; width: 100%; height: 100%; }
 .tx-sp.ink { background-color: var(--ink, currentColor); -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
 .tx-nom { font-family: var(--font-cjk), serif; font-size: 1.9rem; line-height: 1.1; color: var(--ink, currentColor); }   /* the owner: the entered character */
-.tx-nom svg { width: .75em; height: .75em; vertical-align: -.05em; }   /* an IDS, drawn: a little smaller than a character */
+.tx-nom svg { width: 1em; height: 1em; vertical-align: -.12em; }   /* an IDS, drawn: about the size of a character */
 .tx-nom-w { font-size: .45em; color: var(--muted, currentColor); margin-left: .05em; }   /* the usual form beside the form of the copy */
 .tx-nom.todo { color: var(--muted, currentColor); }   /* a suggestion not saved yet: grey until the owner saves it */
-.tx-nom.open { color: var(--accent, currentColor); opacity: .7; }   /* "?" in the size of a character, so that the line does not jump */
+.tx-nom.open { color: var(--accent, currentColor); opacity: .7; }   /* the full-width ？ of an open character: the accent colour, a little faint */
 .tx-text.owner-view { touch-action: auto; }
 .owner-view .tx-qn { font-size: 1.15rem; }
 .tx-qs { display: block; flex: none; margin-top: .1rem; border-radius: .15rem; }   /* the owner: the reading on the scan */
