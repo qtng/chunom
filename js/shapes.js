@@ -1,0 +1,307 @@
+// The owner's check of the characters by shape (reader/shapes.html?item=…): the characters of a transcription, grouped by the shape of their ink on the scan
+// (offline, round by round; Supabase text_shape_owner), the largest groups first. The owner splits off what does not belong (+ makes a subgroup of the marked
+// characters, − moves them up one level), types the character (string or IDS) and the usual form once per group, ticks "Done" and sends: the characters of the
+// groups that are done get the character and shape_checked (text_shape_submit). Everything else is the draft (text_shape_draft_save), saved as one works,
+// so that the page opens again where one stopped. Owner only (the database checks it).
+(function () {
+  "use strict";
+  const IMG_W = 1200, TH = 112, QATT = "https://qatt.org/";
+  const $ = id => document.getElementById(id);
+  const t = (en, vi) => (window.Lang ? Lang.t(en, vi) : en);
+  function el(tag, attrs, ...kids) {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) { if (v == null || v === false) continue; if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? "" : v); }
+    for (const k of kids) if (k != null) e.append(k);
+    return e;
+  }
+  const scripts = new Map();
+  const loadScript = src => {
+    if (!scripts.has(src)) scripts.set(src, new Promise((ok, no) => { const e = document.createElement("script"); e.src = src; e.onload = ok; e.onerror = () => { scripts.delete(src); no(new Error("could not load " + src)); }; document.head.append(e); }));
+    return scripts.get(src);
+  };
+  let sp = null;
+  async function srpc(name, args) {
+    if (!sp) {
+      if (typeof supabase === "undefined") await loadScript(QATT + "vendor/supabase/supabase.min.js");
+      if (typeof SupabaseService === "undefined") await loadScript(QATT + "js/supabase.js");
+      sp = new SupabaseService(); await sp.initQuiet();
+    }
+    const { data, error } = await sp.client.rpc(name, args);
+    if (error) throw Object.assign(new Error(error.message || String(error)), { code: error.code });
+    return data;
+  }
+  const isIds = g => !!g && (/[⿰-⿿\u{16FF1}]/u.test(g) || [...g].length > 1);
+  async function drawGlyph(e, g) {
+    e.textContent = ""; e.removeAttribute("title");
+    if (!g) return;
+    if (!isIds(g)) { e.textContent = g; return; }
+    e.title = g;
+    try { if (typeof IdsRender === "undefined") await loadScript(QATT + "js/ids-render.js"); const r = await IdsRender.draw(g); if (r && r.svg) e.innerHTML = r.svg; else e.textContent = g; }
+    catch { e.textContent = g; }
+  }
+  const message = s => { $("message").textContent = s || ""; };
+
+  // ---------- data ----------
+  let entry, offset = 0, canvases = [], item;
+  let order = [];                 // the keys of the groups ("round:grp") as the server gives them (largest first)
+  const server = new Map();       // key -> [token ids] (not confirmed yet, by rank)
+  const info = new Map();         // token id -> { page, box }
+  let done = 0, total = 0;
+  // the draft: { v, trees: { key: node }, marks: [ids], seen: [keys], last: key, at }; node = { t: [ids], g, m, d, k: [nodes] }
+  let draft = null;
+  const node = ids => ({ t: ids, g: "", m: "", d: false, k: [] });
+  const marks = () => new Set(draft.marks);
+  function setMarks(s) { draft.marks = [...s]; }
+  function walk(n, f, parent = null) { f(n, parent); for (const c of n.k) walk(c, f, n); }
+  const size = n => n.t.length + n.k.reduce((s, c) => s + size(c), 0);
+
+  function reconcile() {
+    const trees = {};
+    for (const key of order) {
+      const ids = server.get(key), set = new Set(ids);
+      let tr = draft.trees[key];
+      if (!tr) { trees[key] = node(ids.slice()); continue; }
+      const have = new Set();
+      walk(tr, n => { n.t = n.t.filter(id => set.has(id)); n.t.forEach(id => have.add(id)); });
+      for (const id of ids) if (!have.has(id)) tr.t.push(id);
+      prune(tr);
+      trees[key] = tr;
+    }
+    draft.trees = trees;
+    const all = new Set([].concat(...[...server.values()]));
+    draft.marks = draft.marks.filter(id => all.has(id));
+  }
+  // empty subgroups go (their subgroups move up); the top node stays as the frame of its subgroups
+  function prune(n) {
+    const k = [];
+    for (const c of n.k) { prune(c); if (c.t.length) k.push(c); else k.push(...c.k); }
+    n.k = k;
+  }
+
+  // ---------- saving and undo ----------
+  const undo = [];
+  function remember() { undo.push(JSON.stringify(draft)); if (undo.length > 100) undo.shift(); $("undo").disabled = false; }
+  function back() {
+    if (!undo.length) return;
+    draft = JSON.parse(undo.pop()); $("undo").disabled = !undo.length;
+    renderAll(); changed();
+  }
+  let saveTimer = 0, saving = false, again = false;
+  const localKey = () => "shapes1:" + item;
+  function changed() {
+    draft.at = Date.now();
+    try { localStorage.setItem(localKey(), JSON.stringify(draft)); } catch {}
+    $("save-state").textContent = t("Not saved yet …", "Chưa lưu …");
+    clearTimeout(saveTimer); saveTimer = setTimeout(save, 1200);
+    counts();
+  }
+  async function save() {
+    if (saving) { again = true; return; }
+    saving = true;
+    try {
+      const keys = new Set(draft.seen); order.forEach(k => keys.add(k));
+      const st = { ...draft, seen: [...keys] };
+      await srpc("text_shape_draft_save", { p_item: item, p_state: st });
+      draft.seen = st.seen;
+      $("save-state").textContent = t("Saved", "Đã lưu");
+    } catch (e) { $("save-state").textContent = t("Not saved: ", "Chưa lưu: ") + e.message; }
+    saving = false;
+    if (again) { again = false; save(); }
+  }
+  window.addEventListener("beforeunload", e => { if (saveTimer && $("save-state").textContent !== t("Saved", "Đã lưu")) { save(); e.preventDefault(); } });
+
+  // ---------- the cut characters ----------
+  const thumbs = new Map();   // token id -> blob URL
+  const waiting = new Map();  // token id -> [img]
+  const byPage = new Map();   // page -> [token ids]
+  function thumbInto(img, id) {
+    const u = thumbs.get(id);
+    if (u) { img.src = u; return; }
+    if (!waiting.has(id)) waiting.set(id, []);
+    waiting.get(id).push(img);
+  }
+  function loadImage(src) { return new Promise((ok, no) => { const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => ok(im); im.onerror = no; im.src = src; }); }
+  const imageUrl = c => c.service ? `${c.service.replace(/\/$/, "")}/full/${IMG_W},/0/default.jpg` : c.image;
+  async function cutPage(page) {
+    const cv = canvases[page + offset - 1]; if (!cv) return;
+    let im; try { im = await loadImage(imageUrl(cv)); } catch { return; }
+    const W = im.naturalWidth, H = im.naturalHeight;
+    await Promise.all((byPage.get(page) || []).map(id => new Promise(ok => {
+      const b = info.get(id).box; let x0 = b[0] / 1e4 * W, y0 = b[1] / 1e4 * H, x1 = b[2] / 1e4 * W, y1 = b[3] / 1e4 * H;
+      const m = Math.max(x1 - x0, y1 - y0) * .08; x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m); x1 = Math.min(W, x1 + m); y1 = Math.min(H, y1 + m);
+      const s = TH / Math.max(x1 - x0, y1 - y0), c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round((x1 - x0) * s)); c.height = Math.max(1, Math.round((y1 - y0) * s));
+      c.getContext("2d").drawImage(im, x0, y0, x1 - x0, y1 - y0, 0, 0, c.width, c.height);
+      c.toBlob(bl => { if (bl) { const u = URL.createObjectURL(bl); thumbs.set(id, u); (waiting.get(id) || []).forEach(i => { i.src = u; }); waiting.delete(id); } ok(); }, "image/webp", .85);
+    })));
+  }
+  async function cutAll() {
+    const pages = [], seen = new Set();   // the pages in the order of the groups: the large groups fill first
+    for (const key of order) for (const id of server.get(key)) { const p = info.get(id).page; if (!seen.has(p)) { seen.add(p); pages.push(p); } }
+    let i = 0;
+    const worker = async () => { while (i < pages.length) await cutPage(pages[i++]); };
+    await Promise.all([worker(), worker(), worker()]);
+  }
+
+  // ---------- drawing ----------
+  const readerUrl = id => `/chunom/reader/?work=${encodeURIComponent(entry.work)}&item=${encodeURIComponent(entry.item)}#p=${info.get(id).page + offset}`;
+  function renderAll() {
+    const box = $("groups"), seen = new Set(draft.seen), fresh = draft.seen.length > 0;
+    box.replaceChildren(...order.map(key => {
+      const sec = el("section", { class: "card-box sh-group", id: "g-" + key.replace(":", "-"), "data-key": key });
+      fillGroup(sec, key, fresh && !seen.has(key));
+      return sec;
+    }));
+    counts();
+  }
+  function fillGroup(sec, key, isNew) {
+    sec.classList.toggle("is-last", draft.last === key);
+    sec.replaceChildren(drawNode(key, draft.trees[key], null, isNew ?? !!sec.querySelector(".sh-new")));
+  }
+  function regroup(key) { const sec = document.querySelector(`.sh-group[data-key="${key}"]`); if (sec) fillGroup(sec, key); }
+  function touch(key) {
+    if (draft.last !== key) { const o = document.querySelector(".sh-group.is-last"); if (o) o.classList.remove("is-last"); draft.last = key; const s = document.querySelector(`.sh-group[data-key="${key}"]`); if (s) s.classList.add("is-last"); }
+  }
+  function drawNode(key, n, parent, isNew) {
+    const mk = marks();
+    const g = el("input", { type: "text", class: "form-control form-control-sm sh-g", lang: "vi-Hani", placeholder: t("Character", "Chữ"), "aria-label": t("Character or IDS", "Chữ hoặc IDS"), autocomplete: "off", spellcheck: "false" });
+    const m = el("input", { type: "text", class: "form-control form-control-sm sh-m", lang: "vi-Hani", placeholder: t("Usual form", "Tự dạng thông dụng"), title: t("The usual form, if the copy writes another one", "Tự dạng thông dụng, nếu bản chép viết khác"), autocomplete: "off", spellcheck: "false" });
+    g.value = n.g; m.value = n.m;
+    const prev = el("span", { class: "sh-prev", lang: "vi-Hani" }); drawGlyph(prev, n.g);
+    let pt = 0;
+    g.addEventListener("input", () => { n.g = g.value; touch(key); clearTimeout(pt); pt = setTimeout(() => drawGlyph(prev, n.g.trim()), 250); changed(); });
+    m.addEventListener("input", () => { n.m = m.value; touch(key); changed(); });
+    const ime = e => loadScript("/chunom/js/ime.js").then(() => { if (typeof VietIme !== "undefined" && !e.target._ime) e.target._ime = new VietIme(e.target, { defer: true }); }).catch(() => {});
+    g.addEventListener("focus", ime, { once: true }); m.addEventListener("focus", ime, { once: true });
+    const cid = "d-" + Math.random().toString(36).slice(2);
+    const chk = el("input", { type: "checkbox", class: "form-check-input", id: cid });
+    chk.checked = n.d;
+    chk.addEventListener("change", () => { remember(); n.d = chk.checked; touch(key); wrap.classList.toggle("is-done", n.d); changed(); });
+    const head = el("div", { class: "sh-head" },
+      el("span", { class: "sh-size", title: t("Characters in this group", "Số chữ trong nhóm") }, String(size(n))),
+      isNew && !parent ? el("span", { class: "sh-new" }, t("new", "mới")) : null,
+      g, prev, m,
+      el("span", { class: "form-check" }, chk, el("label", { class: "form-check-label small", for: cid }, t("Done", "Xong"))));
+    const toks = el("div", { class: "sh-toks" });
+    if (!n.t.length) toks.append(el("span", { class: "sh-empty" }, t("(all in the groups below)", "(tất cả ở các nhóm bên dưới)")));
+    for (const id of n.t) {
+      const img = el("img", { alt: "" }); thumbInto(img, id);
+      const b = el("button", { type: "button", class: "sh-tok" + (mk.has(id) ? " on" : ""), "data-id": id, title: t("Click: mark · Shift+click: open in the reader", "Bấm: đánh dấu · Shift+bấm: mở trong trình đọc") }, img);
+      toks.append(b);
+    }
+    toks.addEventListener("click", e => {
+      const b = e.target.closest(".sh-tok"); if (!b || b._long) { if (b) b._long = false; return; }
+      const id = +b.dataset.id;
+      if (e.shiftKey || e.ctrlKey || e.metaKey) { window.open(readerUrl(id), "_blank"); return; }
+      const s = marks(); if (s.has(id)) s.delete(id); else s.add(id); setMarks(s);
+      b.classList.toggle("on", s.has(id)); touch(key); changed();
+    });
+    let lp = 0;
+    toks.addEventListener("pointerdown", e => { const b = e.target.closest(".sh-tok"); if (!b || e.pointerType === "mouse") return; lp = setTimeout(() => { b._long = true; window.open(readerUrl(+b.dataset.id), "_blank"); }, 550); });
+    ["pointerup", "pointerleave", "pointercancel"].forEach(ev => toks.addEventListener(ev, () => clearTimeout(lp)));
+    const split = el("button", { type: "button", class: "btn btn-sm btn-quiet", title: t("Split the marked characters off as a group below", "Tách các chữ đã đánh dấu thành nhóm bên dưới") }, "+");
+    split.addEventListener("click", () => {
+      const s = marks(), sel = n.t.filter(id => s.has(id)); if (!sel.length) return;
+      remember(); n.t = n.t.filter(id => !s.has(id)); n.k.push(node(sel)); sel.forEach(id => s.delete(id)); setMarks(s);
+      touch(key); regroup(key); changed();
+    });
+    const up = el("button", { type: "button", class: "btn btn-sm btn-quiet", title: t("Move the marked characters up one level", "Đưa các chữ đã đánh dấu lên một cấp") }, "−");
+    up.disabled = !parent;
+    up.addEventListener("click", () => {
+      if (!parent) return;
+      const s = marks(), sel = n.t.filter(id => s.has(id)); if (!sel.length) return;
+      remember(); n.t = n.t.filter(id => !s.has(id)); parent.t.push(...sel); sel.forEach(id => s.delete(id)); setMarks(s);
+      prune(draft.trees[key]); touch(key); regroup(key); changed();
+    });
+    const wrap = el("div", { class: "sh-node" + (n.d ? " is-done" : "") }, head, toks, el("div", { class: "sh-tools" }, split, up));
+    if (n.k.length) wrap.append(el("div", { class: "sh-kids" }, ...n.k.map(c => drawNode(key, c, n, false))));
+    return wrap;
+  }
+  function doneNodes() {
+    const out = [];
+    for (const key of order) walk(draft.trees[key], n => { if (n.d && n.t.length) out.push(n); });
+    return out;
+  }
+  function counts() {
+    const d = doneNodes(), n = d.reduce((s, x) => s + x.t.length, 0);
+    $("n-done").textContent = done; $("n-total").textContent = total;
+    $("n-send").textContent = n ? `(${n})` : "";
+    $("submit").disabled = !n;
+  }
+
+  // ---------- sending ----------
+  async function submit() {
+    const d = doneNodes(), empty = d.filter(n => !n.g.trim());
+    if (empty.length) { alert(t(`${empty.length} group(s) are ticked as done but have no character. Type it in, or untick them.`, `${empty.length} nhóm đã đánh dấu xong nhưng chưa có chữ. Hãy nhập chữ hoặc bỏ đánh dấu.`)); return; }
+    const n = d.reduce((s, x) => s + x.t.length, 0);
+    if (!confirm(t(`Send ${d.length} group(s) with ${n} characters? They get their character and count as confirmed by shape.`, `Gửi ${d.length} nhóm với ${n} chữ? Các chữ này được gán chữ và tính là đã xác nhận tự dạng.`))) return;
+    const groups = d.map(x => [x.g.trim(), x.m.trim() || null, x.t.slice()]);
+    const sent = new Set([].concat(...groups.map(x => x[2])));
+    // what is left: the sent groups are emptied (a subgroup's own subgroups move up), their ticks go
+    const next = JSON.parse(JSON.stringify(draft));
+    for (const key of order) {
+      walk(next.trees[key], x => { if (x.d && x.t.length && x.g.trim()) { x.t = []; x.d = false; x.g = ""; x.m = ""; } });
+      prune(next.trees[key]);
+    }
+    next.marks = next.marks.filter(id => !sent.has(id));
+    $("submit").disabled = true;
+    try {
+      clearTimeout(saveTimer);
+      const k = await srpc("text_shape_submit", { p_item: item, p_groups: groups, p_state: next });
+      draft = next; undo.length = 0; $("undo").disabled = true; done += k;
+      for (const key of order) server.set(key, server.get(key).filter(id => !sent.has(id)));
+      order = order.filter(key => server.get(key).length);
+      for (const key of Object.keys(draft.trees)) if (!order.includes(key)) delete draft.trees[key];
+      try { localStorage.setItem(localKey(), JSON.stringify(draft)); } catch {}
+      $("save-state").textContent = t(`Sent: ${k} characters`, `Đã gửi: ${k} chữ`);
+      const y = window.scrollY; renderAll(); window.scrollTo(0, y);
+    } catch (e) { alert(t("Not sent: ", "Chưa gửi: ") + e.message); counts(); }
+  }
+
+  // ---------- start ----------
+  function first(x) { return Array.isArray(x) ? x[0] : x; }
+  function readCanvases(m) {
+    const out = [];
+    if (m.sequences) for (const c of (m.sequences[0] || {}).canvases || []) {
+      const res = (first(c.images) || {}).resource || {}; const svc = first(res.service) || {};
+      out.push({ service: svc["@id"] || svc.id, image: res["@id"] });
+    } else for (const c of m.items || []) {
+      const body = first((((c.items || [])[0] || {}).items || [])[0]?.body) || {}; const svc = first(body.service) || {};
+      out.push({ service: svc.id || svc["@id"], image: body.id });
+    }
+    return out;
+  }
+  async function init() {
+    const q = new URLSearchParams(location.search);
+    let index;
+    try { index = await fetch("/chunom/reader/texts.json").then(r => r.json()); } catch { message(t("The list of texts could not be loaded.", "Không tải được danh sách văn bản.")); return; }
+    const asked = q.get("item");
+    entry = index.texts.find(x => asked && x.copies[asked] != null) || index.texts.find(x => x.work === q.get("work"));
+    if (!entry) { message(t("No such transcription.", "Không có bản phiên âm này.")); return; }
+    item = entry.item; offset = entry.copies[entry.item];
+    $("work-title").textContent = entry.work.replace(/-/g, " ");
+    $("to-reader").href = `/chunom/reader/?work=${encodeURIComponent(entry.work)}&item=${encodeURIComponent(item)}`;
+    message(t("Loading …", "Đang tải …"));
+    let data;
+    try { [data, canvases] = await Promise.all([srpc("text_shape_owner", { p_item: item }), fetch(entry.manifest).then(r => r.json()).then(readCanvases)]); }
+    catch (e) { message(e.code === "42501" ? t("Only the owner can use this page (signed in on chunom.org).", "Chỉ chủ sở hữu mới dùng được trang này (đăng nhập trên chunom.org).") : t("Could not be loaded: ", "Không tải được: ") + e.message); return; }
+    for (const [r, g, toks] of data.groups) {
+      const key = r + ":" + g; order.push(key); server.set(key, toks.map(x => x[0]));
+      for (const [id, page, box] of toks) { info.set(id, { page, box }); if (!byPage.has(page)) byPage.set(page, []); byPage.get(page).push(id); }
+    }
+    done = data.done; total = data.total;
+    draft = data.draft && data.draft.trees ? data.draft : { v: 1, trees: {}, marks: [], seen: [], last: null, at: 0 };
+    try { const loc = JSON.parse(localStorage.getItem(localKey())); if (loc && loc.trees && (loc.at || 0) > (draft.at || 0)) { draft = loc; $("save-state").textContent = t("Not saved yet …", "Chưa lưu …"); clearTimeout(saveTimer); saveTimer = setTimeout(save, 500); } } catch {}
+    draft.marks ||= []; draft.seen ||= [];
+    reconcile();
+    message(order.length ? "" : t("Nothing left to check: every character is confirmed, or no groups have been made yet.", "Không còn gì để kiểm tra: mọi chữ đã được xác nhận, hoặc chưa có nhóm nào."));
+    $("bar").hidden = false; $("help").hidden = false;
+    renderAll();
+    if (draft.last) { const s = document.querySelector(`.sh-group[data-key="${draft.last}"]`); if (s) s.scrollIntoView({ block: "start" }); }
+    $("undo").addEventListener("click", back);
+    $("submit").addEventListener("click", submit);
+    document.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key === "z" && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); back(); } });
+    cutAll();
+  }
+  init();
+})();
