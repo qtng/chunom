@@ -299,9 +299,9 @@ Loaded only by the pages of shelf/ (a work: the switches and IDS; the table of c
           a.className = 'card-box work d-block text-decoration-none reader-card' + (x.cover ? ' card-cover' : '') + (x.writer === 'Maurice Durand' ? ' durand' : '');
           a.href = '/chunom/reader/?work=' + encodeURIComponent(x.work) + '&item=' + encodeURIComponent(x.item);
           var esc = function (t) { var d = document.createElement('div'); d.textContent = t; return d.innerHTML; };
-          var head = (han ? '<span class="nom" lang="vi-Hani">' + esc(han) + '</span>\n' : '') + '<span class="qn">' + esc(qn) + '</span>';
           var ten = x.title_en ? '<span class="card-title-en title-en">' + esc(x.title_en) + '</span>' : '';   // the English title, a subtitle of its own (not on the Vietnamese page)
-          var sum = ten + (x.summary ? '<span class="card-sum text-secondary"><span data-vi="' + esc(x.summary.vi) + '">' + esc(x.summary.en) + '</span></span>' : '');
+          var head = (han ? '<span class="nom" lang="vi-Hani">' + esc(han) + '</span>\n' : '') + '<span class="qn">' + esc(qn) + '</span>' + (x.cover ? ten : '');   // on a cover the English title right under the title, in its colour
+          var sum = (x.cover ? '' : ten) + (x.summary ? '<span class="card-sum text-secondary"><span data-vi="' + esc(x.summary.vi) + '">' + esc(x.summary.en) + '</span></span>' : '');
           var line = '<small class="d-block text-secondary"><span class="cd"><i class="bi bi-image"></i> <span data-vi="Bản quét kèm phiên âm,">Scan with its reading,</span> ' +
             '<span data-vi="' + x.pages + ' trang">' + x.pages + ' pages</span></span>' +
             (x.writer ? '<span class="cd"><span data-vi="' + esc(x.writer) + ' chép">copied by ' + esc(x.writer) + '</span></span>' : '') + '</small>';
