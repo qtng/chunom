@@ -278,8 +278,9 @@
         cell.append(sp);
         if (owner && nomOn && own) {   // the character entered for it (an IDS drawn), "?" while it is open
           const nm = document.createElement("span"); nm.className = "tx-nom" + (oc && oc[1] ? "" : " open") + (isOpen(oc) ? " todo" : ""); nm.lang = "vi-Hani";
-          const main = document.createElement("span"); nm.append(main); drawGlyph(main, oc && (oc[6] || oc[1])); cell.append(nm);
-          if (oc && oc[6]) { const w = document.createElement("sup"); w.className = "tx-nom-w"; w.title = t("As written", "Nguyên văn"); nm.append(w); drawGlyph(w, oc[1]); }
+          // the form of the copy large (it is what the owner checks against the scan), the usual form small beside it
+          const main = document.createElement("span"); nm.append(main); drawGlyph(main, oc && oc[1]); cell.append(nm);
+          if (oc && oc[6]) { const w = document.createElement("sup"); w.className = "tx-nom-w"; w.title = t("Usual form", "Tự dạng thông dụng"); nm.append(w); drawGlyph(w, oc[6]); }
         }
         const qb = cellData[2];
         if (owner && qsOn && own && scan && qb) {   // the owner: the reading as written on the scan, to compare with the transcription below it
