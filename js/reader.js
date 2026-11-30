@@ -503,15 +503,8 @@
         const [id, g, uns, nt, chk, q, pb, pa, qm, gm] = r;
         cur.own[li].cells[ci] = [id, g, uns, nt, chk, oc[5], gm];
         const lc = cur.lines[li].cells[ci]; lc[0] = q; lc[3] = pb; lc[4] = pa; lc[5] = qm;
-        const k = cell.dataset.k, wasOpen = isOpen(oc);
+        closePop();   // saved: the popover closes, nothing else opens (the owner, 2026-11-30)
         await render();   // the footnotes are numbered on the page
-        const c = document.querySelector(`.tx-cell[data-k="${k}"]`);
-        if (wasOpen && g && !uns) {   // first correction: straight on to the next open token of the page
-          const all = [...document.querySelectorAll("#text .tx-cell")], i = all.findIndex(x => x.dataset.k === k);
-          const nx = all.slice(i + 1).find(x => x.classList.contains("unsure"));
-          if (nx) { openPop(nx, true); nx.scrollIntoView({ block: "nearest" }); return; }
-        }
-        if (c) openPop(c);
       } catch (e) { err.textContent = t("Not saved: ", "Chưa lưu: ") + e.message; err.hidden = false; }
     };
     const form = el("form", { class: "tx-edit" },
