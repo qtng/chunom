@@ -24,7 +24,7 @@ main.texts-wide { max-width: 76rem; }
 .tx-sp.ink { background-color: var(--ink, currentColor); -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
 .tx-nom { font-family: var(--font-cjk), serif; font-size: 1.9rem; line-height: 1.1; color: var(--ink, currentColor); }   /* the owner: the entered character */
 .tx-nom svg { width: 1em; height: 1em; vertical-align: -.12em; }   /* an IDS, drawn: about the size of a character */
-.tx-nom svg, .tx-note-g svg { color: var(--boho-olive, #7a7d45); }   /* a drawn IDS stands out from the real characters by its colour */
+.tx-nom svg, .tx-note-g svg { color: var(--accent, currentColor); }   /* a drawn IDS stands out from the real characters by its colour */
 .tx-nom-w { font-size: .45em; color: var(--muted, currentColor); margin-left: .05em; }   /* the usual form beside the form of the copy */
 .tx-nom.todo { color: var(--muted, currentColor); }   /* a suggestion not saved yet: grey until the owner saves it */
 .tx-nom.open { color: var(--accent, currentColor); opacity: .7; }   /* the full-width ？ of an open character: the accent colour, a little faint */
@@ -81,6 +81,7 @@ html .tx-pop .btn.tx-cand-ids:not(.btn-close):not(.btn-link) { font-size: 1.15re
 .tx-punct { color: var(--muted, currentColor); }
 .tx-in-punct { width: 5rem; flex: 0 0 auto; }
 .tx-pop-modern { color: var(--muted, currentColor); }
+.tx-qn.modern { color: var(--accent, currentColor); }   /* the text gives the modern reading: it differs from the one written in the copy */
 .tx-qn.has-fn { text-decoration: underline dotted var(--accent, currentColor); text-decoration-thickness: 2px; text-underline-offset: .22em; }   /* a footnote belongs to this reading */
 .tx-fn { font-size: .62em; margin-left: .05em; color: var(--accent, currentColor); }
 .tx-notes { max-width: 34rem; margin: 1.2rem auto 0; padding-left: 1.6rem; color: var(--ink, currentColor); }

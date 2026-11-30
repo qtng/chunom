@@ -156,6 +156,7 @@
     r.textContent = "";
     if (window.Readings && qn) Readings.fill(r, qn); else r.textContent = qn || "·";
     r.classList.toggle("has-fn", !!fn);
+    r.classList.toggle("modern", !!qm);
     if (fn) r.append(Object.assign(document.createElement("sup"), { className: "tx-fn", textContent: fn }));
     if (pb) r.prepend(Object.assign(document.createElement("span"), { className: "tx-punct", textContent: pb }));
     if (pa) r.append(Object.assign(document.createElement("span"), { className: "tx-punct", textContent: pa }));

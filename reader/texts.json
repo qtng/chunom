@@ -26,7 +26,7 @@
   {
    "item": "yale-10924756",
    "work": "tuyen-phu-ngo-phoi-tan-truyen",
-   "released": false,
+   "released": true,
    "manifest": "https://collections.library.yale.edu/manifests/10924756",
    "pages": 104,
    "copies": {
