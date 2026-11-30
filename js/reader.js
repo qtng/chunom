@@ -100,10 +100,19 @@
   function loadImage(src) {
     return new Promise((ok, no) => { const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => ok(im); im.onerror = no; im.src = src; });
   }
+  // the scans kept in memory (the last few pages): a new drawing of the same page (after a save) does not fetch the IIIF image again
+  const scans = new Map();
+  function scanOf(src) {
+    if (!scans.has(src)) {
+      scans.set(src, loadImage(src).catch(e => { scans.delete(src); throw e; }));
+      while (scans.size > 4) scans.delete(scans.keys().next().value);
+    }
+    return scans.get(src);
+  }
   async function cleanUrl(cv) {
     const key = imageUrl(cv);
     if (!cleaned.has(key)) cleaned.set(key, (async () => {
-      const im = await loadImage(key);
+      const im = await scanOf(key);
       const c = document.createElement("canvas"); c.width = im.naturalWidth; c.height = im.naturalHeight;
       const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(im, 0, 0);
       const d = g.getImageData(0, 0, c.width, c.height), a = d.data;
@@ -196,6 +205,7 @@
     if (!loadTimer) loadTimer = setTimeout(() => { loadTimer = 0; if (loadStep != null) { box.replaceChildren(loaderEl(loadStep)); box.setAttribute("aria-busy", "true"); } }, 150);
   }
 
+  let shownP = 0;   // the page last drawn
   async function render() {
     const cv = canvases[p - 1];
     $("reader").querySelector("input").value = urlPage();
@@ -205,7 +215,8 @@
     $("reader").querySelector('[data-act="next-foot"]').disabled = p >= canvases.length;
     $("foot-page").textContent = urlPage(); $("foot-total").textContent = $("total").textContent;
     state();
-    const n = textPage(), box = $("text"), mine = p;
+    const n = textPage(), box = $("text"), mine = p, again = shownP === p;   // again: the same page drawn anew (after a save): no loader, the text stays until it is replaced
+    shownP = p;
     $("page-img").src = cv ? imageUrl(cv) : "";
     $("boxes").replaceChildren();
     if (!cv) { loading(null); return; }
@@ -215,7 +226,7 @@
     }
     $("page").hidden = !showPage;
     message("");
-    loading(t("Loading the text …", "Đang tải văn bản …"));
+    if (!again) loading(t("Loading the text …", "Đang tải văn bản …"));
     let lines;
     const passP = passagesOf(n);
     try { lines = await linesOf(n); } catch { loading(null); message(t("The text could not be loaded.", "Không tải được văn bản.")); return; }
@@ -231,10 +242,10 @@
     cur = { n, lines, own, cv, pass };
     const seqOf = new Map(pass.lines), ends = new Map(pass.passages.map(x => [x[2], x]));
     let mask = null;
-    loading(t("Loading the scan …", "Đang tải bản quét …"));
+    if (!again) loading(t("Loading the scan …", "Đang tải bản quét …"));
     if (ink === "clean") { try { mask = await cleanUrl(cv); } catch { mask = null; } if (mine !== p) return; }
     let scan = null;
-    if (!mask || (owner && qsOn && own)) { try { scan = await loadImage(imageUrl(cv)); } catch { /* the cells stay empty, the readings are there */ } if (mine !== p) return; }
+    if (!mask || (owner && qsOn && own)) { try { scan = await scanOf(imageUrl(cv)); } catch { /* the cells stay empty, the readings are there */ } if (mine !== p) return; }
     const ratio = cv.h / cv.w, sz = sizes(lines), med = sz.med;
     // the widths in units of h: the usual cell (cf) and each wider character; h shrinks until the longest verse fits the column
     const bwOf = b => (b[2] - b[0]) / (med * ratio);
