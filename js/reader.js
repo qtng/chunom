@@ -278,7 +278,8 @@
         cell.append(sp);
         if (owner && nomOn && own) {   // the character entered for it (an IDS drawn), "?" while it is open
           const nm = document.createElement("span"); nm.className = "tx-nom" + (oc && oc[1] ? "" : " open") + (isOpen(oc) ? " todo" : ""); nm.lang = "vi-Hani";
-          drawGlyph(nm, oc && oc[1]); cell.append(nm);
+          const main = document.createElement("span"); nm.append(main); drawGlyph(main, oc && (oc[6] || oc[1])); cell.append(nm);
+          if (oc && oc[6]) { const w = document.createElement("sup"); w.className = "tx-nom-w"; w.title = t("As written", "Nguyên văn"); nm.append(w); drawGlyph(w, oc[1]); }
         }
         const qb = cellData[2];
         if (owner && qsOn && own && scan && qb) {   // the owner: the reading as written on the scan, to compare with the transcription below it
@@ -414,8 +415,9 @@
     head.append(info);
     pop.append(head);
     if (owner && oc) {
-      const g = el("div", { class: "tx-pop-glyph", lang: "vi-Hani" }); drawGlyph(g, oc[1]);
+      const g = el("div", { class: "tx-pop-glyph", lang: "vi-Hani" }); drawGlyph(g, oc[6] || oc[1]);
       info.prepend(g);
+      if (oc[6]) { const w = el("span", { lang: "vi-Hani" }); drawGlyph(w, oc[1]); info.append(el("div", { class: "tx-pop-modern small" }, t("As written: ", "Nguyên văn: "), w)); }
       if (oc[2]) info.append(el("div", { class: "badge-unsure" }, t("Unsure", "Chưa chắc")));
       if (oc[3]) info.append(el("div", { class: "tx-pop-note small" }, oc[3]));
       if (oc[4]) info.append(el("div", { class: "tx-pop-checked small" }, t(`Checked: ${oc[4]}`, `Đã kiểm: ${oc[4]}`)));
@@ -430,6 +432,10 @@
     const gIn = el("input", { class: "form-control form-control-sm tx-in-glyph", lang: "vi-Hani", autocomplete: "off", spellcheck: "false", placeholder: t("Character or IDS", "Chữ hoặc IDS") });
     gIn.value = oc[1] || "";
     const prev = el("span", { class: "tx-prev", lang: "vi-Hani" });
+    // the usual form of the character where the copy writes another one (as the modern spelling of the reading)
+    const gmIn = el("input", { class: "form-control form-control-sm tx-in-glyph", lang: "vi-Hani", autocomplete: "off", spellcheck: "false", placeholder: t("Same as the character", "Giống chữ trên") });
+    gmIn.value = oc[6] || "";
+    const prevM = el("span", { class: "tx-prev", lang: "vi-Hani" });
     const qIn = el("input", { class: "form-control form-control-sm", lang: "vi", autocomplete: "off", spellcheck: "false", placeholder: t("Reading", "Âm đọc") });
     qIn.value = qn || "";
     const mIn = el("input", { class: "form-control form-control-sm", lang: "vi", autocomplete: "off", spellcheck: "false", placeholder: t("Same as the reading", "Giống âm đọc") });
@@ -447,12 +453,16 @@
     const forms = el("div", { class: "tx-forms" });
     // the suggestions of the first correction (cands: [[glyph, ids, source], …]): every button puts its text into the field, where the cursor was
     // (or over the selection); if the field was not touched yet, it replaces the content. The buttons never focus the field (no keyboard).
-    let caret = null;
-    const keep = () => { if (document.activeElement === gIn) caret = [gIn.selectionStart, gIn.selectionEnd]; };
-    for (const ev of ["focus", "select", "keyup", "pointerup", "input"]) gIn.addEventListener(ev, () => setTimeout(keep));
+    // two fields take them: the character and its usual form; the buttons write into the one touched last (the character at first)
+    const caret = new Map(); let target = gIn;
+    for (const f of [gIn, gmIn]) {
+      const keep = () => { if (document.activeElement === f) { target = f; caret.set(f, [f.selectionStart, f.selectionEnd]); } };
+      for (const ev of ["focus", "select", "keyup", "pointerup", "input"]) f.addEventListener(ev, () => setTimeout(keep));
+    }
     const put = s => {
-      if (caret) { const [a, b] = caret; gIn.setRangeText(s, a, b, "end"); caret = [a + s.length, a + s.length]; }
-      else { gIn.value = s; }
+      const f = target, c = caret.get(f);
+      if (c) { const [a, b] = c; f.setRangeText(s, a, b, "end"); caret.set(f, [a + s.length, a + s.length]); }
+      else { f.value = s; }
       preview();
     };
     const cbtn = (s, cls, title, draw) => {
@@ -471,8 +481,10 @@
       cands.append(row);
     }
     const err = el("div", { class: "tx-err small", hidden: true });
-    let pt; const preview = () => { clearTimeout(pt); pt = setTimeout(() => (isIds(gIn.value.trim()) ? drawGlyph(prev, gIn.value.trim()) : (prev.textContent = "")), 200); };
-    gIn.addEventListener("input", preview); preview();
+    let pt; const preview = () => { clearTimeout(pt); pt = setTimeout(() => {
+      for (const [f, pv] of [[gIn, prev], [gmIn, prevM]]) { const v = f.value.trim(); if (isIds(v)) drawGlyph(pv, v); else pv.textContent = ""; }
+    }, 200); };
+    gIn.addEventListener("input", preview); gmIn.addEventListener("input", preview); preview();
     // the forms this reading has elsewhere in the work: one click takes one
     let ft; const loadForms = () => { clearTimeout(ft); ft = setTimeout(async () => {
       forms.replaceChildren(); const q = qIn.value.trim(); if (!q) return;
@@ -482,13 +494,13 @@
       } catch {}
     }, 250); };
     qIn.addEventListener("input", loadForms); loadForms();
-    loadScript("/chunom/js/ime.js").then(() => { if (typeof VietIme !== "undefined") new VietIme(gIn, { defer: true }); }).catch(() => {});
+    loadScript("/chunom/js/ime.js").then(() => { if (typeof VietIme !== "undefined") { new VietIme(gIn, { defer: true }); new VietIme(gmIn, { defer: true }); } }).catch(() => {});
     const save = async () => {
       err.hidden = true;
       try {
-        const r = await srpc("text_token_update", { p_id: oc[0], p_glyph: gIn.value, p_qn: qIn.value, p_unsure: uIn.checked, p_note: nIn.value, p_punct_before: pbIn.value, p_punct_after: paIn.value, p_qn_modern: mIn.value });
-        const [id, g, uns, nt, chk, q, pb, pa, qm] = r;
-        cur.own[li].cells[ci] = [id, g, uns, nt, chk, oc[5]];
+        const r = await srpc("text_token_update", { p_id: oc[0], p_glyph: gIn.value, p_qn: qIn.value, p_unsure: uIn.checked, p_note: nIn.value, p_punct_before: pbIn.value, p_punct_after: paIn.value, p_qn_modern: mIn.value, p_glyph_modern: gmIn.value });
+        const [id, g, uns, nt, chk, q, pb, pa, qm, gm] = r;
+        cur.own[li].cells[ci] = [id, g, uns, nt, chk, oc[5], gm];
         const lc = cur.lines[li].cells[ci]; lc[0] = q; lc[3] = pb; lc[4] = pa; lc[5] = qm;
         const k = cell.dataset.k, wasOpen = isOpen(oc);
         await render();   // the footnotes are numbered on the page
@@ -502,8 +514,9 @@
       } catch (e) { err.textContent = t("Not saved: ", "Chưa lưu: ") + e.message; err.hidden = false; }
     };
     const form = el("form", { class: "tx-edit" },
-      el("label", { class: "small" }, t("Character", "Chữ")), el("div", { class: "tx-row" }, gIn, prev),
+      el("label", { class: "small" }, t("Character (as written)", "Chữ (nguyên văn)")), el("div", { class: "tx-row" }, gIn, prev),
       cands.childElementCount ? cands : null, forms,
+      el("label", { class: "small" }, t("Usual form (if different)", "Tự dạng thông dụng (nếu khác)")), el("div", { class: "tx-row" }, gmIn, prevM),
       el("label", { class: "small" }, t("Reading (as written)", "Âm đọc (nguyên văn)")), qIn,
       el("label", { class: "small" }, t("Modern spelling (if different)", "Chính tả ngày nay (nếu khác)")), mIn,
       el("label", { class: "small" }, t("Punctuation (before / after)", "Dấu câu (trước / sau)")), el("div", { class: "tx-row" }, pbIn, el("span", { class: "small text-body-secondary" }, t("reading", "âm đọc")), paIn),
@@ -515,8 +528,8 @@
     form.addEventListener("submit", e => { e.preventDefault(); save(); });
     form.addEventListener("keydown", e => {
       if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); save(); }
-      else if (e.key === "Enter" && e.target !== gIn && e.target.type !== "checkbox") { e.preventDefault(); save(); }
-      else if (e.key === "Enter" && e.target === gIn) { /* left to ime.js (choose a candidate) */ }
+      else if (e.key === "Enter" && e.target !== gIn && e.target !== gmIn && e.target.type !== "checkbox") { e.preventDefault(); save(); }
+      else if (e.key === "Enter") { /* in a character field: left to ime.js (choose a candidate) */ }
     });
     return form;
   }
