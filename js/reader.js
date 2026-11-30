@@ -338,8 +338,13 @@
     loading(null);
     box.replaceChildren(...frag);
     updateCount();
-    // the next page in advance
-    if (n < entry.pages) { linesOf(n + 1).catch(() => {}); if (ink === "clean" && canvases[p]) cleanUrl(canvases[p]).catch(() => {}); }
+    // the next page in advance: its text, translations, the owner's data and the scan (cleanUrl keeps the scan too), so that turning the page waits for nothing
+    if (n < entry.pages) {
+      linesOf(n + 1).catch(() => {}); passagesOf(n + 1);
+      if (owner) ownOf(n + 1).catch(() => {});
+      const nx = canvases[p];
+      if (nx) { if (ink === "clean") cleanUrl(nx).catch(() => {}); else scanOf(imageUrl(nx)).catch(() => {}); }
+    }
   }
 
   // ---------- the translations: one passage below its last line; the owner edits it in place (texts, checked, split, join) ----------
