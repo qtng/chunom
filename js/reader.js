@@ -29,10 +29,15 @@
   let owner = false, unsureOn = !!store.get().unsure, nomOn = store.get().nom !== false, qsOn = store.get().qscan !== false, cur = null, pop = null;   // nomOn: the owner sees the entered Nôm under each character
   const ownPages = new Map(); // text page -> [{line, cells: [[id, glyph, unsure, note, checked]]}]
   const maybeOwner = () => { try { return JSON.parse(localStorage.getItem("sb-kfgqhhmdzboszpwsqkxt-auth-token"))?.user?.app_metadata?.is_owner === true; } catch { return false; } };
-  const loadScript = src => new Promise((ok, no) => {
-    if ([...document.scripts].some(x => x.src === src)) return ok();
-    const e = document.createElement("script"); e.src = src; e.onload = ok; e.onerror = () => no(new Error("could not load " + src)); document.head.append(e);
-  });
+  // one promise per script: a second caller waits for the same load (before, it went on while the script was still loading)
+  const scripts = new Map();
+  const loadScript = src => {
+    if (!scripts.has(src)) scripts.set(src, new Promise((ok, no) => {
+      if ([...document.scripts].some(x => x.src === src || x.src === new URL(src, location.href).href)) return ok();
+      const e = document.createElement("script"); e.src = src; e.onload = ok; e.onerror = () => { scripts.delete(src); no(new Error("could not load " + src)); }; document.head.append(e);
+    }));
+    return scripts.get(src);
+  };
   let sp = null, spReady = null;
   function connect() {
     spReady ||= (async () => {
@@ -144,6 +149,7 @@
   // a reading with the punctuation of the edition (punct_before / punct_after of the token; not on the scan)
   // the text gives the modern spelling where the token has one (qn_modern, e.g. giời → trời); the reading as written is then a footnote
   // (fn: its number on the page, the notes are listed under the text)
+  const hasOwnFn = c => !!(c[5] || c[6] || c[7]);
   function writeQn(r, cell, fn) {
     const [qn0, , , pb, pa, qm] = cell;
     const qn = qm || qn0;
@@ -275,7 +281,7 @@
         const r = document.createElement("span"); r.className = "tx-qn";
         // a footnote: the reading as written (where the text gives the modern one), "A corresponds to B" where a usual form is entered (the
         // character as written is given out only there) and the note of the token; public (text_page cells [6] note, [7] usual form, [8] as written)
-        const fnote = { k: `${li}.${ci}`, qn: cellData[0], qm: cellData[5], gm: cellData[7], g: cellData[8], nt: cellData[6] };
+        const fnote = { k: `${li}.${ci}`, qn: cellData[0], qm: cellData[5], gm: cellData[7], g: cellData[8] || (oc && hasOwnFn(cellData) ? oc[1] : null), nt: cellData[6] };
         const hasFn = !!(fnote.qm || fnote.gm || fnote.nt);
         if (hasFn) notes.push(fnote);
         writeQn(r, cellData, hasFn ? notes.length : 0);
@@ -305,14 +311,16 @@
     if (pass.passages.some(x => x[3] && !x[5])) frag.push(el("p", { class: "tx-tr-note small" }, el("i", { class: "bi bi-translate" }), " ",
       el("span", { "data-vi": "Bản dịch là bản nháp do AI viết; ✓ = đã được người kiểm tra." }, "The translations are AI drafts; ✓ = checked by a person.")));
     const glyphEl = g => { const s = el("span", { class: "tx-note-g", lang: "vi-Hani" }); drawGlyph(s, g); return s; };
-    const sep = () => el("span", { class: "text-body-secondary" }, " · ");
+    const sep = () => el("span", { class: "text-body-secondary" }, "; ");
     if (notes.length) frag.push(el("ol", { class: "tx-notes small", "aria-label": t("Notes", "Chú thích") },
       ...notes.map(x => {
+        // always the same form: the character as written first, then the parts separated by "; " (A corresponds to B; giăng, today trăng; note)
         const parts = [];
-        if (x.qm) parts.push([el("span", { lang: "vi" }, x.qn), " ", el("span", { class: "text-body-secondary" }, t(`(as written; today ${x.qm})`, `(nguyên văn; ngày nay ${x.qm})`))]);
-        if (x.gm) parts.push([glyphEl(x.g), el("span", { class: "text-body-secondary" }, t(" corresponds to ", " tương ứng với ")), glyphEl(x.gm)]);
+        if (x.gm) parts.push([el("span", { class: "text-body-secondary" }, t("corresponds to ", "tương ứng với ")), glyphEl(x.gm)]);
+        if (x.qm) parts.push([el("span", { lang: "vi" }, x.qn), el("span", { class: "text-body-secondary" }, t(", today ", ", ngày nay ")), el("span", { lang: "vi" }, x.qm)]);
         if (x.nt) parts.push([el("span", {}, x.nt)]);
-        return el("li", { "data-k": x.k }, ...parts.flatMap((q, i) => i ? [sep(), ...q] : q));
+        const head = x.g ? [glyphEl(x.g), " "] : [];
+        return el("li", { "data-k": x.k }, ...head, ...parts.flatMap((q, i) => i ? [sep(), ...q] : q));
       })));
     loading(null);
     box.replaceChildren(...frag);
@@ -514,7 +522,7 @@
         const r = await srpc("text_token_update", { p_id: oc[0], p_glyph: gIn.value, p_qn: qIn.value, p_unsure: uIn.checked, p_note: nIn.value, p_punct_before: pbIn.value, p_punct_after: paIn.value, p_qn_modern: mIn.value, p_glyph_modern: gmIn.value });
         const [id, g, uns, nt, chk, q, pb, pa, qm, gm] = r;
         cur.own[li].cells[ci] = [id, g, uns, nt, chk, oc[5], gm];
-        const lc = cur.lines[li].cells[ci]; lc[0] = q; lc[3] = pb; lc[4] = pa; lc[5] = qm; lc[6] = nt; lc[7] = gm; lc[8] = gm ? g : null;
+        const lc = cur.lines[li].cells[ci]; lc[0] = q; lc[3] = pb; lc[4] = pa; lc[5] = qm; lc[6] = nt; lc[7] = gm; lc[8] = gm || qm || nt ? g : null;
         closePop();   // saved: the popover closes, nothing else opens (the owner, 2026-11-30)
         await render();   // the footnotes are numbered on the page
       } catch (e) { err.textContent = t("Not saved: ", "Chưa lưu: ") + e.message; err.hidden = false; }
