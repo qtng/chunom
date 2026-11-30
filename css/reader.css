@@ -83,6 +83,8 @@ html .tx-pop .btn.tx-cand-ids:not(.btn-close):not(.btn-link) { font-size: 1.15re
 .tx-fn { font-size: .62em; margin-left: .05em; color: var(--accent, currentColor); }
 .tx-notes { max-width: 34rem; margin: 1.2rem auto 0; padding-left: 1.6rem; color: var(--ink, currentColor); }
 .tx-notes li::marker { color: var(--accent, currentColor); }
+.tx-note-g { font-family: var(--font-cjk), serif; font-size: 1.5em; vertical-align: -.15em; }
+.tx-note-g svg { width: 1em; height: 1em; vertical-align: -.1em; }
 /* while a page loads (loading(), loaderEl(), card() in js/reader.js): an empty place for the text */
 .tx-loading { min-height: 60vh; }
 /* the loading page: in the empty place of the text, sticky in the middle of the screen; a turning ring and one line, no box */

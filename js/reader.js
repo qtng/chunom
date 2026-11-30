@@ -149,7 +149,7 @@
     const qn = qm || qn0;
     r.textContent = "";
     if (window.Readings && qn) Readings.fill(r, qn); else r.textContent = qn || "·";
-    if (qm && fn) r.append(Object.assign(document.createElement("sup"), { className: "tx-fn", textContent: fn }));
+    if (fn) r.append(Object.assign(document.createElement("sup"), { className: "tx-fn", textContent: fn }));
     if (pb) r.prepend(Object.assign(document.createElement("span"), { className: "tx-punct", textContent: pb }));
     if (pa) r.append(Object.assign(document.createElement("span"), { className: "tx-punct", textContent: pa }));
   }
@@ -273,8 +273,12 @@
           $("boxes").append(ov);
         }
         const r = document.createElement("span"); r.className = "tx-qn";
-        if (cellData[5]) notes.push({ k: `${li}.${ci}`, qn: cellData[0], qm: cellData[5] });
-        writeQn(r, cellData, cellData[5] ? notes.length : 0);
+        // a footnote: the reading as written (where the text gives the modern one); for the owner also the character as written (where a usual
+        // form is entered) and the note of the token
+        const fnote = { k: `${li}.${ci}`, qn: cellData[0], qm: cellData[5], g: oc && oc[6] ? oc[1] : null, gm: oc && oc[6], nt: oc && oc[3] };
+        const hasFn = !!(fnote.qm || fnote.gm || fnote.nt);
+        if (hasFn) notes.push(fnote);
+        writeQn(r, cellData, hasFn ? notes.length : 0);
         cell.append(sp);
         if (owner && nomOn && own) {   // the character entered for it (an IDS drawn), "?" while it is open
           const nm = document.createElement("span"); nm.className = "tx-nom" + (oc && oc[1] ? "" : " open") + (isOpen(oc) ? " todo" : ""); nm.lang = "vi-Hani";
@@ -300,8 +304,17 @@
     });
     if (pass.passages.some(x => x[3] && !x[5])) frag.push(el("p", { class: "tx-tr-note small" }, el("i", { class: "bi bi-translate" }), " ",
       el("span", { "data-vi": "Bản dịch là bản nháp do AI viết; ✓ = đã được người kiểm tra." }, "The translations are AI drafts; ✓ = checked by a person.")));
-    if (notes.length) frag.push(el("ol", { class: "tx-notes small", "aria-label": t("Readings as written", "Âm đọc nguyên văn") },
-      ...notes.map(x => el("li", { "data-k": x.k }, el("span", { lang: "vi" }, x.qn), " ", el("span", { class: "text-body-secondary" }, t(`(as written; today ${x.qm})`, `(nguyên văn; ngày nay ${x.qm})`))))));
+    const glyphEl = g => { const s = el("span", { class: "tx-note-g", lang: "vi-Hani" }); drawGlyph(s, g); return s; };
+    const sep = () => el("span", { class: "text-body-secondary" }, " · ");
+    if (notes.length) frag.push(el("ol", { class: "tx-notes small", "aria-label": t("Notes", "Chú thích") },
+      ...notes.map(x => {
+        const parts = [];
+        if (x.qm) parts.push([el("span", { lang: "vi" }, x.qn), " ", el("span", { class: "text-body-secondary" }, t(`(as written; today ${x.qm})`, `(nguyên văn; ngày nay ${x.qm})`))]);
+        if (x.gm) parts.push([el("span", { class: "text-body-secondary" }, t("Character as written ", "Chữ nguyên văn ")), glyphEl(x.g),
+          el("span", { class: "text-body-secondary" }, t(", usual form ", ", tự dạng thông dụng ")), glyphEl(x.gm)]);
+        if (x.nt) parts.push([el("span", {}, x.nt)]);
+        return el("li", { "data-k": x.k }, ...parts.flatMap((q, i) => i ? [sep(), ...q] : q));
+      })));
     loading(null);
     box.replaceChildren(...frag);
     updateCount();
