@@ -60,7 +60,7 @@
     if (!g) { elm.textContent = "?"; return; }
     if (!isIds(g)) { elm.textContent = g; return; }
     elm.title = g;
-    try { if (typeof IdsRender === "undefined") await loadScript(QATT + "js/ids-render.js"); const r = await IdsRender.draw(g); elm.innerHTML = r.svg; }
+    try { if (typeof IdsRender === "undefined") await loadScript(QATT + "js/ids-render.js"); const r = await IdsRender.draw(g); if (r && r.svg) elm.innerHTML = r.svg; else elm.textContent = g; }
     catch { elm.textContent = g; }
   }
   const cleaned = new Map(); // canvas -> blob URL of the writing alone
@@ -273,9 +273,9 @@
           $("boxes").append(ov);
         }
         const r = document.createElement("span"); r.className = "tx-qn";
-        // a footnote: the reading as written (where the text gives the modern one), the usual form of the character (where one is entered; the
-        // characters as written are not given out) and the note of the token; public (text_page cells [6] note, [7] usual form)
-        const fnote = { k: `${li}.${ci}`, qn: cellData[0], qm: cellData[5], gm: cellData[7], nt: cellData[6] };
+        // a footnote: the reading as written (where the text gives the modern one), "A corresponds to B" where a usual form is entered (the
+        // character as written is given out only there) and the note of the token; public (text_page cells [6] note, [7] usual form, [8] as written)
+        const fnote = { k: `${li}.${ci}`, qn: cellData[0], qm: cellData[5], gm: cellData[7], g: cellData[8], nt: cellData[6] };
         const hasFn = !!(fnote.qm || fnote.gm || fnote.nt);
         if (hasFn) notes.push(fnote);
         writeQn(r, cellData, hasFn ? notes.length : 0);
@@ -310,7 +310,7 @@
       ...notes.map(x => {
         const parts = [];
         if (x.qm) parts.push([el("span", { lang: "vi" }, x.qn), " ", el("span", { class: "text-body-secondary" }, t(`(as written; today ${x.qm})`, `(nguyên văn; ngày nay ${x.qm})`))]);
-        if (x.gm) parts.push([el("span", { class: "text-body-secondary" }, t("Corresponds to ", "Tương ứng với ")), glyphEl(x.gm)]);
+        if (x.gm) parts.push([glyphEl(x.g), el("span", { class: "text-body-secondary" }, t(" corresponds to ", " tương ứng với ")), glyphEl(x.gm)]);
         if (x.nt) parts.push([el("span", {}, x.nt)]);
         return el("li", { "data-k": x.k }, ...parts.flatMap((q, i) => i ? [sep(), ...q] : q));
       })));
@@ -514,7 +514,7 @@
         const r = await srpc("text_token_update", { p_id: oc[0], p_glyph: gIn.value, p_qn: qIn.value, p_unsure: uIn.checked, p_note: nIn.value, p_punct_before: pbIn.value, p_punct_after: paIn.value, p_qn_modern: mIn.value, p_glyph_modern: gmIn.value });
         const [id, g, uns, nt, chk, q, pb, pa, qm, gm] = r;
         cur.own[li].cells[ci] = [id, g, uns, nt, chk, oc[5], gm];
-        const lc = cur.lines[li].cells[ci]; lc[0] = q; lc[3] = pb; lc[4] = pa; lc[5] = qm; lc[6] = nt; lc[7] = gm;
+        const lc = cur.lines[li].cells[ci]; lc[0] = q; lc[3] = pb; lc[4] = pa; lc[5] = qm; lc[6] = nt; lc[7] = gm; lc[8] = gm ? g : null;
         closePop();   // saved: the popover closes, nothing else opens (the owner, 2026-11-30)
         await render();   // the footnotes are numbered on the page
       } catch (e) { err.textContent = t("Not saved: ", "Chưa lưu: ") + e.message; err.hidden = false; }
