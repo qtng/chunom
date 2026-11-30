@@ -3,9 +3,12 @@
 // characters, − moves them up one level), types the character (string or IDS) and the usual form once per group, ticks "Done" and sends: the characters of the
 // groups that are done get the character and shape_checked (text_shape_submit). Everything else is the draft (text_shape_draft_save), saved as one works,
 // so that the page opens again where one stopped. Owner only (the database checks it).
+// The same page checks the readings (reader/readings.html, <body data-mode="reading">): the tiles are Durand's red Quốc Ngữ (qn_box), the fields the reading
+// and the modern reading, a click on a recognised reading puts it into the field (text_reading_owner, text_reading_draft_save, text_reading_submit: qn_checked).
 (function () {
   "use strict";
   const IMG_W = 1200, TH = 112, QATT = "https://qatt.org/";
+  const RD = document.body.dataset.mode === "reading", KIND = RD ? "reading" : "shape";
   const $ = id => document.getElementById(id);
   const t = (en, vi) => (window.Lang ? Lang.t(en, vi) : en);
   function el(tag, attrs, ...kids) {
@@ -87,7 +90,7 @@
     renderAll(); changed();
   }
   let saveTimer = 0, saving = false, again = false;
-  const localKey = () => "shapes1:" + item;
+  const localKey = () => (RD ? "readings1:" : "shapes1:") + item;
   function changed() {
     draft.at = Date.now();
     try { localStorage.setItem(localKey(), JSON.stringify(draft)); } catch {}
@@ -101,7 +104,7 @@
     try {
       const keys = new Set(draft.seen); order.forEach(k => keys.add(k));
       const st = { ...draft, seen: [...keys] };
-      await srpc("text_shape_draft_save", { p_item: item, p_state: st });
+      await srpc(`text_${KIND}_draft_save`, { p_item: item, p_state: st });
       draft.seen = st.seen;
       $("save-state").textContent = t("Saved", "Đã lưu");
     } catch (e) { $("save-state").textContent = t("Not saved: ", "Chưa lưu: ") + e.message; }
@@ -127,9 +130,15 @@
     let im; try { im = await loadImage(imageUrl(cv)); } catch { return; }
     const W = im.naturalWidth, H = im.naturalHeight;
     await Promise.all((byPage.get(page) || []).map(id => new Promise(ok => {
-      const b = info.get(id).box; let x0 = b[0] / 1e4 * W, y0 = b[1] / 1e4 * H, x1 = b[2] / 1e4 * W, y1 = b[3] / 1e4 * H;
-      const m = Math.max(x1 - x0, y1 - y0) * .08; x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m); x1 = Math.min(W, x1 + m); y1 = Math.min(H, y1 + m);
-      const s = TH / Math.max(x1 - x0, y1 - y0), c = document.createElement("canvas");
+      const b = info.get(id).box; let x0 = b[0] / 1e4 * W, y0 = b[1] / 1e4 * H, x1 = b[2] / 1e4 * W, y1 = b[3] / 1e4 * H, s;
+      if (RD) {   // the reading: its box misses the diacritics above and the long strokes below, and the first or last letter at times
+        const h = y1 - y0, m = W * .012; x0 = Math.max(0, x0 - m); x1 = Math.min(W, x1 + m); y0 = Math.max(0, y0 - h * .45); y1 = Math.min(H, y1 + h * .45);
+        s = Math.min(96 / (y1 - y0), 260 / (x1 - x0));
+      } else {
+        const m = Math.max(x1 - x0, y1 - y0) * .08; x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m); x1 = Math.min(W, x1 + m); y1 = Math.min(H, y1 + m);
+        s = TH / Math.max(x1 - x0, y1 - y0);
+      }
+      const c = document.createElement("canvas");
       c.width = Math.max(1, Math.round((x1 - x0) * s)); c.height = Math.max(1, Math.round((y1 - y0) * s));
       c.getContext("2d").drawImage(im, x0, y0, x1 - x0, y1 - y0, 0, 0, c.width, c.height);
       c.toBlob(bl => { if (bl) { const u = URL.createObjectURL(bl); thumbs.set(id, u); (waiting.get(id) || []).forEach(i => { i.src = u; }); waiting.delete(id); } ok(); }, "image/webp", .85);
@@ -165,22 +174,24 @@
   }
   function drawNode(key, n, parent, isNew) {
     const mk = marks();
-    const g = el("input", { type: "text", class: "form-control form-control-sm sh-g", lang: "vi-Hani", placeholder: t("Character", "Chữ"), "aria-label": t("Character or IDS", "Chữ hoặc IDS"), autocomplete: "off", spellcheck: "false" });
-    const m = el("input", { type: "text", class: "form-control form-control-sm sh-m", lang: "vi-Hani", placeholder: t("Usual form", "Tự dạng thông dụng"), title: t("The usual form, if the copy writes another one", "Tự dạng thông dụng, nếu bản chép viết khác"), autocomplete: "off", spellcheck: "false" });
+    const g = RD ? el("input", { type: "text", class: "form-control form-control-sm sh-g", lang: "vi", placeholder: t("Reading", "Âm đọc"), "aria-label": t("The reading as Durand writes it", "Âm đọc như Durand viết"), autocomplete: "off", spellcheck: "false" })
+      : el("input", { type: "text", class: "form-control form-control-sm sh-g", lang: "vi-Hani", placeholder: t("Character", "Chữ"), "aria-label": t("Character or IDS", "Chữ hoặc IDS"), autocomplete: "off", spellcheck: "false" });
+    const m = RD ? el("input", { type: "text", class: "form-control form-control-sm sh-m", lang: "vi", placeholder: t("Modern reading", "Âm hiện đại"), title: t("The modern reading, if it differs (empty: a modern reading the characters have stays)", "Âm hiện đại, nếu khác (để trống: giữ âm hiện đại đã có)"), autocomplete: "off", spellcheck: "false" })
+      : el("input", { type: "text", class: "form-control form-control-sm sh-m", lang: "vi-Hani", placeholder: t("Usual form", "Tự dạng thông dụng"), title: t("The usual form, if the copy writes another one", "Tự dạng thông dụng, nếu bản chép viết khác"), autocomplete: "off", spellcheck: "false" });
     g.value = n.g; m.value = n.m;
-    const prev = el("span", { class: "sh-prev", lang: "vi-Hani" }); drawGlyph(prev, n.g);
+    const prev = RD ? null : el("span", { class: "sh-prev", lang: "vi-Hani" }); if (prev) drawGlyph(prev, n.g);
     let pt = 0;
-    g.addEventListener("input", () => { n.g = g.value; touch(key); flag(); clearTimeout(pt); pt = setTimeout(() => drawGlyph(prev, n.g.trim()), 250); changed(); });
+    g.addEventListener("input", () => { n.g = g.value; touch(key); flag(); if (prev) { clearTimeout(pt); pt = setTimeout(() => drawGlyph(prev, n.g.trim()), 250); } changed(); });
     m.addEventListener("input", () => { n.m = m.value; touch(key); changed(); });
     const ime = e => loadScript("/chunom/js/ime.js").then(() => { if (typeof VietIme !== "undefined" && !e.target._ime) e.target._ime = new VietIme(e.target, { defer: true }); }).catch(() => {});
-    g.addEventListener("focus", ime, { once: true }); m.addEventListener("focus", ime, { once: true });
+    if (!RD) { g.addEventListener("focus", ime, { once: true }); m.addEventListener("focus", ime, { once: true }); }
     const cid = "d-" + Math.random().toString(36).slice(2);
     const chk = el("input", { type: "checkbox", class: "form-check-input", id: cid });
     chk.checked = n.d;
     const flag = () => { wrap.classList.toggle("is-done", n.d); wrap.classList.toggle("no-char", n.d && !n.g.trim()); };
     chk.addEventListener("change", () => { remember(); n.d = chk.checked; touch(key); flag(); changed(); });
     const head = el("div", { class: "sh-head" },
-      el("span", { class: "sh-size", title: t("Characters in this group", "Số chữ trong nhóm") }, String(size(n))),
+      el("span", { class: "sh-size", title: RD ? t("Readings in this group", "Số âm đọc trong nhóm") : t("Characters in this group", "Số chữ trong nhóm") }, String(size(n))),
       isNew && !parent ? el("span", { class: "sh-new" }, t("new", "mới")) : null,
       g, prev, m,
       el("span", { class: "form-check" }, chk, el("label", { class: "form-check-label small", for: cid }, t("Done", "Xong"))));
@@ -188,7 +199,7 @@
     if (!n.t.length) toks.append(el("span", { class: "sh-empty" }, t("(all in the groups below)", "(tất cả ở các nhóm bên dưới)")));
     for (const id of n.t) {
       const img = el("img", { alt: "" }); thumbInto(img, id);
-      const b = el("button", { type: "button", class: "sh-tok" + (mk.has(id) ? " on" : ""), "data-id": id, title: t("Click: mark · Shift+click: open in the reader", "Bấm: đánh dấu · Shift+bấm: mở trong trình đọc") }, img);
+      const b = el("button", { type: "button", class: "sh-tok" + (mk.has(id) ? " on" : ""), "data-id": id, title: (RD && info.get(id).qn ? info.get(id).qn + " · " : "") + t("Click: mark · Shift+click: open in the reader", "Bấm: đánh dấu · Shift+bấm: mở trong trình đọc") }, img);
       toks.append(b);
     }
     toks.addEventListener("click", e => {
@@ -218,16 +229,18 @@
       prune(draft.trees[key]); touch(key); regroup(key); changed();
     });
     // the readings of the characters of this (sub)group, as Durand wrote them, the most frequent first: a help to find the character, not checked
-    const rd = new Map();
-    for (const id of n.t) { const q = (info.get(id).qn || "").toLowerCase(); if (q) rd.set(q, (rd.get(q) || 0) + 1); }
+    // (readings: as recognised, often wrong; a click puts it into the field, Shift / Ctrl + click marks)
+    const rd = new Map(), orig = new Map();
+    for (const id of n.t) { const o = info.get(id).qn || "", q = o.toLowerCase(); if (q) { rd.set(q, (rd.get(q) || 0) + 1); if (!orig.has(q) || o === q) orig.set(q, o); } }
     // a click on a reading marks every character of this (sub)group with that reading (or unmarks them, when all are marked already)
     const withReading = q => n.t.filter(id => (info.get(id).qn || "").toLowerCase() === q);
     const reads = rd.size ? el("div", { class: "sh-reads small", lang: "vi" }) : null;
     if (reads) [...rd].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "vi")).forEach(([q, c], i) => {
       if (i) reads.append(" · ");
       const ids = withReading(q), all = ids.every(id => mk.has(id));
-      const r = el("button", { type: "button", class: "sh-read" + (all ? " on" : ""), title: t("Mark all with this reading", "Đánh dấu tất cả chữ có âm này") }, c > 1 ? `${q} ×${c}` : q);
-      r.addEventListener("click", () => {
+      const r = el("button", { type: "button", class: "sh-read" + (all ? " on" : ""), title: RD ? t("Click: put it into the field · Shift+click: mark all with this reading", "Bấm: điền vào ô · Shift+bấm: đánh dấu tất cả có âm này") : t("Mark all with this reading", "Đánh dấu tất cả chữ có âm này") }, c > 1 ? `${q} ×${c}` : q);
+      r.addEventListener("click", e => {
+        if (RD && !(e.shiftKey || e.ctrlKey || e.metaKey)) { n.g = orig.get(q) || q; g.value = n.g; touch(key); flag(); changed(); g.focus(); return; }
         const s = marks(), on = !ids.every(id => s.has(id));
         ids.forEach(id => on ? s.add(id) : s.delete(id)); setMarks(s);
         toks.querySelectorAll(".sh-tok").forEach(b => b.classList.toggle("on", s.has(+b.dataset.id)));
@@ -237,6 +250,7 @@
       r.dataset.q = q; reads.append(r);
     });
     const find = el("button", { type: "button", class: "btn btn-sm btn-quiet", title: t("Find every place of these readings and of the character", "Tìm mọi chỗ có các âm đọc này và chữ này") }, el("i", { class: "bi bi-search" }));
+    if (RD) find.title = t("Find every place of these readings", "Tìm mọi chỗ có các âm đọc này");
     find.addEventListener("click", () => {
       const terms = [...rd.keys()]; if (n.g.trim()) terms.push(n.g.trim());
       openSearch(terms.join(" "));
@@ -303,9 +317,10 @@
     const all = doneNodes(), d = all.filter(n => n.g.trim()), empty = all.length - d.length;
     const n = d.reduce((s, x) => s + x.t.length, 0);
     // a group ticked as done without a character stays (framed in red, "Next without character" jumps there); the others can be sent all the same
-    if (!d.length) { jumpEmpty(); alert(t("The groups ticked as done have no character yet: type it in first.", "Các nhóm đã đánh dấu xong chưa có chữ: hãy nhập chữ trước.")); return; }
-    if (!confirm(t(`Send ${d.length} group(s) with ${n} characters? They get their character and count as confirmed by shape.`, `Gửi ${d.length} nhóm với ${n} chữ? Các chữ này được gán chữ và tính là đã xác nhận tự dạng.`)
-      + (empty ? "\n\n" + t(`${empty} group(s) ticked as done have no character yet and stay (framed in red).`, `${empty} nhóm đã đánh dấu xong nhưng chưa có chữ sẽ được giữ lại (viền đỏ).`) : ""))) return;
+    if (!d.length) { jumpEmpty(); alert(RD ? t("The groups ticked as done have no reading yet: type it in first.", "Các nhóm đã đánh dấu xong chưa có âm đọc: hãy nhập âm trước.") : t("The groups ticked as done have no character yet: type it in first.", "Các nhóm đã đánh dấu xong chưa có chữ: hãy nhập chữ trước.")); return; }
+    if (!confirm((RD ? t(`Send ${d.length} group(s) with ${n} readings? They get their reading and count as confirmed.`, `Gửi ${d.length} nhóm với ${n} âm đọc? Các chữ này được gán âm đọc và tính là đã xác nhận âm.`)
+        : t(`Send ${d.length} group(s) with ${n} characters? They get their character and count as confirmed by shape.`, `Gửi ${d.length} nhóm với ${n} chữ? Các chữ này được gán chữ và tính là đã xác nhận tự dạng.`))
+      + (empty ? "\n\n" + (RD ? t(`${empty} group(s) ticked as done have no reading yet and stay (framed in red).`, `${empty} nhóm đã đánh dấu xong nhưng chưa có âm đọc sẽ được giữ lại (viền đỏ).`) : t(`${empty} group(s) ticked as done have no character yet and stay (framed in red).`, `${empty} nhóm đã đánh dấu xong nhưng chưa có chữ sẽ được giữ lại (viền đỏ).`)) : ""))) return;
     const groups = d.map(x => [x.g.trim(), x.m.trim() || null, x.t.slice()]);
     const sent = new Set([].concat(...groups.map(x => x[2])));
     // what is left: the sent groups are emptied (a subgroup's own subgroups move up), their ticks go
@@ -318,13 +333,13 @@
     $("submit").disabled = true;
     try {
       clearTimeout(saveTimer);
-      const k = await srpc("text_shape_submit", { p_item: item, p_groups: groups, p_state: next });
+      const k = await srpc(`text_${KIND}_submit`, { p_item: item, p_groups: groups, p_state: next });
       draft = next; undo.length = 0; $("undo").disabled = true; done += k;
       for (const key of order) server.set(key, server.get(key).filter(id => !sent.has(id)));
       order = order.filter(key => server.get(key).length);
       for (const key of Object.keys(draft.trees)) if (!order.includes(key)) delete draft.trees[key];
       try { localStorage.setItem(localKey(), JSON.stringify(draft)); } catch {}
-      $("save-state").textContent = t(`Sent: ${k} characters`, `Đã gửi: ${k} chữ`);
+      $("save-state").textContent = RD ? t(`Sent: ${k} readings`, `Đã gửi: ${k} âm đọc`) : t(`Sent: ${k} characters`, `Đã gửi: ${k} chữ`);
       const y = window.scrollY; renderAll(); window.scrollTo(0, y);
     } catch (e) { alert(t("Not sent: ", "Chưa gửi: ") + e.message); counts(); }
   }
@@ -354,7 +369,7 @@
     $("to-reader").href = `/chunom/reader/?work=${encodeURIComponent(entry.work)}&item=${encodeURIComponent(item)}`;
     message(t("Loading …", "Đang tải …"));
     let data;
-    try { [data, canvases] = await Promise.all([srpc("text_shape_owner", { p_item: item }), fetch(entry.manifest).then(r => r.json()).then(readCanvases)]); }
+    try { [data, canvases] = await Promise.all([srpc(`text_${KIND}_owner`, { p_item: item }), fetch(entry.manifest).then(r => r.json()).then(readCanvases)]); }
     catch (e) { message(e.code === "42501" ? t("Only the owner can use this page (signed in on chunom.org).", "Chỉ chủ sở hữu mới dùng được trang này (đăng nhập trên chunom.org).") : t("Could not be loaded: ", "Không tải được: ") + e.message); return; }
     for (const [r, g, toks] of data.groups) {
       const key = r + ":" + g; order.push(key); server.set(key, toks.map(x => x[0]));
@@ -368,7 +383,7 @@
     try { const loc = JSON.parse(localStorage.getItem(localKey())); if (loc && loc.trees && (loc.at || 0) > (draft.at || 0)) { draft = loc; $("save-state").textContent = t("Not saved yet …", "Chưa lưu …"); clearTimeout(saveTimer); saveTimer = setTimeout(save, 500); } } catch {}
     draft.marks ||= []; draft.seen ||= [];
     reconcile();
-    message(order.length ? "" : t("Nothing left to check: every character is confirmed, or no groups have been made yet.", "Không còn gì để kiểm tra: mọi chữ đã được xác nhận, hoặc chưa có nhóm nào."));
+    message(order.length ? "" : RD ? t("Nothing left to check: every reading is confirmed, or no groups have been made yet.", "Không còn gì để kiểm tra: mọi âm đọc đã được xác nhận, hoặc chưa có nhóm nào.") : t("Nothing left to check: every character is confirmed, or no groups have been made yet.", "Không còn gì để kiểm tra: mọi chữ đã được xác nhận, hoặc chưa có nhóm nào."));
     $("bar").hidden = false; $("help").hidden = false;
     renderAll();
     if (draft.last) { const s = document.querySelector(`.sh-group[data-key="${draft.last}"]`); if (s) s.scrollIntoView({ block: "start" }); }
