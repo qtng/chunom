@@ -199,21 +199,27 @@
     if (!n.t.length) toks.append(el("span", { class: "sh-empty" }, t("(all in the groups below)", "(tất cả ở các nhóm bên dưới)")));
     for (const id of n.t) {
       const img = el("img", { alt: "" }); thumbInto(img, id);
-      const b = el("button", { type: "button", class: "sh-tok" + (mk.has(id) ? " on" : ""), "data-id": id, title: (RD && info.get(id).qn ? info.get(id).qn + " · " : "") + t("Click: mark · Shift+click: open in the reader", "Bấm: đánh dấu · Shift+bấm: mở trong trình đọc") }, img);
+      const b = el("button", { type: "button", class: "sh-tok" + (mk.has(id) ? " on" : ""), "data-id": id, title: (RD && info.get(id).qn ? info.get(id).qn + " · " : "") + t("Click: mark · double click: open in the reader", "Bấm: đánh dấu · bấm đúp: mở trong trình đọc") }, img);
       toks.append(b);
     }
+    let lastTap = null;   // a double click / double tap opens the character in the reader (the second click undoes the mark of the first)
     toks.addEventListener("click", e => {
-      const b = e.target.closest(".sh-tok"); if (!b || b._long) { if (b) b._long = false; return; }
+      const b = e.target.closest(".sh-tok"); if (!b) return;
       const id = +b.dataset.id;
       if (e.shiftKey || e.ctrlKey || e.metaKey) { window.open(readerUrl(id), "_blank"); return; }
+      const now = Date.now(), dbl = lastTap && lastTap.id === id && now - lastTap.at < 400;
+      lastTap = dbl ? null : { id, at: now };
+      if (dbl) {
+        const s = marks(); if (s.has(id)) s.delete(id); else s.add(id); setMarks(s);
+        b.classList.toggle("on", s.has(id));
+        if (reads) reads.querySelectorAll(".sh-read").forEach(x => x.classList.toggle("on", withReading(x.dataset.q).every(i => s.has(i))));
+        changed(); window.open(readerUrl(id), "_blank"); return;
+      }
       const s = marks(); if (s.has(id)) s.delete(id); else s.add(id); setMarks(s);
       b.classList.toggle("on", s.has(id));
       if (reads) reads.querySelectorAll(".sh-read").forEach(x => x.classList.toggle("on", withReading(x.dataset.q).every(i => s.has(i))));
       touch(key); changed();
     });
-    let lp = 0;
-    toks.addEventListener("pointerdown", e => { const b = e.target.closest(".sh-tok"); if (!b || e.pointerType === "mouse") return; lp = setTimeout(() => { b._long = true; window.open(readerUrl(+b.dataset.id), "_blank"); }, 550); });
-    ["pointerup", "pointerleave", "pointercancel"].forEach(ev => toks.addEventListener(ev, () => clearTimeout(lp)));
     const split = el("button", { type: "button", class: "btn btn-sm btn-quiet", title: t("Split the marked characters off as a group below", "Tách các chữ đã đánh dấu thành nhóm bên dưới") }, "+");
     split.addEventListener("click", () => {
       const s = marks(), sel = n.t.filter(id => s.has(id)); if (!sel.length) return;
