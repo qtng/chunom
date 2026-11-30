@@ -195,7 +195,9 @@
       const id = +b.dataset.id;
       if (e.shiftKey || e.ctrlKey || e.metaKey) { window.open(readerUrl(id), "_blank"); return; }
       const s = marks(); if (s.has(id)) s.delete(id); else s.add(id); setMarks(s);
-      b.classList.toggle("on", s.has(id)); touch(key); changed();
+      b.classList.toggle("on", s.has(id));
+      if (reads) reads.querySelectorAll(".sh-read").forEach(x => x.classList.toggle("on", withReading(x.dataset.q).every(i => s.has(i))));
+      touch(key); changed();
     });
     let lp = 0;
     toks.addEventListener("pointerdown", e => { const b = e.target.closest(".sh-tok"); if (!b || e.pointerType === "mouse") return; lp = setTimeout(() => { b._long = true; window.open(readerUrl(+b.dataset.id), "_blank"); }, 550); });
@@ -217,7 +219,22 @@
     // the readings of the characters of this (sub)group, as Durand wrote them, the most frequent first: a help to find the character, not checked
     const rd = new Map();
     for (const id of n.t) { const q = (info.get(id).qn || "").toLowerCase(); if (q) rd.set(q, (rd.get(q) || 0) + 1); }
-    const reads = rd.size ? el("div", { class: "sh-reads small", lang: "vi" }, [...rd].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "vi")).map(([q, c]) => c > 1 ? `${q} ×${c}` : q).join(" · ")) : null;
+    // a click on a reading marks every character of this (sub)group with that reading (or unmarks them, when all are marked already)
+    const withReading = q => n.t.filter(id => (info.get(id).qn || "").toLowerCase() === q);
+    const reads = rd.size ? el("div", { class: "sh-reads small", lang: "vi" }) : null;
+    if (reads) [...rd].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "vi")).forEach(([q, c], i) => {
+      if (i) reads.append(" · ");
+      const ids = withReading(q), all = ids.every(id => mk.has(id));
+      const r = el("button", { type: "button", class: "sh-read" + (all ? " on" : ""), title: t("Mark all with this reading", "Đánh dấu tất cả chữ có âm này") }, c > 1 ? `${q} ×${c}` : q);
+      r.addEventListener("click", () => {
+        const s = marks(), on = !ids.every(id => s.has(id));
+        ids.forEach(id => on ? s.add(id) : s.delete(id)); setMarks(s);
+        toks.querySelectorAll(".sh-tok").forEach(b => b.classList.toggle("on", s.has(+b.dataset.id)));
+        reads.querySelectorAll(".sh-read").forEach(x => x.classList.toggle("on", withReading(x.dataset.q).every(id => s.has(id))));
+        touch(key); changed();
+      });
+      r.dataset.q = q; reads.append(r);
+    });
     const wrap = el("div", { class: "sh-node" + (n.d ? " is-done" : "") + (n.d && !n.g.trim() ? " no-char" : "") }, head, toks, reads, el("div", { class: "sh-tools" }, split, up));
     if (n.k.length) wrap.append(el("div", { class: "sh-kids" }, ...n.k.map(c => drawNode(key, c, n, false))));
     return wrap;
