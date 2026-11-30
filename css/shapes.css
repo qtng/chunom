@@ -32,3 +32,6 @@
 .sh-node.no-char > .sh-head .sh-size { color: #c0392b; }
 .sh-to-empty { color: #c0392b; }
 .sh-reads { margin-top: .3rem; color: var(--muted, currentColor); }   /* the readings of the group (Durand), a help only */
+.sh-read { padding: 0 .15rem; border: 0; border-radius: .25rem; background: none; color: inherit; font: inherit; cursor: pointer; }
+.sh-read:hover { text-decoration: underline; }
+.sh-read.on { background: color-mix(in srgb, var(--accent, #b8262e) 18%, transparent); color: var(--ink, currentColor); }
