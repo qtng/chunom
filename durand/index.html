@@ -114,8 +114,8 @@
     .entry .q { display: block; font-style: italic; color: var(--d-red); font-size: .95rem; }
     .entry .where { font-family: var(--d-type); font-size: .75rem; color: var(--d-dim); white-space: nowrap; }
     .entry.first .n { font-size: 1.7rem; }
-    .entry .where.read { align-self: center; color: #fff; background: var(--d-red); border-radius: 999px; padding: .3rem .8rem; font-weight: bold; }   /* a text in the reader: a button */
-    .entry:hover .where.read { background: #9a1f26; }
+    .entry .where.read { align-self: center; color: #fff; background: var(--accent, #b85c38); border-radius: 999px; padding: .3rem .8rem; font-weight: bold; }   /* a text in the reader: a button in the orange of the theme */
+    .entry:hover .where.read { filter: brightness(.9); }
     .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 2.4rem; }
     @media (max-width: 767.98px) { .cols { grid-template-columns: 1fr; } .contents { padding: 1.6rem 1.1rem; } }
     .contents .go { text-align: center; margin-top: 1.6rem; }
