@@ -45,7 +45,7 @@
   let entry, offset = 0, canvases = [], item;
   let order = [];                 // the keys of the groups ("round:grp") as the server gives them (largest first)
   const server = new Map();       // key -> [token ids] (not confirmed yet, by rank)
-  const info = new Map();         // token id -> { page, box }
+  const info = new Map();         // token id -> { page, box, qn }
   let done = 0, total = 0;
   // the draft: { v, trees: { key: node }, marks: [ids], seen: [keys], last: key, at }; node = { t: [ids], g, m, d, k: [nodes] }
   let draft = null;
@@ -214,7 +214,11 @@
       remember(); n.t = n.t.filter(id => !s.has(id)); parent.t.push(...sel); sel.forEach(id => s.delete(id)); setMarks(s);
       prune(draft.trees[key]); touch(key); regroup(key); changed();
     });
-    const wrap = el("div", { class: "sh-node" + (n.d ? " is-done" : "") + (n.d && !n.g.trim() ? " no-char" : "") }, head, toks, el("div", { class: "sh-tools" }, split, up));
+    // the readings of the characters of this (sub)group, as Durand wrote them, the most frequent first: a help to find the character, not checked
+    const rd = new Map();
+    for (const id of n.t) { const q = (info.get(id).qn || "").toLowerCase(); if (q) rd.set(q, (rd.get(q) || 0) + 1); }
+    const reads = rd.size ? el("div", { class: "sh-reads small", lang: "vi" }, [...rd].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "vi")).map(([q, c]) => c > 1 ? `${q} ×${c}` : q).join(" · ")) : null;
+    const wrap = el("div", { class: "sh-node" + (n.d ? " is-done" : "") + (n.d && !n.g.trim() ? " no-char" : "") }, head, toks, reads, el("div", { class: "sh-tools" }, split, up));
     if (n.k.length) wrap.append(el("div", { class: "sh-kids" }, ...n.k.map(c => drawNode(key, c, n, false))));
     return wrap;
   }
@@ -299,7 +303,7 @@
     catch (e) { message(e.code === "42501" ? t("Only the owner can use this page (signed in on chunom.org).", "Chỉ chủ sở hữu mới dùng được trang này (đăng nhập trên chunom.org).") : t("Could not be loaded: ", "Không tải được: ") + e.message); return; }
     for (const [r, g, toks] of data.groups) {
       const key = r + ":" + g; order.push(key); server.set(key, toks.map(x => x[0]));
-      for (const [id, page, box] of toks) { info.set(id, { page, box }); if (!byPage.has(page)) byPage.set(page, []); byPage.get(page).push(id); }
+      for (const [id, page, box, qn] of toks) { info.set(id, { page, box, qn }); if (!byPage.has(page)) byPage.set(page, []); byPage.get(page).push(id); }
     }
     done = data.done; total = data.total;
     draft = data.draft && data.draft.trees ? data.draft : { v: 1, trees: {}, marks: [], seen: [], last: null, at: 0 };

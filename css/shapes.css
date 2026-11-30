@@ -31,3 +31,4 @@
 .sh-node.no-char > .sh-head input.sh-g { border-color: #c0392b; box-shadow: 0 0 0 2px rgba(192, 57, 43, .25); }   /* done, but no character yet: it stays when sending */
 .sh-node.no-char > .sh-head .sh-size { color: #c0392b; }
 .sh-to-empty { color: #c0392b; }
+.sh-reads { margin-top: .3rem; color: var(--muted, currentColor); }   /* the readings of the group (Durand), a help only */
