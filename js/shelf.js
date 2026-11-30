@@ -300,7 +300,8 @@ Loaded only by the pages of shelf/ (a work: the switches and IDS; the table of c
           a.href = '/chunom/reader/?work=' + encodeURIComponent(x.work) + '&item=' + encodeURIComponent(x.item);
           var esc = function (t) { var d = document.createElement('div'); d.textContent = t; return d.innerHTML; };
           var head = (han ? '<span class="nom" lang="vi-Hani">' + esc(han) + '</span>\n' : '') + '<span class="qn">' + esc(qn) + '</span>';
-          var sum = x.summary ? '<span class="card-sum text-secondary"><span data-vi="' + esc(x.summary.vi) + '">' + esc(x.summary.en) + '</span></span>' : '';
+          var ten = x.title_en ? '<span class="title-en">' + esc(x.title_en) + ' · </span>' : '';   // the English title, not on the Vietnamese page
+          var sum = x.summary ? '<span class="card-sum text-secondary">' + ten + '<span data-vi="' + esc(x.summary.vi) + '">' + esc(x.summary.en) + '</span></span>' : '';
           var line = '<small class="d-block text-secondary"><span class="cd"><i class="bi bi-image"></i> <span data-vi="Bản quét kèm phiên âm,">Scan with its reading,</span> ' +
             '<span data-vi="' + x.pages + ' trang">' + x.pages + ' pages</span></span>' +
             (x.writer ? '<span class="cd"><span data-vi="' + esc(x.writer) + ' chép">copied by ' + esc(x.writer) + '</span></span>' : '') + '</small>';
