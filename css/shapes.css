@@ -53,3 +53,8 @@
 .sh-res-tok.hit { background: color-mix(in srgb, var(--accent, #b8262e) 28%, transparent); }
 .sh-res-img { display: block; width: 40px; height: 40px; object-fit: contain; border-radius: .2rem; background: #eef0f0; }
 .sh-res-q { font-size: .85rem; }
+/* the readings (reader/readings.html): the tiles are Durand's red Quốc Ngữ, wider than high */
+[data-mode="reading"] .sh-tok { width: 112px; height: 48px; background: #f3f1ee; }
+[data-mode="reading"] .sh-res-img { width: 72px; height: 32px; }
+[data-mode="reading"] .sh-head input.sh-g, [data-mode="reading"] .sh-head input.sh-m { width: 9rem; font-family: inherit; font-size: 1rem; }
+@media (max-width: 575.98px) { [data-mode="reading"] .sh-tok { width: 92px; height: 40px; } [data-mode="reading"] .sh-head input.sh-g, [data-mode="reading"] .sh-head input.sh-m { width: 7.5rem; } }

@@ -713,6 +713,7 @@
     urlItem = entry.copies[asked] != null ? asked : (Object.keys(entry.copies).find(i => catalogItems.includes(i)) || entry.item);
     urlOffset = entry.copies[urlItem]; ownOffset = entry.copies[entry.item];
     $("to-shapes").href = `/chunom/reader/shapes.html?item=${encodeURIComponent(entry.item)}`;   // the owner: the check of the characters by shape
+    $("to-readings").href = `/chunom/reader/readings.html?item=${encodeURIComponent(entry.item)}`;   // the owner: the check of the readings
     loading(t("Opening the manuscript …", "Đang mở bản chép tay …"));
     try { canvases = readCanvases(await fetch(entry.manifest).then(r => r.json())); }
     catch { loading(null); message(t("The scan could not be loaded.", "Không tải được bản quét.")); return; }
