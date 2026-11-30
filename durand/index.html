@@ -114,6 +114,8 @@
     .entry .q { display: block; font-style: italic; color: var(--d-red); font-size: .95rem; }
     .entry .where { font-family: var(--d-type); font-size: .75rem; color: var(--d-dim); white-space: nowrap; }
     .entry.first .n { font-size: 1.7rem; }
+    .entry .where.read { align-self: center; color: #fff; background: var(--d-red); border-radius: 999px; padding: .3rem .8rem; font-weight: bold; }   /* a text in the reader: a button */
+    .entry:hover .where.read { background: #9a1f26; }
     .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 2.4rem; }
     @media (max-width: 767.98px) { .cols { grid-template-columns: 1fr; } .contents { padding: 1.6rem 1.1rem; } }
     .contents .go { text-align: center; margin-top: 1.6rem; }
@@ -216,19 +218,20 @@
 <section class="px-3 gap reveal" id="contents">
   <div class="sheet contents">
     <h2><span data-vi="Đọc hôm nay">Read today</span></h2>
-    <p class="intro"><span data-vi="Đến nay vẫn có người tiếp tục đưa văn bản của ông lên mạng: một tác phẩm trong trình đọc, mười tác phẩm trong Tủ sách.">People are still at work bringing his texts onto the screen: one in the reader, ten in the Bookshelf.</span></p>
-    <a class="entry first" href="/chunom/reader/?work=chua-thao-co-truyen&amp;item=yale-10732464"><span class="no">1</span><span><span class="n" lang="vi-Hani">主滔古傳</span><span class="q">Chúa Thao cổ truyện</span></span><span class="where"><span data-vi="Trình đọc">Reader</span> →</span></a>
+    <p class="intro"><span data-vi="Đến nay vẫn có người tiếp tục đưa văn bản của ông lên mạng: hai tác phẩm trong trình đọc, mười tác phẩm trong Tủ sách.">People are still at work bringing his texts onto the screen: two in the reader, ten in the Bookshelf.</span></p>
+    <a class="entry first" href="/chunom/reader/?work=chua-thao-co-truyen&amp;item=yale-10732464"><span class="no">1</span><span><span class="n" lang="vi-Hani">主滔古傳</span><span class="q">Chúa Thao cổ truyện</span></span><span class="where read"><span data-vi="Trình đọc">Reader</span> →</span></a>
+    <a class="entry first" href="/chunom/reader/?work=tuyen-phu-ngo-phoi-tan-truyen&amp;item=yale-10924756"><span class="no">2</span><span><span class="n" lang="vi-Hani">選夫誤配新傳</span><span class="q">Tuyển phu ngộ phối tân truyện</span></span><span class="where read"><span data-vi="Trình đọc">Reader</span> →</span></a>
     <div class="cols">
-      <a class="entry" href="/chunom/shelf/23/"><span class="no">2</span><span><span class="n" lang="vi-Hani">胡春香詩集</span><span class="q">Hồ Xuân Hương thi tập</span></span><span class="where"><span data-vi="Tủ sách">Bookshelf</span></span></a>
-      <a class="entry" href="/chunom/shelf/1/"><span class="no">3</span><span><span class="n" lang="vi-Hani">𤿰軍新傳</span><span class="q">Trống quân tân truyện</span></span><span class="where"><span data-vi="Tủ sách">Bookshelf</span></span></a>
-      <a class="entry" href="/chunom/shelf/5/"><span class="no">4</span><span><span class="n" lang="vi-Hani">董天王傳</span><span class="q">Đổng Thiên Vương truyện</span></span><span class="where"><span data-vi="Tủ sách">Bookshelf</span></span></a>
-      <a class="entry" href="/chunom/shelf/6/"><span class="no">5</span><span><span class="n" lang="vi-Hani">訓女演歌</span><span class="q">Huấn nữ diễn ca</span></span><span class="where"><span data-vi="Tủ sách">Bookshelf</span></span></a>
-      <a class="entry" href="/chunom/shelf/7/"><span class="no">6</span><span><span class="n" lang="vi-Hani">南無新傳</span><span class="q">Na mô tân chuyện</span></span><span class="where"><span data-vi="Tủ sách">Bookshelf</span></span></a>
-      <a class="entry" href="/chunom/shelf/8/"><span class="no">7</span><span><span class="n" lang="vi-Hani">桂山三元詩集</span><span class="q">Quế Sơn tam nguyên thi tập</span></span><span class="where"><span data-vi="Tủ sách">Bookshelf</span></span></a>
-      <a class="entry" href="/chunom/shelf/9/"><span class="no">8</span><span><span class="n" lang="vi-Hani">人問月答</span><span class="q">Nhân vấn nguyệt đáp</span></span><span class="where"><span data-vi="Tủ sách">Bookshelf</span></span></a>
-      <a class="entry" href="/chunom/shelf/10/"><span class="no">9</span><span><span class="n" lang="vi-Hani">雙鳳奇縁</span><span class="q">Song phụng kỳ duyên</span></span><span class="where"><span data-vi="Tủ sách">Bookshelf</span></span></a>
-      <a class="entry" href="/chunom/shelf/11/"><span class="no">10</span><span><span class="n" lang="vi-Hani">阮達阮生新傳</span><span class="q">Nguyễn Đạt Nguyễn Sinh tân truyện</span></span><span class="where"><span data-vi="Tủ sách">Bookshelf</span></span></a>
-      <a class="entry" href="/chunom/shelf/39/"><span class="no">11</span><span><span class="n" lang="vi-Hani">佛說大聖末刼真經</span><span class="q">Phật thuyết đại thánh mạt kiếp chân kinh</span></span><span class="where"><span data-vi="Tủ sách">Bookshelf</span></span></a>
+      <a class="entry" href="/chunom/shelf/23/"><span class="no">3</span><span><span class="n" lang="vi-Hani">胡春香詩集</span><span class="q">Hồ Xuân Hương thi tập</span></span><span class="where"><span data-vi="Tủ sách">Bookshelf</span></span></a>
+      <a class="entry" href="/chunom/shelf/1/"><span class="no">4</span><span><span class="n" lang="vi-Hani">𤿰軍新傳</span><span class="q">Trống quân tân truyện</span></span><span class="where"><span data-vi="Tủ sách">Bookshelf</span></span></a>
+      <a class="entry" href="/chunom/shelf/5/"><span class="no">5</span><span><span class="n" lang="vi-Hani">董天王傳</span><span class="q">Đổng Thiên Vương truyện</span></span><span class="where"><span data-vi="Tủ sách">Bookshelf</span></span></a>
+      <a class="entry" href="/chunom/shelf/6/"><span class="no">6</span><span><span class="n" lang="vi-Hani">訓女演歌</span><span class="q">Huấn nữ diễn ca</span></span><span class="where"><span data-vi="Tủ sách">Bookshelf</span></span></a>
+      <a class="entry" href="/chunom/shelf/7/"><span class="no">7</span><span><span class="n" lang="vi-Hani">南無新傳</span><span class="q">Na mô tân chuyện</span></span><span class="where"><span data-vi="Tủ sách">Bookshelf</span></span></a>
+      <a class="entry" href="/chunom/shelf/8/"><span class="no">8</span><span><span class="n" lang="vi-Hani">桂山三元詩集</span><span class="q">Quế Sơn tam nguyên thi tập</span></span><span class="where"><span data-vi="Tủ sách">Bookshelf</span></span></a>
+      <a class="entry" href="/chunom/shelf/9/"><span class="no">9</span><span><span class="n" lang="vi-Hani">人問月答</span><span class="q">Nhân vấn nguyệt đáp</span></span><span class="where"><span data-vi="Tủ sách">Bookshelf</span></span></a>
+      <a class="entry" href="/chunom/shelf/10/"><span class="no">10</span><span><span class="n" lang="vi-Hani">雙鳳奇縁</span><span class="q">Song phụng kỳ duyên</span></span><span class="where"><span data-vi="Tủ sách">Bookshelf</span></span></a>
+      <a class="entry" href="/chunom/shelf/11/"><span class="no">11</span><span><span class="n" lang="vi-Hani">阮達阮生新傳</span><span class="q">Nguyễn Đạt Nguyễn Sinh tân truyện</span></span><span class="where"><span data-vi="Tủ sách">Bookshelf</span></span></a>
+      <a class="entry" href="/chunom/shelf/39/"><span class="no">12</span><span><span class="n" lang="vi-Hani">佛說大聖末刼真經</span><span class="q">Phật thuyết đại thánh mạt kiếp chân kinh</span></span><span class="where"><span data-vi="Tủ sách">Bookshelf</span></span></a>
     </div>
     <p class="go mb-0"><a class="btn btn-cinnabar btn-pill" href="/chunom/reader/?work=chua-thao-co-truyen&amp;item=yale-10732464"><i class="bi bi-book"></i> <span data-vi="Mở trình đọc">Open the reader</span></a></p>
   </div>
