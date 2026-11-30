@@ -62,7 +62,7 @@
   const isIds = g => !!g && (/[\u2FF0-\u2FFF\u{16FF1}]/u.test(g) || [...g].length > 1);
   async function drawGlyph(elm, g) {
     elm.textContent = "";
-    if (!g) { elm.textContent = "?"; return; }
+    if (!g) { elm.textContent = "？"; return; }   // the full-width question mark: as wide and tall as a character
     if (!isIds(g)) { elm.textContent = g; return; }
     elm.title = g;
     try { if (typeof IdsRender === "undefined") await loadScript(QATT + "js/ids-render.js"); const r = await IdsRender.draw(g); if (r && r.svg) elm.innerHTML = r.svg; else elm.textContent = g; }
