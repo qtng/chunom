@@ -169,14 +169,15 @@
     g.value = n.g; m.value = n.m;
     const prev = el("span", { class: "sh-prev", lang: "vi-Hani" }); drawGlyph(prev, n.g);
     let pt = 0;
-    g.addEventListener("input", () => { n.g = g.value; touch(key); clearTimeout(pt); pt = setTimeout(() => drawGlyph(prev, n.g.trim()), 250); changed(); });
+    g.addEventListener("input", () => { n.g = g.value; touch(key); flag(); clearTimeout(pt); pt = setTimeout(() => drawGlyph(prev, n.g.trim()), 250); changed(); });
     m.addEventListener("input", () => { n.m = m.value; touch(key); changed(); });
     const ime = e => loadScript("/chunom/js/ime.js").then(() => { if (typeof VietIme !== "undefined" && !e.target._ime) e.target._ime = new VietIme(e.target, { defer: true }); }).catch(() => {});
     g.addEventListener("focus", ime, { once: true }); m.addEventListener("focus", ime, { once: true });
     const cid = "d-" + Math.random().toString(36).slice(2);
     const chk = el("input", { type: "checkbox", class: "form-check-input", id: cid });
     chk.checked = n.d;
-    chk.addEventListener("change", () => { remember(); n.d = chk.checked; touch(key); wrap.classList.toggle("is-done", n.d); changed(); });
+    const flag = () => { wrap.classList.toggle("is-done", n.d); wrap.classList.toggle("no-char", n.d && !n.g.trim()); };
+    chk.addEventListener("change", () => { remember(); n.d = chk.checked; touch(key); flag(); changed(); });
     const head = el("div", { class: "sh-head" },
       el("span", { class: "sh-size", title: t("Characters in this group", "Số chữ trong nhóm") }, String(size(n))),
       isNew && !parent ? el("span", { class: "sh-new" }, t("new", "mới")) : null,
@@ -213,7 +214,7 @@
       remember(); n.t = n.t.filter(id => !s.has(id)); parent.t.push(...sel); sel.forEach(id => s.delete(id)); setMarks(s);
       prune(draft.trees[key]); touch(key); regroup(key); changed();
     });
-    const wrap = el("div", { class: "sh-node" + (n.d ? " is-done" : "") }, head, toks, el("div", { class: "sh-tools" }, split, up));
+    const wrap = el("div", { class: "sh-node" + (n.d ? " is-done" : "") + (n.d && !n.g.trim() ? " no-char" : "") }, head, toks, el("div", { class: "sh-tools" }, split, up));
     if (n.k.length) wrap.append(el("div", { class: "sh-kids" }, ...n.k.map(c => drawNode(key, c, n, false))));
     return wrap;
   }
@@ -223,18 +224,29 @@
     return out;
   }
   function counts() {
-    const d = doneNodes(), n = d.reduce((s, x) => s + x.t.length, 0);
+    const all = doneNodes(), d = all.filter(x => x.g.trim()), n = d.reduce((s, x) => s + x.t.length, 0), e = all.length - d.length;
     $("n-done").textContent = done; $("n-total").textContent = total;
     $("n-send").textContent = n ? `(${n})` : "";
     $("submit").disabled = !n;
+    $("to-empty").hidden = !e; $("n-empty").textContent = e;
+  }
+
+  // the next group (after the one in view) that is ticked as done but has no character
+  function jumpEmpty() {
+    const els = [...document.querySelectorAll(".sh-node.no-char")]; if (!els.length) return;
+    const y = 140, nx = els.find(x => x.getBoundingClientRect().top > y + 5) || els[0];
+    nx.scrollIntoView({ block: "start" }); window.scrollBy(0, -y);
+    const g = nx.querySelector(".sh-g"); if (g) g.focus({ preventScroll: true });
   }
 
   // ---------- sending ----------
   async function submit() {
-    const d = doneNodes(), empty = d.filter(n => !n.g.trim());
-    if (empty.length) { alert(t(`${empty.length} group(s) are ticked as done but have no character. Type it in, or untick them.`, `${empty.length} nhóm đã đánh dấu xong nhưng chưa có chữ. Hãy nhập chữ hoặc bỏ đánh dấu.`)); return; }
+    const all = doneNodes(), d = all.filter(n => n.g.trim()), empty = all.length - d.length;
     const n = d.reduce((s, x) => s + x.t.length, 0);
-    if (!confirm(t(`Send ${d.length} group(s) with ${n} characters? They get their character and count as confirmed by shape.`, `Gửi ${d.length} nhóm với ${n} chữ? Các chữ này được gán chữ và tính là đã xác nhận tự dạng.`))) return;
+    // a group ticked as done without a character stays (framed in red, "Next without character" jumps there); the others can be sent all the same
+    if (!d.length) { jumpEmpty(); alert(t("The groups ticked as done have no character yet: type it in first.", "Các nhóm đã đánh dấu xong chưa có chữ: hãy nhập chữ trước.")); return; }
+    if (!confirm(t(`Send ${d.length} group(s) with ${n} characters? They get their character and count as confirmed by shape.`, `Gửi ${d.length} nhóm với ${n} chữ? Các chữ này được gán chữ và tính là đã xác nhận tự dạng.`)
+      + (empty ? "\n\n" + t(`${empty} group(s) ticked as done have no character yet and stay (framed in red).`, `${empty} nhóm đã đánh dấu xong nhưng chưa có chữ sẽ được giữ lại (viền đỏ).`) : ""))) return;
     const groups = d.map(x => [x.g.trim(), x.m.trim() || null, x.t.slice()]);
     const sent = new Set([].concat(...groups.map(x => x[2])));
     // what is left: the sent groups are emptied (a subgroup's own subgroups move up), their ticks go
@@ -300,6 +312,7 @@
     if (draft.last) { const s = document.querySelector(`.sh-group[data-key="${draft.last}"]`); if (s) s.scrollIntoView({ block: "start" }); }
     $("undo").addEventListener("click", back);
     $("submit").addEventListener("click", submit);
+    $("to-empty").addEventListener("click", jumpEmpty);
     document.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key === "z" && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); back(); } });
     cutAll();
   }
