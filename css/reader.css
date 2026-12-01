@@ -75,12 +75,12 @@ html .tx-pop .btn.tx-cand-g:not(.btn-close):not(.btn-link), html .tx-pop .btn.tx
 html .tx-pop .btn.tx-cand-g:not(.btn-close):not(.btn-link) { font-size: 1.6rem; line-height: 1.2; }
 html .tx-pop .btn.tx-cand-ids:not(.btn-close):not(.btn-link) { font-size: 1.15rem; }
 .tx-err { color: var(--accent, currentColor); }
-/* the owner's frame, in two halves (on the cell: the mask of the sprite would clip it): left and bottom in the accent colour = the reading not confirmed (qn_checked: unsure, no character,
-   readings.html not done); top and right in the colour of the text = the shape not confirmed (reader/shapes.html). Both are independent. */
+/* the owner's frame, in two halves (on the cell: the mask of the sprite would clip it): bottom in the accent colour = the reading not confirmed (qn_checked: unsure, no character,
+   readings.html not done); right in the colour of the text = the shape not confirmed (reader/shapes.html). Both are independent. */
 .show-unsure .tx-cell { position: relative; }
 .show-unsure .tx-cell.unsure::after, .show-unsure .tx-cell.shape-open::after { content: ""; position: absolute; inset: 0; border: 2px dashed transparent; border-radius: .3rem; pointer-events: none; }
-.show-unsure .tx-cell.unsure::after { border-left-color: var(--accent, #b8262e); border-bottom-color: var(--accent, #b8262e); }
-.show-unsure .tx-cell.shape-open::after { border-top-color: var(--ink, currentColor); border-right-color: var(--ink, currentColor); }
+.show-unsure .tx-cell.unsure::after { border-bottom-color: var(--accent, #b8262e); }
+.show-unsure .tx-cell.shape-open::after { border-right-color: var(--ink, currentColor); }
 .tx-ctx { cursor: grab; touch-action: none; user-select: none; overflow: hidden; }
 .tx-ctx.dragging { cursor: grabbing; }
 .tx-punct { color: var(--muted, currentColor); }
