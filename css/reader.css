@@ -26,7 +26,7 @@ main.texts-wide { max-width: 76rem; }
 .tx-nom svg { width: 1em; height: 1em; vertical-align: -.12em; }   /* an IDS, drawn: about the size of a character */
 .tx-nom svg, .tx-note-g svg { color: var(--accent, currentColor); }   /* a drawn IDS stands out from the real characters by its colour */
 .tx-nom-w { font-size: .45em; color: var(--muted, currentColor); margin-left: .05em; }   /* the usual form beside the form of the copy */
-.tx-nom.todo { color: var(--muted, currentColor); }   /* a suggestion not saved yet: grey until the owner saves it */
+.tx-nom.todo { color: var(--muted, currentColor); }   /* the character not confirmed by shape yet (shapes.html): grey */
 .tx-nom.open { color: var(--accent, currentColor); opacity: .7; }   /* the full-width ？ of an open character: the accent colour, a little faint */
 .tx-text.owner-view { touch-action: auto; }
 .owner-view .tx-qn { font-size: 1.15rem; }
@@ -75,8 +75,8 @@ html .tx-pop .btn.tx-cand-g:not(.btn-close):not(.btn-link), html .tx-pop .btn.tx
 html .tx-pop .btn.tx-cand-g:not(.btn-close):not(.btn-link) { font-size: 1.6rem; line-height: 1.2; }
 html .tx-pop .btn.tx-cand-ids:not(.btn-close):not(.btn-link) { font-size: 1.15rem; }
 .tx-err { color: var(--accent, currentColor); }
-/* the owner's frame, in two halves (on the cell: the mask of the sprite would clip it): left and bottom in the accent colour = not confirmed (unsure, no character,
-   a suggestion not saved); top and right in the colour of the text = the shape not confirmed (reader/shapes.html). Both are independent. */
+/* the owner's frame, in two halves (on the cell: the mask of the sprite would clip it): left and bottom in the accent colour = the reading not confirmed (qn_checked: unsure, no character,
+   readings.html not done); top and right in the colour of the text = the shape not confirmed (reader/shapes.html). Both are independent. */
 .show-unsure .tx-cell { position: relative; }
 .show-unsure .tx-cell.unsure::after, .show-unsure .tx-cell.shape-open::after { content: ""; position: absolute; inset: 0; border: 2px dashed transparent; border-radius: .3rem; pointer-events: none; }
 .show-unsure .tx-cell.unsure::after { border-left-color: var(--accent, #b8262e); border-bottom-color: var(--accent, #b8262e); }
