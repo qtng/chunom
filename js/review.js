@@ -59,12 +59,12 @@ dialog.crv::backdrop { background: rgba(20, 15, 10, .55) }
 .crv-claim { display: block; margin-top: .15rem; font-weight: 600; font-size: 2.1rem; line-height: 1.2; letter-spacing: .01em; color: var(--accent, #a8362a) }
 .crv-claim.cjk { font-family: var(--font-cjk, "Pen"), serif; font-weight: 400; font-size: 3rem; line-height: 1.1 }
 .crv-win { position: relative; overflow: hidden; margin: 0 auto; max-width: 100%; background: #fff; border-radius: .5rem; box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 15%, transparent) }
-.crv-win img, .crv-win .crv-frame { transition: opacity .15s }
-.crv-win.veil img, .crv-win.veil .crv-frame { opacity: 0 }   /* the scan is shown half a second after the question and the buttons */
-.crv-win img { position: absolute; left: 0; top: 0; max-width: none; pointer-events: none; user-select: none; filter: url(#crv-sharp) contrast(1.35) brightness(1.05) }   /* clearer strokes: a little sharpened, more contrast */
+.crv-win canvas, .crv-win .crv-frame { transition: opacity .15s }
+.crv-win.veil canvas, .crv-win.veil .crv-frame { opacity: 0 }   /* the scan is shown half a second after the question and the buttons */
+.crv-win canvas { position: absolute; left: 0; top: 0; pointer-events: none; user-select: none }   /* the part of the scan, cut and sharpened in a canvas (cut(): no big image, no CSS filter) */
 .crv-win .crv-frame { position: absolute; outline: 2px solid var(--accent, #a8362a); outline-offset: 3px; border-radius: 1px; pointer-events: none }
 .crv-win .crv-frame.mask { outline: 0; border-radius: .6rem; background: rgba(255, 255, 255, .35); -webkit-backdrop-filter: blur(var(--crv-blur)); backdrop-filter: blur(var(--crv-blur)) }   /* the character hidden under a soft blur (the box and a margin) */
-.crv-win .crv-wait { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #777; font-size: .9rem }
+.crv-win .crv-wait { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 0 1rem; text-align: center; color: #777; font-size: .9rem; background: #fff }
 .crv-btns { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: .5rem; margin-top: 1rem }
 .crv-b { border: 1px solid transparent; border-radius: 2rem; padding: .75rem .5rem; font-weight: 600; font-size: 1rem; line-height: 1.2; cursor: pointer; color: #fff; touch-action: manipulation }
 .crv-b:disabled { opacity: .5; cursor: default }
@@ -96,7 +96,7 @@ dialog.crv::backdrop { background: rgba(20, 15, 10, .55) }
 .crv-fix .crv-row { display: flex; gap: .5rem; margin-top: .6rem; justify-content: flex-end }
 .crv-fix .crv-b { padding: .5rem 1.2rem }
 /* Skip: no answer, the next place (a normal secondary button below the three answers) */
-/* Skip in the middle, Undo (one step back) left of it with some space; the third column keeps Skip centred */
+/* Skip in the middle, Undo (back to the place answered before, up to UNDO places) left of it with some space; the third column keeps Skip centred */
 .crv-skipline { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin-top: 1.6rem }
 .crv-skipline .crv-undo { justify-self: end; margin-right: 1.4rem; display: inline-flex; align-items: center; gap: .3rem; white-space: nowrap }
 .crv-skipline .crv-undo:disabled { opacity: .3; cursor: default; text-decoration: none }
@@ -163,10 +163,6 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 		if (!document.getElementById('crv-style')) document.head.append(el('style', { id: 'crv-style', textContent: STYLE }));
 		if (![...document.styleSheets].some(x => /bootstrap-icons/.test(x.href || '')) && !document.querySelector('link[href*="bootstrap-icons"]'))
 			document.head.append(el('link', { rel: 'stylesheet', href: QATT + 'vendor/bootstrap-icons/bootstrap-icons.min.css' }));
-		// the sharpening of the scan (an unsharp mask: the image plus 0.7 times its difference from a blurred copy)
-		if (!document.getElementById('crv-sharp')) document.body.insertAdjacentHTML('beforeend', '<svg width="0" height="0" style="position:absolute" aria-hidden="true">' +
-			'<filter id="crv-sharp" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="2.5" result="b"/>' +
-			'<feComposite in="SourceGraphic" in2="b" operator="arithmetic" k1="0" k2="1.7" k3="-0.7" k4="0"/></filter></svg>');
 		title = el('h2'); count = el('span', { className: 'crv-count' });
 		// ⓘ: the page of the project (info.url of review_projects), in a new tab (the answers are saved, the popup stays)
 		about = el('a', { className: 'crv-about', target: '_blank', rel: 'noopener', hidden: true }, el('i', { className: 'bi bi-info-circle', ariaHidden: 'true' }));
@@ -250,14 +246,15 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 	}
 
 	function start(p, batch) {
-		state = { project: p, batch: batch > 0 ? Math.floor(batch) : 0, n: 0, ok: 0, wrong: 0, unsure: 0, item: null, next: null, last: null, busy: false, fixing: false };
+		state = { project: p, batch: batch > 0 ? Math.floor(batch) : 0, n: 0, ok: 0, wrong: 0, unsure: 0, item: null, next: null, hist: [], queue: [], busy: false, fixing: false };
 		nextItem();
 	}
 
-	// the page images, loaded in the background (one promise per address: true when loaded, false when it failed)
+	// the page images, loaded in the background (one promise per address: the image when loaded, null when it failed); crossOrigin: the canvas
+	// that shows the part must stay readable (the scans are served with Access-Control-Allow-Origin: *)
 	const images = new Map();
 	function preload(src) {
-		if (!images.has(src)) images.set(src, new Promise(ok => { const i = new Image(); i.onload = () => (i.decode ? i.decode().catch(() => {}) : Promise.resolve()).then(() => ok(true)); i.onerror = () => ok(false); i.src = src; }));
+		if (!images.has(src)) images.set(src, new Promise(ok => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => (i.decode ? i.decode().catch(() => {}) : Promise.resolve()).then(() => ok(i)); i.onerror = () => ok(null); i.src = src; }));
 		if (images.size > 40) images.delete(images.keys().next().value);
 		return images.get(src);
 	}
@@ -278,7 +275,9 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 		const s = state;
 		if (s.batch && s.n >= s.batch) { thanks(); return; }
 		head(titleOf(s.project), progress());
-		let it = s.next; s.next = null;
+		// the places brought back by Undo come first, in their order; then the one fetched ahead
+		let it = s.queue.shift();
+		if (!it) { it = s.next; s.next = null; }
 		if (!it || it.item === s.item?.item || isSkipped(it)) {
 			body.replaceChildren(el('p', { textContent: T('Loading…', 'Đang tải…') }));
 			try { it = await fetchItem(s.item?.item); } catch (e) { body.replaceChildren(msg(e.message)); return; }
@@ -292,11 +291,49 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 		if (state !== s) return;
 		s.item = it; s.fixing = false;
 		card(loaded);
+		if (s.next) return;   // still the one fetched ahead before an Undo
 		fetchItem(it.item).then(n => { if (state === s && s.item === it) { s.next = n; if (n) preload(n.data.image); } }).catch(() => {});
 	}
 	const progress = () => state.batch ? `${state.n} / ${state.batch}` : (state.n ? String(state.n) : '');
 
-	function windowOf(d, showBox) {
+	// the part of the scan: cut from the page image into a canvas of the size shown (an enlarged whole page with a filter was blank on phones,
+	// 2026-12-01), sharpened a little (unsharp mask) and with a little more contrast, both weaker than the CSS filter before;
+	// blank: the canvas shows nothing (the device could not draw the image): the answers are greyed out
+	const SHARP = .4, CONTRAST = 1.2, BRIGHT = 1.03;
+	function cut(cv, image, d, x0, y0, x1, y1, w, h) {
+		const dpr = Math.min(3, devicePixelRatio || 1), W = Math.max(1, Math.round(w * dpr)), H = Math.max(1, Math.round(h * dpr)), k = image.naturalWidth / d.w;
+		cv.width = W; cv.height = H; cv.style.width = `${w}px`; cv.style.height = `${h}px`;
+		const ctx = cv.getContext('2d', { willReadFrequently: true });
+		ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+		// the source rectangle inside the image (a part beyond the edge stays white)
+		const sx = Math.max(0, x0 * k), sy = Math.max(0, y0 * k), ex = Math.min(image.naturalWidth, x1 * k), ey = Math.min(image.naturalHeight, y1 * k);
+		if (ex <= sx || ey <= sy) return false;
+		const f = W / ((x1 - x0) * k);
+		try { ctx.drawImage(image, sx, sy, ex - sx, ey - sy, (sx - x0 * k) * f, (sy - y0 * k) * f, (ex - sx) * f, (ey - sy) * f); } catch { return false; }
+		let px;
+		try { px = ctx.getImageData(0, 0, W, H); } catch { return true; }   // not readable: shown as it is, not checked
+		const a = px.data;
+		// something to see: the lightness must vary (paper and ink); an image the device did not draw is all white (or transparent)
+		let lo = 255, hi = 0;
+		for (let i = 0, step = 4 * Math.max(1, Math.floor(a.length / 4 / 4000)); i < a.length; i += step) { const l = (a[i] + a[i + 1] + a[i + 2]) / 3; if (a[i + 3] > 200) { if (l < lo) lo = l; if (l > hi) hi = l; } }
+		if (hi - lo < 25) return false;
+		// a blurred copy (scaled down and up again, smoothed by the browser), then src + SHARP × (src − blur), then contrast and lightness
+		const bw = Math.max(1, Math.round(W / 5)), bh = Math.max(1, Math.round(H / 5));
+		const t = document.createElement('canvas'); t.width = bw; t.height = bh;
+		const tc = t.getContext('2d'); tc.imageSmoothingQuality = 'high'; tc.drawImage(cv, 0, 0, bw, bh);
+		const u = document.createElement('canvas'); u.width = W; u.height = H;
+		const uc = u.getContext('2d', { willReadFrequently: true }); uc.imageSmoothingQuality = 'high'; uc.drawImage(t, 0, 0, W, H);
+		let b;
+		try { b = uc.getImageData(0, 0, W, H).data; } catch { return true; }
+		for (let i = 0; i < a.length; i += 4) for (let c = 0; c < 3; c++) {
+			const v = a[i + c] + SHARP * (a[i + c] - b[i + c]);
+			a[i + c] = ((v - 128) * CONTRAST + 128) * BRIGHT;   // clamped by the array
+		}
+		ctx.putImageData(px, 0, 0);
+		return true;
+	}
+
+	function windowOf(d, showBox, image) {
 		const win = el('div', { className: 'crv-win' });
 		const place = () => {
 			const width = (win.parentElement && win.parentElement.clientWidth) || Math.min(innerWidth - 32, 600);
@@ -306,24 +343,28 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 			const [x0, y0, x1, y1] = showBox === false ? d.view : [d.box[0] - m, d.box[1] - m, d.box[2] + m, d.box[3] + m];
 			const s = showBox === false ? Math.min(2.4, width / (x1 - x0)) : Math.min(4, width / (x1 - x0), Math.min(320, innerHeight * .4) / (y1 - y0));
 			// the window as wide as the part shown, centred (nothing beside it: with the box shown not even the headword)
-			win.style.height = `${Math.round((y1 - y0) * s)}px`;
-			win.style.width = `${Math.round((x1 - x0) * s)}px`;
-			const left = 0;
-			img.style.width = `${d.w * s}px`;
-			img.style.transform = `translate(${left - x0 * s}px, ${-y0 * s}px)`;
+			const w = Math.round((x1 - x0) * s), h = Math.round((y1 - y0) * s);
+			win.style.height = `${h}px`;
+			win.style.width = `${w}px`;
+			if (image && (cv.dataset.w !== String(w) || cv.dataset.h !== String(h))) {
+				cv.dataset.w = w; cv.dataset.h = h;
+				win.blank = !cut(cv, image, d, x0, y0, x1, y1, w, h);
+				wait.hidden = !win.blank; frame.hidden = win.blank;
+				if (win.blank) wait.textContent = T('The scan cannot be shown on this device. Please skip this place.', 'Không hiển thị được bản quét trên thiết bị này. Vui lòng bỏ qua chỗ này.');
+				if (win.onblank) win.onblank(win.blank);
+			}
 			// the box hidden: grown by a quarter of its width on every side (a box is often a little off the character), blurred
 			const g = showBox === false ? (d.box[2] - d.box[0]) * .25 : 0;
-			Object.assign(frame.style, { left: `${left + (d.box[0] - g - x0) * s}px`, top: `${(d.box[1] - g - y0) * s}px`, width: `${(d.box[2] - d.box[0] + 2 * g) * s}px`, height: `${(d.box[3] - d.box[1] + 2 * g) * s}px` });
+			Object.assign(frame.style, { left: `${(d.box[0] - g - x0) * s}px`, top: `${(d.box[1] - g - y0) * s}px`, width: `${(d.box[2] - d.box[0] + 2 * g) * s}px`, height: `${(d.box[3] - d.box[1] + 2 * g) * s}px` });
 			frame.style.setProperty('--crv-blur', `${Math.round((d.box[2] - d.box[0]) * s * .18)}px`);
 		};
-		const img = el('img', { alt: '', draggable: false }), frame = el('div', { className: showBox === false ? 'crv-frame mask' : 'crv-frame' });
-		const wait = el('div', { className: 'crv-wait', textContent: T('Loading the scan…', 'Đang tải bản quét…') });
-		img.onload = () => wait.remove();
-		img.onerror = () => { wait.textContent = T('The scan could not be loaded.', 'Không tải được bản quét.'); };
-		img.src = d.image;
+		const cv = el('canvas'), frame = el('div', { className: showBox === false ? 'crv-frame mask' : 'crv-frame' });
+		const wait = el('div', { className: 'crv-wait', textContent: T('The scan could not be loaded. Please skip this place.', 'Không tải được bản quét. Vui lòng bỏ qua chỗ này.') });
+		wait.hidden = !!image; frame.hidden = !image;
+		win.blank = !image;
 		win.classList.add('veil');
 		win.reveal = () => win.classList.remove('veil');
-		win.append(img, frame, wait);
+		win.append(cv, frame, wait);
 		requestAnimationFrame(place);
 		win.place = place;
 		return win;
@@ -337,9 +378,9 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 	}
 
 	const REVEAL = 500;   // ms between the question with its buttons and the scan
-	function card(loaded) {
+	function card(image) {
 		const s = state, p = s.project, d = s.item.data, it = s.item;
-		const win = windowOf(d, p.show_box);
+		const win = windowOf(d, p.show_box, image);
 		const b = (cls, icon, en, vi, v) => {
 			const btn = el('button', { type: 'button', className: `crv-v ${cls}` }, el('i', { className: `sign bi ${icon}`, ariaHidden: 'true' }), el('span', { textContent: T(en, vi) }));
 			btn.addEventListener('click', () => answer(v));
@@ -353,21 +394,24 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 		projects_.addEventListener('click', toProjects);
 		const skip = el('button', { type: 'button', className: 'btn btn-secondary btn-sm px-5', textContent: T('Skip', 'Bỏ qua') });
 		skip.addEventListener('click', () => skipItem());
-		// Undo: the place answered last comes back; the new answer replaces the old one (review_vote replaces a vote). One step: greyed out until the next answer
-		const undo = el('button', { type: 'button', className: 'crv-link crv-undo', disabled: !s.last },
+		// Undo: the place answered last comes back; the new answer replaces the old one (review_vote replaces a vote); up to UNDO places back
+		const undo = el('button', { type: 'button', className: 'crv-link crv-undo', disabled: !s.hist.length },
 			el('i', { className: 'bi bi-arrow-counterclockwise', ariaHidden: 'true' }), el('span', { textContent: T('Undo', 'Hoàn tác') }));
 		undo.addEventListener('click', undoLast);
 		body.replaceChildren(question(p, d.claim), win, s.btns, el('div', { className: 'crv-skipline' }, undo, skip, el('span')), s.msg, el('div', { className: 'crv-foot' }, projects_, finish));
 		s.win = win;
+		// nothing to see (not loaded, or the device could not draw it): the answers greyed out, Skip stays
+		const grey = blank => s.btns.querySelectorAll('button').forEach(b => { b.disabled = blank || s.busy; });
+		win.onblank = grey; grey(win.blank);
 		showProgress();
 		// the times of the answer: from the moment the scan is shown (negative: answered before it was there; null: the scan could not be loaded)
 		s.cardAt = performance.now(); s.shownAt = null; s.clickAt = null;
-		setTimeout(() => { if (state === s && s.item === it) { win.reveal(); if (loaded) s.shownAt = performance.now(); } }, REVEAL);
+		setTimeout(() => { if (state === s && s.item === it) { win.reveal(); if (!win.blank) s.shownAt = performance.now(); } }, REVEAL);
 	}
 
 	async function answer(v, correction) {
 		const s = state;
-		if (!s || s.busy || !s.item) return;
+		if (!s || s.busy || !s.item || (s.win && s.win.blank)) return;
 		if (correction == null) s.clickAt = performance.now();   // a correction keeps the time of its click on "wrong"
 		if (v === -1 && s.project.correction && correction == null) { askFix(); return; }
 		const at = s.clickAt ?? performance.now();
@@ -386,7 +430,7 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 		}
 		s.busy = false;
 		s.n++; s[v === 1 ? 'ok' : v === -1 ? 'wrong' : 'unsure']++;
-		s.last = { item: s.item, v };   // for Undo
+		s.hist.push({ item: s.item, v }); if (s.hist.length > UNDO) s.hist.shift();   // for Undo
 		count.textContent = progress(); count.classList.remove('bump'); void count.offsetWidth; count.classList.add('bump');
 		showProgress();
 		nextItem();
@@ -453,25 +497,27 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 			s.n ? el('div', { className: 'sum' }, n(s.n, 'this time', 'lần này'), n(s.ok, 'correct', 'đúng'), n(s.wrong, 'wrong', 'sai'), n(s.unsure, 'unreadable', 'không đọc được'),
 				n(s.project.mine, 'in all', 'tổng cộng')) : null,
 			el('div', { className: 'crv-row' }, empty ? null : more, other, done)));
-		s.item = null; s.next = null;
+		s.item = null; s.next = null; s.queue = [];
 	}
 
 	// Skip: no answer; the place is not given again in this session
-	// back to the place answered last: its answer no longer counts in this round, the place shown now comes after it
+	// back to the place answered last (again and again, up to UNDO places): its answer no longer counts in this round; the place shown now and
+	// the ones undone before come again after it, in their order
+	const UNDO = 50;
 	async function undoLast() {
 		const s = state;
-		if (!s || s.busy || !s.last) return;
-		const prev = s.last; s.last = null;
+		if (!s || s.busy || !s.hist.length) return;
+		const prev = s.hist.pop();
 		s.n--; s[prev.v === 1 ? 'ok' : prev.v === -1 ? 'wrong' : 'unsure']--;
 		count.textContent = progress();
 		showProgress();
-		if (s.item && s.item.item !== prev.item.item) s.next = s.item;
+		if (s.item && s.item.item !== prev.item.item) s.queue.unshift(s.item);
 		s.busy = true;
-		const loaded = await preload(prev.item.data.image);
+		const image = await preload(prev.item.data.image);
 		s.busy = false;
 		if (state !== s) return;
 		s.item = prev.item; s.fixing = false;
-		card(loaded);
+		card(image);
 	}
 	function skipItem() {
 		const s = state;
