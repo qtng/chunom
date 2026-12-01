@@ -57,7 +57,7 @@
     if (!ownPages.has(n)) ownPages.set(n, srpc("text_page_owner", { p_item: entry.item, p_page: n }).catch(e => { ownPages.delete(n); throw e; }));
     return ownPages.get(n);
   }
-  // open = still to be done by the owner: unsure, not read yet, or not confirmed by the owner (checked: a save or "confirm the page"); a character set in shapes.html is not a confirmation
+  // open = still to be done by the owner: unsure, not read yet, or the reading not confirmed (oc[4] = qn_checked: reader/readings.html, a save or "confirm the page"); the old column checked is no longer shown
   const isOpen = oc => !!oc && (!!oc[2] || !oc[1] || !oc[4]);
   const isIds = g => !!g && (/[\u2FF0-\u2FFF\u{16FF1}]/u.test(g) || [...g].length > 1);
   async function drawGlyph(elm, g) {
@@ -301,7 +301,7 @@
         writeQn(r, cellData, hasFn ? notes.length : 0);
         cell.append(sp);
         if (owner && nomOn && own) {   // the character entered for it (an IDS drawn), "?" while it is open
-          const nm = document.createElement("span"); nm.className = "tx-nom" + (oc && oc[1] ? "" : " open") + (isOpen(oc) ? " todo" : ""); nm.lang = "vi-Hani";
+          const nm = document.createElement("span"); nm.className = "tx-nom" + (oc && oc[1] ? "" : " open") + (oc && !oc[7] ? " todo" : ""); nm.lang = "vi-Hani";
           // the form of the copy large (it is what the owner checks against the scan), the usual form small beside it
           const main = document.createElement("span"); nm.append(main); drawGlyph(main, oc && oc[1]); cell.append(nm);
           if (oc && oc[6]) { const w = document.createElement("sup"); w.className = "tx-nom-w"; w.title = t("Usual form", "Tự dạng thông dụng"); nm.append(w); drawGlyph(w, oc[6]); }
@@ -460,7 +460,6 @@
       if (oc[6]) { const w = el("span", { lang: "vi-Hani" }); drawGlyph(w, oc[1]); info.append(el("div", { class: "tx-pop-modern small" }, t("As written: ", "Nguyên văn: "), w)); }
       if (oc[2]) info.append(el("div", { class: "badge-unsure" }, t("Unsure", "Chưa chắc")));
       if (oc[3]) info.append(el("div", { class: "tx-pop-note small" }, oc[3]));
-      if (oc[4]) info.append(el("div", { class: "tx-pop-checked small" }, t(`Checked: ${oc[4]}`, `Đã kiểm: ${oc[4]}`)));
       if (!edit) pop.append(el("div", { class: "tx-pop-actions" },
         el("button", { type: "button", class: "btn btn-sm btn-quiet", onclick: () => openPop(cell, true), title: t("Edit (E)", "Sửa (E)") }, el("i", { class: "bi bi-pencil" }), " ", t("Edit", "Sửa"))));
       else pop.append(editor(cell, li, ci, qn, oc, pb, pa));
