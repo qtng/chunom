@@ -119,6 +119,8 @@
 
 </main>
 <script type="module">
+  const sealed = (() => { try { return Sealed.claim(); } catch { return null; } })();   // the reader of the sealed data files (js/sealed.js of qatt.org, loaded by navigation.js)
+  const sealedJson = url => sealed ? sealed.json(url).catch(() => null) : Promise.resolve(null);
   import { DICTIONARIES } from './dictionaries.js';
 
   // the number of pages of the dictionary itself (from page 1 to the part after it in the contents, else to the last image), from the definitions of the viewer
@@ -133,8 +135,7 @@
 
   // the index of the characters of Bonet: { char: [[page, x0, y0, x1, y1], …] }, and the readings of a character on a page, read from the scan or derived
   // from the headwords of the page { read: { char: [[page, reading, …], …] }, derived: { the same } }
-  const [index, readings] = await Promise.all(['bonet-chars', 'bonet-readings'].map(name =>
-    fetch(`/chunom/dict/data/${name}.json`).then(r => r.ok ? r.json() : {}).catch(() => ({}))));
+  const [index, readings] = (await Promise.all(['bonet-chars', 'bonet-readings'].map(name => sealedJson(`/chunom/dict/data/${name}.json.sealed`)))).map(d => d || {});
   const derivedTitle = () => Lang.t('Derived from the headwords of the page', 'Suy ra từ các mục từ của trang');
   const readTitle = () => Lang.t('Read from the scan', 'Đọc từ bản quét');
   const at = (kind, ch, page) => (readings[kind]?.[ch] || []).find(p => p[0] === page)?.slice(1) || [];
@@ -212,9 +213,9 @@
   });
   document.addEventListener('langchange', () => finds.forEach(f => f.show()));
 
-  // the readings of Bonet that the IME does not have (dict/data/bonet-new.json: { readings: [{ char, reading, known, syllable, places }] }, written by the
+  // the readings of Bonet that the IME does not have (dict/data/bonet-new.json.sealed: { readings: [{ char, reading, known, syllable, places }] }, written by the
   // private repository from the readings read from the scan): one table in the order of Bonet
-  fetch('/chunom/dict/data/bonet-new.json').then(r => r.ok ? r.json() : null).catch(() => null).then(data => {
+  sealedJson('/chunom/dict/data/bonet-new.json.sealed').then(data => {
     if (!data) { document.getElementById('bonet-readings').hidden = true; return; }
     const KNOWN_MAX = 6;   // the known readings shown; the rest in the title
     const table = list => {

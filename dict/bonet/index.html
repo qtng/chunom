@@ -300,11 +300,12 @@
   ChunomReview.board(document.getElementById('review-board'), { projects: ['bonet-char', 'bonet-reading'], compact: true, info: false });
 </script>
 <script type="module">
+  const sealed = (() => { try { return Sealed.claim(); } catch { return null; } })();   // the reader of the sealed data files (js/sealed.js of qatt.org, loaded by navigation.js)
   const el = (tag, props = {}, ...children) => { const n = Object.assign(document.createElement(tag), props); n.append(...children); return n; };
   const fmt = n => n.toLocaleString(window.Lang?.current === 'vi' ? 'vi' : 'en');
   const viewer = (page, box) => `/chunom/dict/bonet.html#${page}${box ? '@' + box.join(',') : ''}`;
 
-  /** a picture of story.json ({ img, crop: [x0, y0, x1, y1] of its page }), `height` px high (or `width` px wide) */
+  /** a picture of story.json.sealed ({ img, crop: [x0, y0, x1, y1] of its page }), `height` px high (or `width` px wide) */
   function crop({ img, crop: [x0, y0, x1, y1] }, { height, width } = {}) {
     const s = width ? width / (x1 - x0) : height / (y1 - y0);
     const box = el('div', { className: 'crop' });
@@ -313,7 +314,7 @@
     return box;
   }
 
-  const story = await fetch('/chunom/dict/bonet/story.json').then(r => r.json());
+  const story = await sealed.json('/chunom/dict/bonet/story.json.sealed');
   const c = story.counts;
   const N = { pages: story.pages.length, headwords: story.headwords, chars: story.chars, ...c, ...story.people,
     newReadings: story.new.readings, newSyllables: story.new.syllables };

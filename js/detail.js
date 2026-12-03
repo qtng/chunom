@@ -1,5 +1,5 @@
 /*
-The detail popup of a character (readings, glyphs, related characters, the pages in the Bonet dictionary (dict/data/bonet-chars.json), the "Add to deck" button), shared by the pages of chunom.org.
+The detail popup of a character (readings, glyphs, related characters, the pages in the Bonet dictionary (dict/data/bonet-chars.json.sealed), the "Add to deck" button), shared by the pages of chunom.org.
 
   <script src="…/chunom/js/detail.js"></script>       the popup builds itself when it is first opened
   ChunomDetail.open('生日');                              opens it (loads the dictionary and Bootstrap on demand)
@@ -15,6 +15,9 @@ const BASE = new URL('./', document.currentScript?.src || location.href); // the
 const SITE = new URL('../../', BASE).href; // the root of the Chunom site, also when a page of another site loads this script
 const DICT_URL = new URL('../dict.csv', BASE).href;
 const BONET_OFFSET = 39, BONET_WIDTH = 1422;   // as in dict/dictionaries.js: image number = page + offset; the boxes of bonet-chars.json are in pixels of a page 1422 wide
+// the reader of the sealed data files (Bonet), js/sealed.js of qatt.org (navigation.js loads it); claimed now, while this script runs; null without it
+const SEALED = (() => { try { return window.Sealed ? Sealed.claim() : null; } catch { return null; } })();
+const sealedJson = url => SEALED ? SEALED.json(url).catch(() => ({})) : Promise.resolve({});
 const BOOTSTRAP_JS = 'https://qatt.org/vendor/bootstrap/js/bootstrap.bundle.min.js';
 const ICONS_CSS = 'https://qatt.org/vendor/bootstrap-icons/bootstrap-icons.min.css';
 
@@ -196,18 +199,14 @@ class ChunomDetail {
       .catch(err => { ChunomDetail.#data = null; throw err; });
   }
 
-  /** The places of a character in the Bonet dictionary { char: [[displayed page, x0, y0, x1, y1], …] } (dict/data/bonet-chars.json, loaded once; {} when it cannot be loaded). */
+  /** The places of a character in the Bonet dictionary { char: [[displayed page, x0, y0, x1, y1], …] } (dict/data/bonet-chars.json.sealed, loaded once; {} when it cannot be loaded). */
   static loadBonet() {
-    return ChunomDetail.#bonet ??= fetch(new URL('../dict/data/bonet-chars.json', BASE))
-      .then(response => response.ok ? response.json() : {})
-      .catch(() => ({}));
+    return ChunomDetail.#bonet ??= sealedJson(new URL('../dict/data/bonet-chars.json.sealed', BASE));
   }
 
-  /** The readings of a character in Bonet (dict/data/bonet-readings.json, loaded once): places: { char: [reading or "", …] } in the order of its places in bonet-chars.json (the popup uses these); read / derived: per page (the viewer). */
+  /** The readings of a character in Bonet (dict/data/bonet-readings.json.sealed, loaded once): places: { char: [reading or "", …] } in the order of its places in bonet-chars.json (the popup uses these); read / derived: per page (the viewer). */
   static loadBonetReadings() {
-    return ChunomDetail.#bonetReadings ??= fetch(new URL('../dict/data/bonet-readings.json', BASE))
-      .then(response => response.ok ? response.json() : {})
-      .catch(() => ({}));
+    return ChunomDetail.#bonetReadings ??= sealedJson(new URL('../dict/data/bonet-readings.json.sealed', BASE));
   }
 
   static loadScript(src, ready) {
