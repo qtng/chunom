@@ -280,16 +280,16 @@
 					const jobs = [];
 					for (const d of data) {
 						if (!d) continue;
-						if (d.sources) for (const key of d.order || Object.keys(d.sources)) { const s = d.sources[key]; if (s) jobs.push([s.items || '', s.defs]); }
+						if (d.sources) for (const key of d.order || Object.keys(d.sources)) { const s = d.sources[key]; if (s) jobs.push([s.items || '', s.defs, key]); }
 						else jobs.push([d.dict || '', d.defs]);
 					}
 					// Building the index takes 80 ms (a phone: half a second or more): in slices of about 8 ms, so that the page stays responsive;
 					// the sources come in the order of their rank, so what is there while it runs is the best part
-					for (const [items, defs] of jobs) {
+					for (const [items, defs, source] of jobs) {
 						const entries = items.replace(/[\r\n]/g, '').split('|');
 						for (let i = 0; i < entries.length;) {
 							const stop = performance.now() + 8;
-							do i = this.addEntries(entries, i, 256); while (i < entries.length && performance.now() < stop);
+							do i = this.addEntries(entries, i, 256, source); while (i < entries.length && performance.now() < stop);
 							if (i < entries.length || performance.now() >= stop) await tick();
 						}
 						this.addDefs(defs);
@@ -304,8 +304,8 @@
 			this.addDefs(defs);
 		}
 
-		// Adds up to `count` entries from `from`; returns the index of the next one
-		addEntries(entries, from, count) {
+		// Adds up to `count` entries from `from` (of the source `source`, the key of ime_dict.json); returns the index of the next one
+		addEntries(entries, from, count, source) {
 			const end = Math.min(entries.length, from + count);
 			for (let i = from; i < end; i++) {
 				const entry = entries[i];
@@ -318,7 +318,7 @@
 					if (!glyph || this.pairs.has(key + ':' + glyph)) continue;
 					this.pairs.add(key + ':' + glyph);
 					if (!this.byFold.has(info.fold)) this.byFold.set(info.fold, []);
-					const e = [key, glyph, this.pairs.size];
+					const e = [key, glyph, this.pairs.size, source];
 					this.byFold.get(info.fold).push(e);
 					this.all.push(e);
 				}
@@ -336,9 +336,9 @@
 		chars() {
 			if (!this.byChar) {
 				this.byChar = new Map();
-				for (const [key, glyph] of this.all) for (const ch of new Set(glyph)) {
+				for (const [key, glyph, , source] of this.all) for (const ch of new Set(glyph)) {
 					if (!this.byChar.has(ch)) this.byChar.set(ch, []);
-					this.byChar.get(ch).push([key, glyph]);
+					this.byChar.get(ch).push([key, glyph, source]);
 				}
 			}
 			return this.byChar;
@@ -393,7 +393,7 @@
 			return (this.chars().get(String.fromCodePoint(text.codePointAt(0))) || [])
 				// skip symbol entries such as "-_ideographicHyphen"
 				.filter(([key, glyph]) => glyph.includes(text) && isLetter(key[0]))
-				.map(([key, glyph]) => ({ glyph, reading: readingOf(key), definition: (this.defs.get(key + glyph) || '').trim() }));
+				.map(([key, glyph, source]) => ({ glyph, reading: readingOf(key), definition: (this.defs.get(key + glyph) || '').trim(), source }));
 		}
 	}
 

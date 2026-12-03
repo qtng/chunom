@@ -13,6 +13,7 @@ The detail popup of a character (readings, glyphs, related characters, the pages
 const BASE = new URL('./', document.currentScript?.src || location.href); // the folder js/ of chunom
 const SITE = new URL('../../', BASE).href; // the root of the Chunom site, also when a page of another site loads this script
 const DICT_URL = new URL('../dict.csv', BASE).href;
+const BONET_OFFSET = 39, BONET_WIDTH = 1422;   // as in dict/dictionaries.js: image number = page + offset; the boxes of bonet-chars.json are in pixels of a page 1422 wide
 const BOOTSTRAP_JS = 'https://qatt.org/vendor/bootstrap/js/bootstrap.bundle.min.js';
 const ICONS_CSS = 'https://qatt.org/vendor/bootstrap-icons/bootstrap-icons.min.css';
 
@@ -83,6 +84,14 @@ const STYLE = `
 #detailModal .deck-toggle { display: inline-flex; align-items: center; gap: .35rem; white-space: nowrap; }   /* btn-quiet, btn-cinnabar when the character is in a deck */
 #detailModal .ipa-box { color: #4f9a5a; font-size: 1.05rem; line-height: 1.35; }
 #detailModal .ipa-box sup { font-size: .65em; }
+#detailModal .other-readings .rd-other { border: 0; background: none; padding: 0; color: inherit; text-decoration: underline dotted; text-underline-offset: .2em; }
+#detailModal .other-readings .rd-other:hover { color: var(--dm-cinnabar); }
+#detailModal .other-readings .rd-other.unsure { opacity: .55; }
+#detailModal .bonet-tiles { display: flex; gap: .6rem; overflow-x: auto; padding-bottom: .3rem; }
+#detailModal .bonet-tile { flex: none; width: 64px; text-align: center; font-size: .78rem; line-height: 1.3; text-decoration: none; }
+#detailModal .bonet-tile:hover .bonet-cut { border-color: var(--dm-cinnabar); }
+#detailModal .bonet-cut { display: block; position: relative; width: 56px; height: 56px; margin: 0 auto .15rem; overflow: hidden; border: 1px solid var(--dm-line); border-radius: .3rem; background: #fff; }
+#detailModal .bonet-cut img { position: absolute; max-width: none; }
 #detailModal .speak-btn { width: 2.2rem; height: 2.2rem; padding: 0; border: 1.5px solid var(--dm-cinnabar); border-radius: 50%; background: Canvas; display: inline-flex; align-items: center; justify-content: center; font-size: 1.05rem; flex: none; }
 #detailModal .speak-btn:hover { background: var(--dm-cinnabar); color: #fff; opacity: 1; }
 .speak-btn { border: 0; background: none; color: var(--cinnabar, #a8372b); padding: 0 .35rem; line-height: 1; font-size: 1.2rem; cursor: pointer; }
@@ -676,25 +685,10 @@ class ChunomDetail {
     this.showToast(`Copied: ${text}`);
   }
 
-  // Einträge der IME-Wörterbücher mit genau diesem Zeichen, im Format der CSV-Zeilen [Lesung, Zeichen, Bedeutung]
-
-  imeRows(nom) {
-    return (window.VietIme?.lookupGlyph?.(nom) || []).filter(entry => entry.glyph === nom).map(entry => [entry.reading, entry.glyph, entry.definition]);
-  }
-
   showDetails(clickedId, mainNom, row) {
     let related = this.data.filter(row => row[1] && row[1].includes(mainNom));
-    // IME-Treffer stehen nicht in der CSV
+    // the row clicked in the search (also a hit of the IME, which is not in the csv): its reading is the main reading of the head
     if (row?.[0] && !related.includes(row)) related.unshift(row);
-    else if (!row && !related.some(r => r[1] === mainNom)) {
-      // Ohne Zeile (Link aus "Related" oder ?detail=): Einträge aus den IME-Wörterbüchern suchen, falls sie schon geladen sind, sonst nachladen
-      related.unshift(...this.imeRows(mainNom));
-      if (!related.some(r => r[1] === mainNom)) {
-        ChunomDetail.loadIme().then(() => {
-          if (this.currentNom === mainNom && this.imeRows(mainNom).length) this.showDetails(clickedId, mainNom);
-        });
-      }
-    }
     const seenEntries = new Set();
     related = related.filter(r => {
       const key = `${r[0].trim().toLowerCase()}|${r[1].trim()}|${r[2].trim()}`;
@@ -732,14 +726,55 @@ class ChunomDetail {
     const hex = codes.length === 1 ? codes[0] : '';
     const strokes = mainEntry ? mainEntry[4] : (related.find(r => r[4])?.[4] || '');
     const rank = clickedId || (mainEntry ? mainEntry[5] : null);
-
-    const exactMatches = sortedRelated.filter(r => r[1] === mainNom);
-    const uniqueReadings = [...new Set(exactMatches.map(r => r[0]))];
     this.renderRelated(mainNom);
-    this.currentQn = (mainEntry ? mainEntry[0] : uniqueReadings[0] || '').trim();
     // Ist der Nutzer schon angemeldet, zeigt das Herz gleich, ob das Zeichen in einem Deck liegt
     if (this.signedIn() && this.deckIdsNom !== mainNom) this.loadDeckIds();
-    const qattParts = uniqueReadings.map(read => this.qattCodes(read)).filter(part => part.length);
+
+    // The readings: one main reading in the head (the one clicked, else the first of the csv, else the first that Bonet or the IME has),
+    // all others small in one line ("Other readings"); a click on one makes it the main reading. Bonet (read from the scan) comes before
+    // the IME, readings of the IME without a known source (legacy) come last and muted.
+    const norm = r => r.trim().normalize('NFC');
+    const csvReadings = sortedRelated.filter(r => r[1] === mainNom).map(r => norm(r[0])).filter(Boolean);
+    const readings = [];   // [{ reading, unsure }]
+    const addReading = (reading, unsure = false) => {
+      reading = norm(reading || '');
+      if (reading && !readings.some(r => r.reading.toLowerCase() === reading.toLowerCase())) readings.push({ reading, unsure });
+    };
+    if (row?.[1] === mainNom) addReading(row[0]);
+    csvReadings.forEach(r => addReading(r));
+    let main = readings[0]?.reading || '';
+    const head = el('div', { className: 'd-flex flex-column w-100' });
+    const meta = el('div', { className: 'd-flex flex-column gap-1 mt-3 small text-secondary' });
+    const others = el('div', { className: 'other-readings small' });
+    const renderHead = () => {
+      this.currentQn = main;
+      head.replaceChildren(main
+        ? el('span', { className: 'fs-2 fw-bold lh-sm d-flex justify-content-between align-items-center' }, el('span', { lang: 'vi', textContent: main }), ChunomDetail.speakButton(main))
+        : el('span', { className: 'text-secondary fst-italic', textContent: 'Part of compound words' }));
+      const qatt = main ? this.qattCodes(main) : [];
+      const ipa = main && window.ChunomIpa ? ChunomIpa.fromQuocNgu(main) : {};
+      meta.replaceChildren(...[
+        qatt.length > 0 && el('div', {}, 'Quốc Âm Tân Tự: ', qatt),
+        ipa.north && el('div', { className: 'd-flex align-items-baseline gap-2' }, 'IPA:', el('div', { className: 'ipa-box' },
+          el('div', {}, `[ ${ipa.north} ] `, el('sup', { textContent: 'north' })), el('div', {}, `[ ${ipa.south} ] `, el('sup', { textContent: 'south' })))),
+        el('div', {},
+          el('span', { className: 'clickable-meta border-bottom', title: 'Click to copy hex code', 'data-copy': codes.join(' '), textContent: `Unicode: ${codes.map(c => `U+${c}`).join(' ')}` }),
+          ' - ',
+          el('span', { className: 'clickable-meta border-bottom font-serif', title: 'Click to copy', 'data-copy': mainNom, textContent: mainNom })),
+        strokes && el('div', { textContent: `Strokes: ${strokes}` }),
+        rank && el('div', {}, 'Rank: ', el('span', { className: 'badge badge-rank', textContent: `#${rank}` }))
+      ].filter(Boolean));
+      const rest = readings.filter(r => r.reading !== main);
+      others.hidden = !rest.length;
+      const unknown = window.Lang ? Lang.t('Source unknown', 'Không rõ nguồn') : 'Source unknown';
+      others.replaceChildren(el('span', { className: 'text-secondary', 'data-vi': 'Âm đọc khác', textContent: 'Other readings' }), ': ',
+        ...rest.flatMap((r, i) => {
+          const button = el('button', { type: 'button', className: 'rd-other' + (r.unsure ? ' unsure' : ''), lang: 'vi', title: r.unsure ? unknown : '', textContent: r.reading });
+          button.addEventListener('click', () => { main = r.reading; renderHead(); });
+          return [i ? ', ' : '', button].filter(Boolean);
+        }));
+    };
+    renderHead();
 
     // Großes Bild: Animation, dann zwei SVG-Varianten, sonst das Zeichen als Schrift
     const glyph = this.image(
@@ -753,46 +788,54 @@ class ChunomDetail {
     const glyphBox = el('div', { className: 'd-flex align-items-center justify-content-center rounded border glyph-box px-2', title: 'Click to copy glyph', 'data-copy': mainNom }, glyph);
 
     if (hex) this.attachStrokeOrder(glyphBox, mainNom);   // only for a single character, not for a compound
-    // The pages of the scanned Bonet dictionary (1899) with this character as a headword; the link carries the box of the glyph on the page image (#<page>@x0,y0,x1,y1)
-    const bonetBox = el('div', { className: 'bonet-pages' });
-    // with the readings of the character there (muted; read from the scan upright, derived from the headwords of the page in italics, a guess)
-    if (hex) Promise.all([ChunomDetail.loadBonet(), ChunomDetail.loadBonetReadings()]).then(([index, derived]) => {
-      const places = (index[mainNom] || []).filter((place, i, all) => all.findIndex(other => other[0] === place[0]) === i);   // one link per page
-      if (!places.length || this.currentNom !== mainNom) return;
+    // The places of the character in the scanned Bonet dictionary (1899): the glyph cut from the scan (the page image, scaled and moved in a small box),
+    // the page and the reading there (read from the scan upright, derived from the headwords of the page in italics, a guess); a click opens the
+    // page with the glyph framed (#<page>@x0,y0,x1,y1)
+    const bonetBox = el('div', { className: 'bonet-places', hidden: true });
+    const bonet = hex ? Promise.all([ChunomDetail.loadBonet(), ChunomDetail.loadBonetReadings()]) : Promise.resolve([{}, {}]);
+    bonet.then(([index, derived]) => {
+      if (this.currentNom !== mainNom) return;
       const at = (kind, page) => (derived[kind]?.[mainNom] || []).find(p => p[0] === page)?.slice(1) || [];
-      bonetBox.replaceChildren('Bonet 1899: ', ...places.flatMap(([page, ...box], i) => {
-        const read = at('read', page), readings = read.length ? read : at('derived', page);
-        const title = read.length ? ['Read from the scan', 'Đọc từ bản quét'] : ['Derived from the headwords of the page', 'Suy ra từ các mục từ của trang'];
-        return [i ? ', ' : '',
-          el('a', { href: `${SITE}chunom/dict/bonet.html#${page}@${box.join(',')}`, className: 'text-reset', title: `Bonet 1899, page ${page}`, textContent: `p. ${page}` }),
-          readings.length ? el('span', { className: 'text-body-secondary' + (read.length ? '' : ' fst-italic'), title: window.Lang ? Lang.t(...title) : title[0], textContent: ` ${readings.join(' / ')}` }) : ''].filter(Boolean);
-      }));
+      const places = index[mainNom] || [];
+      if (!places.length) return;
+      const SIZE = 56, MARGIN = 6;   // the box on the page, in pixels of the coordinates (BONET_WIDTH wide)
+      bonetBox.hidden = false;
+      bonetBox.replaceChildren(el('div', { className: 'small text-secondary mb-1', textContent: 'Bonet 1899' }),
+        el('div', { className: 'bonet-tiles' }, ...places.map(([page, x0, y0, x1, y1]) => {
+          const read = at('read', page), list = read.length ? read : at('derived', page);
+          const f = SIZE / Math.max(x1 - x0 + 2 * MARGIN, y1 - y0 + 2 * MARGIN);
+          const title = read.length ? ['Read from the scan', 'Đọc từ bản quét'] : ['Derived from the headwords of the page', 'Suy ra từ các mục từ của trang'];
+          return el('a', { className: 'bonet-tile text-reset', href: `${SITE}chunom/dict/bonet.html#${page}@${[x0, y0, x1, y1].join(',')}`, title: `Bonet 1899, page ${page}` },
+            el('span', { className: 'bonet-cut' }, el('img', { src: `${SITE}chunom-dicts/bonet/${page + BONET_OFFSET}.webp`, alt: mainNom, loading: 'lazy',
+              style: `width:${BONET_WIDTH * f}px;left:${-(x0 - MARGIN) * f}px;top:${-(y0 - MARGIN) * f}px` })),
+            el('span', { className: 'd-block', textContent: `p. ${page}` }),
+            list.length ? el('span', { className: 'd-block text-body-secondary' + (read.length ? '' : ' fst-italic'), lang: 'vi', title: window.Lang ? Lang.t(...title) : title[0], textContent: list.join(', ') }) : '');
+        })));
+      // order: clicked, csv, then Bonet (read from the scan), then the IME
+      const before = readings.length;
+      places.forEach(([page]) => at('read', page).forEach(r => addReading(r)));
+      if (readings.length > before) { if (!main) main = readings[0].reading; renderHead(); }
     });
+    // the readings of the IME (all its dictionaries), once it is loaded completely: after Bonet, those without a known source (legacy) last
+    Promise.all([ChunomDetail.loadIme(), bonet]).then(() => {
+      if (this.currentNom !== mainNom) return;
+      const rows = (window.VietIme?.lookupGlyph?.(mainNom) || []).filter(entry => entry.glyph === mainNom);
+      rows.filter(r => r.source !== 'legacy').forEach(r => addReading(r.reading));
+      rows.filter(r => r.source === 'legacy').forEach(r => addReading(r.reading, true));
+      if (!main && readings.length) main = readings[0].reading;
+      renderHead();
+    });
+
+    // the entries of the dictionary: compounds and the entries with a meaning (an entry with no meaning is only its reading, which is above)
+    const entries = sortedRelated.filter(r => r[1] !== mainNom || (r[2] || '').trim());
     this.modalBody.replaceChildren(
-      el('div', { className: 'd-flex align-items-start gap-4 mb-4 p-2' },
+      el('div', { className: 'd-flex align-items-start gap-4 mb-3 p-2' },
         el('div', { className: 'd-flex flex-column align-items-center' },
           glyphBox,
           this.relatedBox),
-        el('div', { className: 'flex-grow-1' },
-          // Kopfzeile nur Quốc Ngữ, QATT steht darunter
-          el('div', { className: 'd-flex flex-column w-100' }, uniqueReadings.length
-            ? uniqueReadings.map(read => el('span', { className: 'fs-2 fw-bold lh-sm d-flex justify-content-between align-items-center' }, el('span', { lang: 'vi', textContent: read }), ChunomDetail.speakButton(read)))
-            : el('span', { className: 'text-secondary fst-italic', textContent: 'Part of compound words' })),
-          el('div', { className: 'd-flex flex-column gap-1 mt-3 small text-secondary' },
-            uniqueReadings.length > 0 && el('div', {}, 'Quốc Ngữ: ', el('span', { lang: 'vi', textContent: uniqueReadings.join('; ') })),
-            qattParts.length > 0 && el('div', {}, 'Quốc Âm Tân Tự: ', qattParts.map((part, i) => [i ? ' / ' : '', part])),
-            window.ChunomIpa && uniqueReadings.length > 0 && el('div', { className: 'd-flex align-items-baseline gap-2' }, 'IPA:', el('div', { className: 'ipa-box' }, uniqueReadings.flatMap(read => {
-              const { north, south } = ChunomIpa.fromQuocNgu(read);
-              return north ? [el('div', {}, `[ ${north} ] `, el('sup', { textContent: 'north' })), el('div', {}, `[ ${south} ] `, el('sup', { textContent: 'south' }))] : [];
-            }))),
-            el('div', {},
-              el('span', { className: 'clickable-meta border-bottom', title: 'Click to copy hex code', 'data-copy': codes.join(' '), textContent: `Unicode: ${codes.map(c => `U+${c}`).join(' ')}` }),
-              ' - ',
-              el('span', { className: 'clickable-meta border-bottom font-serif', title: 'Click to copy', 'data-copy': mainNom, textContent: mainNom })),
-            strokes && el('div', { textContent: `Strokes: ${strokes}` }),
-            bonetBox,
-            rank && el('div', {}, 'Rank: ', el('span', { className: 'badge badge-rank', textContent: `#${rank}` }))))),
-      el('div', { className: 'list-group list-group-flush border-top' }, sortedRelated.map(r => {
+        el('div', { className: 'flex-grow-1' }, head, meta)),
+      el('div', { className: 'px-2 mb-3 d-flex flex-column gap-3' }, others, bonetBox),
+      !entries.length ? '' : el('div', { className: 'list-group list-group-flush border-top' }, entries.map(r => {
         const item = el('div', { className: `list-group-item ${r[1] !== mainNom ? 'list-group-item-action' : ''} py-3 px-0` },
           el('div', { className: 'd-flex align-items-center justify-content-between mb-1' },
             el('div', { className: 'd-flex align-items-center flex-wrap' },
