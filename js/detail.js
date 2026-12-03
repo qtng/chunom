@@ -3,8 +3,9 @@ The detail popup of a character (readings, glyphs, related characters, the pages
 
   <script src="…/chunom/js/detail.js"></script>       the popup builds itself when it is first opened
   ChunomDetail.open('生日');                              opens it (loads the dictionary and Bootstrap on demand)
+  ChunomDetail.open('熾', null, null, 'xảy');           with the reading shown big in the head (if the character has it; e.g. from ?r= of a link)
   ChunomDetail.get().configure({ urlFor, onQattClick, onClose })
-      urlFor(nom)       address of the history entry of the open popup (default: the address of the page, unchanged)
+      urlFor(nom, reading)  address of the history entry of the open popup, with its main reading (default: the address of the page, unchanged)
       onQattClick(text) a click on a glyph in the popup (default: search for it in the dictionary, index.html)
       onClose()         the popup was closed by the back button
   document 'chunom:deckchange' ({ deckId, nom, added }) after a character was added to or removed from a deck
@@ -185,7 +186,7 @@ class ChunomDetail {
     } catch { return false; }
   }
 
-  static open(nom, clickedId = null, row = null) { return ChunomDetail.get().open(nom, clickedId, row); }
+  static open(nom, clickedId = null, row = null, reading = null) { return ChunomDetail.get().open(nom, clickedId, row, reading); }
 
   /** The rows of the dictionary [reading, nom, meaning, …, rank] (loaded once). */
   static loadData(url = DICT_URL) {
@@ -262,9 +263,9 @@ class ChunomDetail {
     })().catch(err => { this.ready = null; throw err; });
   }
 
-  async open(nom, clickedId = null, row = null) {
+  async open(nom, clickedId = null, row = null, reading = null) {
     await this.setup();
-    this.showDetails(clickedId, nom, row);
+    this.showDetails(clickedId, nom, row, reading);
   }
 
   hide() {
@@ -272,8 +273,8 @@ class ChunomDetail {
   }
 
   // The address of the history entry of the open popup: a link to share on the dictionary page, unchanged elsewhere
-  urlFor(nom) {
-    return this.options.urlFor ? this.options.urlFor(nom) : location.href;
+  urlFor(nom, reading) {
+    return this.options.urlFor ? this.options.urlFor(nom, reading) : location.href;
   }
 
   initHistoryHandler(modalEl) {
@@ -685,7 +686,7 @@ class ChunomDetail {
     this.showToast(`Copied: ${text}`);
   }
 
-  showDetails(clickedId, mainNom, row) {
+  showDetails(clickedId, mainNom, row, wanted = null) {
     let related = this.data.filter(row => row[1] && row[1].includes(mainNom));
     // the row clicked in the search (also a hit of the IME, which is not in the csv): its reading is the main reading of the head
     if (row?.[0] && !related.includes(row)) related.unshift(row);
@@ -709,12 +710,8 @@ class ChunomDetail {
         return aRank - bRank;
     });
 
-    // Eigener Verlaufseintrag mit ?detail=, Wechsel innerhalb des offenen Popups ersetzt ihn
-    if (!history.state || !history.state.modalOpen) {
-      history.pushState({ modalOpen: true }, "", this.urlFor(mainNom));
-    } else {
-      history.replaceState(history.state, "", this.urlFor(mainNom));
-    }
+    // Eigener Verlaufseintrag mit ?detail= (und der Hauptlesung, ?r=, renderHead), Wechsel innerhalb des offenen Popups ersetzt ihn
+    if (!history.state || !history.state.modalOpen) history.pushState({ modalOpen: true }, "", location.href);
 
     if (mainNom !== this.currentNom) this.deckIds = new Set();
     this.currentNom = mainNom;
@@ -740,6 +737,10 @@ class ChunomDetail {
       reading = norm(reading || '');
       if (reading && !readings.some(r => r.reading.toLowerCase() === reading.toLowerCase())) readings.push({ reading, unsure });
     };
+    // the main reading asked for (the row clicked, else ?r= of the link); it is taken as soon as one of the sources has it
+    if (row?.[1] === mainNom) wanted = row[0];
+    wanted = wanted && norm(wanted).toLowerCase();
+    const pick = () => { const hit = wanted && readings.find(r => r.reading.toLowerCase() === wanted); if (hit) main = hit.reading; };
     if (row?.[1] === mainNom) addReading(row[0]);
     csvReadings.forEach(r => addReading(r));
     let main = readings[0]?.reading || '';
@@ -747,7 +748,9 @@ class ChunomDetail {
     const meta = el('div', { className: 'd-flex flex-column gap-1 mt-3 small text-secondary' });
     const others = el('div', { className: 'other-readings small' });
     const renderHead = () => {
+      pick();
       this.currentQn = main;
+      if (this.currentNom === mainNom && history.state?.modalOpen) history.replaceState(history.state, '', this.urlFor(mainNom, main));
       head.replaceChildren(main
         ? el('span', { className: 'fs-2 fw-bold lh-sm d-flex justify-content-between align-items-center' }, el('span', { lang: 'vi', textContent: main }), ChunomDetail.speakButton(main))
         : el('span', { className: 'text-secondary fst-italic', textContent: 'Part of compound words' }));
@@ -770,7 +773,7 @@ class ChunomDetail {
       others.replaceChildren(el('span', { className: 'text-secondary', 'data-vi': 'Âm đọc khác', textContent: 'Other readings' }), ': ',
         ...rest.flatMap((r, i) => {
           const button = el('button', { type: 'button', className: 'rd-other' + (r.unsure ? ' unsure' : ''), lang: 'vi', title: r.unsure ? unknown : '', textContent: r.reading });
-          button.addEventListener('click', () => { main = r.reading; renderHead(); });
+          button.addEventListener('click', () => { main = r.reading; wanted = main.toLowerCase(); renderHead(); });
           return [i ? ', ' : '', button].filter(Boolean);
         }));
     };

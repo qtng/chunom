@@ -337,7 +337,7 @@ class ChunomDict {
     // the popup of a character is shared with the other pages (js/detail.js)
     this.detail = ChunomDetail.get().configure({
       qattFont: 'Pen Medium', // the glyphs are text of the Pen medium font (not SVG; a font that fonts.js offers to every visitor)
-      urlFor: nom => this.linkUrl('detail', nom), // the link of the open popup can be shared
+      urlFor: (nom, reading) => { const url = this.linkUrl('detail', nom); if (reading) url.searchParams.set('r', reading); return url; }, // the link of the open popup can be shared, with its main reading
       onClose: () => this.updateUrl(this.searchInput.value.trim()), // the entry before the popup may still carry an older search term
       onQattClick: query => { // a glyph in the popup searches for its reading
         this.searchInput.value = query;
@@ -469,7 +469,7 @@ class ChunomDict {
     if (detail && /^[^\x00-\x7f]+$/.test(detail)) {
       // Basiseintrag ohne Parameter; das Popup legt seinen eigenen Eintrag an, Zurück schließt es
       history.replaceState(null, '', this.linkUrl());
-      this.showDetails(null, detail);
+      this.showDetails(null, detail, null, params.get('r'));
     } else if (search) {
       this.searchInput.value = this.codePointChar(search, true) || search;
       this.searchInput.focus(); // startet auch das Laden der IME-Wörterbücher
@@ -478,7 +478,7 @@ class ChunomDict {
   }
 
   // the popup and the elements of characters and glyphs are those of js/detail.js
-  showDetails(clickedId, nom, row) { return this.detail.open(nom, clickedId, row); }
+  showDetails(clickedId, nom, row, reading) { return this.detail.open(nom, clickedId, row, reading); }
   nomChars(text, size) { return this.detail.nomChars(text, size); }
 
   // Codepunkt → Zeichen ("U+4E00" oder "4E00"), sonst null.
