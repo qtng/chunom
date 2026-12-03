@@ -89,10 +89,9 @@ const STYLE = `
 #detailModal .other-readings .rd-other:hover { color: var(--dm-cinnabar); }
 #detailModal .other-readings .rd-other.unsure { opacity: .55; }
 #detailModal .bonet-tiles { display: flex; gap: .6rem; overflow-x: auto; padding-bottom: .3rem; }
-#detailModal .bonet-tile { flex: none; min-width: 64px; max-width: 12rem; text-align: center; font-size: .78rem; line-height: 1.3; }
-#detailModal .bonet-tile a { text-decoration: none; }
-#detailModal .bonet-cut:hover { border-color: var(--dm-cinnabar); }
-#detailModal .bonet-cut { display: block; flex: none; position: relative; width: 56px; height: 56px; margin: 0 0 .15rem; overflow: hidden; border: 1px solid var(--dm-line); border-radius: .3rem; background: #fff; }
+#detailModal .bonet-tile { flex: none; width: 58px; text-align: center; font-size: .78rem; line-height: 1.3; text-decoration: none; }
+#detailModal .bonet-tile:hover .bonet-cut { border-color: var(--dm-cinnabar); }
+#detailModal .bonet-cut { display: block; position: relative; width: 56px; height: 56px; margin: 0 auto .15rem; overflow: hidden; border: 1px solid var(--dm-line); border-radius: .3rem; background: #fff; }
 #detailModal .bonet-cut img { position: absolute; max-width: none; }
 #detailModal .speak-btn { width: 2.2rem; height: 2.2rem; padding: 0; border: 1.5px solid var(--dm-cinnabar); border-radius: 50%; background: Canvas; display: inline-flex; align-items: center; justify-content: center; font-size: 1.05rem; flex: none; }
 #detailModal .speak-btn:hover { background: var(--dm-cinnabar); color: #fff; opacity: 1; }
@@ -204,7 +203,7 @@ class ChunomDetail {
       .catch(() => ({}));
   }
 
-  /** The readings of a character on a page of Bonet, read from the scan or derived from the headwords of the page { read: { char: [[page, reading, …], …] }, derived: { the same } } (dict/data/bonet-readings.json, loaded once). */
+  /** The readings of a character in Bonet (dict/data/bonet-readings.json, loaded once): places: { char: [reading or "", …] } in the order of its places in bonet-chars.json (the popup uses these); read / derived: per page (the viewer). */
   static loadBonetReadings() {
     return ChunomDetail.#bonetReadings ??= fetch(new URL('../dict/data/bonet-readings.json', BASE))
       .then(response => response.ok ? response.json() : {})
@@ -792,36 +791,28 @@ class ChunomDetail {
     const glyphBox = el('div', { className: 'd-flex align-items-center justify-content-center rounded border glyph-box px-2', title: 'Click to copy glyph', 'data-copy': mainNom }, glyph);
 
     if (hex) this.attachStrokeOrder(glyphBox, mainNom);   // only for a single character, not for a compound
-    // The places of the character in the scanned Bonet dictionary (1899): the glyph cut from the scan (the page image, scaled and moved in a small box),
-    // the page and the reading there (read from the scan upright, derived from the headwords of the page in italics, a guess); a click opens the
-    // page with the glyph framed (#<page>@x0,y0,x1,y1)
+    // The places of the character in the scanned Bonet dictionary (1899), each with the glyph cut from the scan (the page image, scaled and moved in a
+    // small box) and the reading read there (places of bonet-readings.json; nothing where none was read); a click opens the page with the glyph framed
+    // (#<page>@x0,y0,x1,y1)
     const bonetBox = el('div', { className: 'bonet-places', hidden: true });
     const bonet = hex ? Promise.all([ChunomDetail.loadBonet(), ChunomDetail.loadBonetReadings()]) : Promise.resolve([{}, {}]);
-    bonet.then(([index, derived]) => {
+    bonet.then(([index, bonetReadings]) => {
       if (this.currentNom !== mainNom) return;
-      const at = (kind, page) => (derived[kind]?.[mainNom] || []).find(p => p[0] === page)?.slice(1) || [];
-      const places = index[mainNom] || [];
+      const places = index[mainNom] || [], each = bonetReadings.places?.[mainNom] || [];
       if (!places.length) return;
       const SIZE = 56, MARGIN = 6;   // the box on the page, in pixels of the coordinates (BONET_WIDTH wide)
       bonetBox.hidden = false;
       bonetBox.replaceChildren(el('div', { className: 'small text-secondary mb-1', textContent: 'Bonet 1899' }),
-        // one group per page: its glyphs side by side, the page and the readings once below them (the readings are per page in bonet-readings.json)
-        el('div', { className: 'bonet-tiles' }, ...[...new Set(places.map(p => p[0]))].map(page => {
-          const read = at('read', page), list = read.length ? read : at('derived', page);
-          const title = read.length ? ['Read from the scan', 'Đọc từ bản quét'] : ['Derived from the headwords of the page', 'Suy ra từ các mục từ của trang'];
-          return el('div', { className: 'bonet-tile' },
-            el('div', { className: 'd-flex gap-1 justify-content-center' }, ...places.filter(p => p[0] === page).map(([, x0, y0, x1, y1]) => {
-              const f = SIZE / Math.max(x1 - x0 + 2 * MARGIN, y1 - y0 + 2 * MARGIN);
-              return el('a', { className: 'bonet-cut', href: `${SITE}chunom/dict/bonet.html#${page}@${[x0, y0, x1, y1].join(',')}`, title: `Bonet 1899, page ${page}` },
-                el('img', { src: `${SITE}chunom-dicts/bonet/${page + BONET_OFFSET}.webp`, alt: mainNom, loading: 'lazy',
-                  style: `width:${BONET_WIDTH * f}px;left:${-(x0 - MARGIN) * f}px;top:${-(y0 - MARGIN) * f}px` }));
-            })),
-            el('a', { className: 'd-block text-reset', href: `${SITE}chunom/dict/bonet.html#${page}`, textContent: `p. ${page}` }),
-            list.length ? el('span', { className: 'd-block text-body-secondary' + (read.length ? '' : ' fst-italic'), lang: 'vi', title: window.Lang ? Lang.t(...title) : title[0], textContent: list.join(', ') }) : '');
+        el('div', { className: 'bonet-tiles' }, ...places.map(([page, x0, y0, x1, y1], i) => {
+          const f = SIZE / Math.max(x1 - x0 + 2 * MARGIN, y1 - y0 + 2 * MARGIN);
+          return el('a', { className: 'bonet-tile text-reset', href: `${SITE}chunom/dict/bonet.html#${page}@${[x0, y0, x1, y1].join(',')}`, title: `Bonet 1899, page ${page}` },
+            el('span', { className: 'bonet-cut' }, el('img', { src: `${SITE}chunom-dicts/bonet/${page + BONET_OFFSET}.webp`, alt: mainNom, loading: 'lazy',
+              style: `width:${BONET_WIDTH * f}px;left:${-(x0 - MARGIN) * f}px;top:${-(y0 - MARGIN) * f}px` })),
+            each[i] ? el('span', { className: 'd-block', lang: 'vi', textContent: each[i] }) : '');
         })));
-      // order: clicked, csv, then Bonet (read from the scan), then the IME
+      // order: clicked, csv, then Bonet, then the IME
       const before = readings.length;
-      places.forEach(([page]) => at('read', page).forEach(r => addReading(r)));
+      each.forEach(r => r && addReading(r));
       if (readings.length > before) { if (!main) main = readings[0].reading; renderHead(); }
     });
     // the readings of the IME (all its dictionaries), once it is loaded completely: after Bonet, those without a known source (legacy) last
