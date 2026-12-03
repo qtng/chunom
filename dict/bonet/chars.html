@@ -66,10 +66,14 @@
   <p class="small text-secondary text-center" data-vi="Âm đọc bên cạnh số trang: chữ đứng là đọc từ bản quét, chữ nghiêng là suy ra từ các mục từ của trang ấy.">The readings next to the page numbers: upright ones were read from the scan, italic ones are derived from the headwords of the page.</p>
 </main>
 <script type="module">
+  const sealed = (() => { try { return Sealed.claim(); } catch { return null; } })();   // the reader of the sealed data files (js/sealed.js of qatt.org, loaded by navigation.js)
+  const sealedJson = url => sealed ? sealed.json(url).catch(() => null) : Promise.resolve(null);
   // the index { char: [[page, x0, y0, x1, y1], …] }, the last headword of every page (displayed page 1 = item 0) and the readings derived
   // from the headwords of a page { char: [[page, reading, …], …] } (the readings of the character that lie in the range of its page)
-  const [index, heads, derived] = await Promise.all(['bonet-chars', 'bonet', 'bonet-readings'].map(name =>
-    fetch(`/chunom/dict/data/${name}.json`).then(r => r.ok ? r.json() : null).catch(() => null)));
+  const [index, heads, derived] = await Promise.all([
+    sealedJson('/chunom/dict/data/bonet-chars.json.sealed'),
+    fetch('/chunom/dict/data/bonet.json').then(r => r.ok ? r.json() : null).catch(() => null),
+    sealedJson('/chunom/dict/data/bonet-readings.json.sealed')]);
   const groupsBox = document.getElementById('groups');
   if (!index || !heads) {
     groupsBox.replaceChildren(Object.assign(document.createElement('p'), { className: 'text-center text-danger', textContent: Lang.t('The index could not be loaded.', 'Không tải được chỉ mục.') }));
