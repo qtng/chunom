@@ -809,7 +809,7 @@ class ChunomDetail {
             el('span', { className: 'bonet-cut' }, el('img', { src: `${SITE}chunom-dicts/bonet/${page + BONET_OFFSET}.webp`, alt: mainNom, loading: 'lazy',
               style: `width:${BONET_WIDTH * f}px;left:${-(x0 - MARGIN) * f}px;top:${-(y0 - MARGIN) * f}px` })),
             el('span', { className: 'd-block', textContent: `p. ${page}` }),
-            list.length ? el('span', { className: 'd-block text-body-secondary' + (read.length ? '' : ' fst-italic'), lang: 'vi', title: window.Lang ? Lang.t(...title) : title[0], textContent: list.join(' / ') }) : '');
+            list.length ? el('span', { className: 'd-block text-body-secondary' + (read.length ? '' : ' fst-italic'), lang: 'vi', title: window.Lang ? Lang.t(...title) : title[0], textContent: list.join(', ') }) : '');
         })));
       // order: clicked, csv, then Bonet (read from the scan), then the IME
       const before = readings.length;
