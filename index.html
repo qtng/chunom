@@ -603,14 +603,21 @@ class ChunomDict {
       el('div', { className: 'tab-content' }, tabs.map(([id, , , rows], i) =>
         el('div', { className: `tab-pane fade${i ? '' : ' show active'}`, id: `pane-${id}`, role: 'tabpanel', 'aria-labelledby': `tab-${id}` },
           el('div', { className: 'row row-cols-4 row-cols-sm-5 row-cols-md-8 row-cols-lg-10 g-2' }, rows.map(r => this.createTile(r)))))));
-    // Auf 50vh kappen; ein Reiterwechsel zeigt alles
-    const toggle = this.discoveryContainer.querySelector('.tabs-toggle');
-    const tabClip = this.clipContent(this.discoveryContainer.querySelector('.tab-content'), () => innerHeight * 0.5, ({ clipped, clippable }) => {
+    // Auf 50vh kappen (in zwei Spalten: bis zum Ende der linken Spalte, der Suche und der Schriften); ein Reiterwechsel zeigt alles
+    const toggle = this.discoveryContainer.querySelector('.tabs-toggle'), wide = matchMedia('(min-width: 992px)');
+    const limit = () => {
+      const half = innerHeight * 0.5, box = this.discoveryContainer.querySelector('.clip-box'), fonts = document.getElementById('fonts-teaser');
+      if (!wide.matches || !box || !fonts) return half;
+      return Math.max(half, fonts.getBoundingClientRect().bottom - box.getBoundingClientRect().top);
+    };
+    const tabClip = this.clipContent(this.discoveryContainer.querySelector('.tab-content'), limit, ({ clipped, clippable }) => {
       toggle.classList.toggle('d-none', !clippable);
       toggle.querySelector('i').className = `bi bi-chevron-${clipped ? 'down' : 'up'}`;
       toggle.setAttribute('aria-label', clipped ? 'Expand' : 'Collapse');
     });
     toggle.addEventListener('click', () => tabClip.isClipped() ? tabClip.open() : tabClip.close());
+    // the left column grows when the pad opens or the covers are loaded
+    if (window.ResizeObserver) { const ro = new ResizeObserver(() => tabClip.update()); ro.observe(document.querySelector('.search-card')); ro.observe(document.getElementById('fonts-teaser')); }
     this.discoveryContainer.querySelector('.nav-tabs').addEventListener('show.bs.tab', () => tabClip.open());
     // Bootstrap richtet die Pfeiltasten nur für Tabs ein, die beim Laden schon existieren
     if (window.bootstrap) bootstrap.Tab.getOrCreateInstance(this.discoveryContainer.querySelector('.nav-link.active'));
@@ -655,7 +662,7 @@ class ChunomDict {
     if (window.ResizeObserver) new ResizeObserver(update).observe(content);
     window.addEventListener('resize', update);
     update();
-    return { open, close, reset: close, isClipped: () => box.classList.contains('is-clipped') };
+    return { open, close, reset: close, update, isClipped: () => box.classList.contains('is-clipped') };
   }
   createTile(r) {
     const tile = el('div', { className: 'pt-4 p-2 rounded text-center h-100 d-flex flex-column justify-content-center border border-secondary border-opacity-25 position-relative shadow-sm tile', style: 'cursor: pointer' },
