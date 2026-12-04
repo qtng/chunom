@@ -40,6 +40,8 @@ texts (handwriting/frequency.txt) and how often it was taken here, and put in th
   // the box and the candidates have the look of the list of ime.js (its classes .vietime, .vietime-strip, .vietime-option, .vietime-key)
   const STYLE = `
 .vietime.vietime-hw { width: 300px; min-width: 0; max-width: calc(100vw - 24px) }
+.vietime.vietime-hw-inline { position: static; width: auto; max-width: none; padding: 0; border: 0; box-shadow: none; background: none; font-size: 16px }
+.vietime-hw-inline .vietime-hw-pad { aspect-ratio: 4 / 3; max-height: 45vh; width: 100% }
 .vietime-hw .vietime-strip { min-height: 3.1em }
 .vietime-hw-pad { position: relative; aspect-ratio: 1; border-radius: .6em; overflow: hidden;
   background: color-mix(in srgb, CanvasText 3%, Canvas); border: 1px solid color-mix(in srgb, CanvasText 14%, Canvas) }
@@ -118,10 +120,14 @@ texts (handwriting/frequency.txt) and how often it was taken here, and put in th
     if (!document.getElementById('vietime-hw-style')) {
       const s = document.createElement('style'); s.id = 'vietime-hw-style'; s.textContent = STYLE; document.head.append(s);   // after the style of ime.js
     }
-    const E = getEngine();
+    // the engine is made when first wanted: at once on opening, or (option handwritingLazy) at the first stroke, so that an open pad of a
+    // page loads the model only when somebody writes
+    let E = null;
+    const engineFor = () => { if (!E) { E = getEngine(); watch(); } return E; };
+    const inline = ime.options.handwritingHost || null;   // a place in the page: the pad is part of it (no box over the page)
     const field = ime.input, target = ime.target, plain = !field.replaceRange;   // plain: a real field (a preview in it is possible)
     const el = document.createElement('div');
-    el.className = 'vietime vietime-hw'; el.hidden = true;
+    el.className = 'vietime vietime-hw' + (inline ? ' vietime-hw-inline' : ''); el.hidden = true;
     const keyboard = !!ime.options.candidates;   // the field also has the list of ime.js: a button back to typing
     el.innerHTML = `<div class="vietime-strip" role="listbox"></div>
       <div class="vietime-hw-pad">
@@ -138,7 +144,7 @@ texts (handwriting/frequency.txt) and how often it was taken here, and put in th
           ${keyboard ? `<button type="button" class="vietime-key" data-k="keyboard">${KEYBOARD}</button>` : ''}
         </div>
       </div>`;
-    document.body.append(el);
+    (inline || document.body).append(el);
     const cands = el.querySelector('.vietime-strip'), canvas = el.querySelector('canvas'), status = el.querySelector('.vietime-hw-status');
     const pauseBtn = el.querySelector('.pause'), ctx2 = canvas.getContext('2d');
     const titles = { left: ['Left', 'Sang trái'], right: ['Right', 'Sang phải'], space: ['Space (with strokes: take the character now)', 'Dấu cách (khi có nét: nhận chữ ngay)'],
@@ -158,13 +164,18 @@ texts (handwriting/frequency.txt) and how often it was taken here, and put in th
       if (!preview) return;
       const { from, ch } = preview; preview = null;
       if (field.value.slice(from, from + ch.length) === ch) { field.setRangeText('', from, from + ch.length); field.setSelectionRange(from, from); }
+      if (!quiet) previewed();
     }
+    // the preview changes the field without an input event (no undo step): the event vietime-preview tells a page that follows the field (a search)
+    let quiet = false;
+    const previewed = () => target.dispatchEvent(new CustomEvent('vietime-preview', { detail: { preview: preview && preview.ch } }));
     function showPreview(ch) {
       if (!plain) return;
       const at = caret();
-      dropPreview();
+      quiet = true; dropPreview(); quiet = false;
       field.setRangeText(ch, at, at, 'select');
       preview = { from: at, ch };
+      previewed();
     }
     function write(from, to, text) {   // a change the user can undo; the caret after it
       ours = true;
@@ -179,7 +190,8 @@ texts (handwriting/frequency.txt) and how often it was taken here, and put in th
     target.addEventListener('pointerdown', () => { if (isOpen && strokes.length) take(); });
     target.addEventListener('keydown', e => {
       if (!isOpen) return;
-      if (e.key === 'Escape') { e.preventDefault(); if (strokes.length) clearPad(); else close(); }
+      // Esc: the strokes go, then the pad closes (a pad in the page only where a pen opens it again)
+      if (e.key === 'Escape') { if (strokes.length) { e.preventDefault(); clearPad(); } else if (!inline || ime.options.handwriting === 'button') { e.preventDefault(); close(); } }
     });
 
     // ---- taking and replacing
@@ -188,7 +200,7 @@ texts (handwriting/frequency.txt) and how often it was taken here, and put in th
       if (!strokes.length) return;
       if (answered !== asked || !pending) { takeWhenAnswered = true; return; }   // the answer to the last stroke is still coming
       const ch = pending.ch, at = caret();
-      dropPreview();
+      quiet = true; dropPreview(); quiet = false;   // the input event of write follows
       write(at, at, ch);
       use(ch.codePointAt(0), 1);
       taken = { at, ch };
@@ -227,6 +239,7 @@ texts (handwriting/frequency.txt) and how often it was taken here, and put in th
     // ---- recognition (only the newest strokes are computed)
     async function recognize() {
       if (!strokes.length) return;
+      engineFor();
       const id = ++asked;
       if (busy) return;
       busy = true;
@@ -308,6 +321,7 @@ texts (handwriting/frequency.txt) and how often it was taken here, and put in th
     canvas.addEventListener('pointerdown', e => {
       if (e.button > 0) return;
       e.preventDefault(); canvas.setPointerCapture(e.pointerId);
+      engineFor();   // the model is read now if not yet (handwritingLazy)
       stopTimer();
       if (!strokes.length && taken) { list = []; taken = null; }   // a new character: the candidates of the one before go
       current = point(e); draw();
@@ -357,7 +371,7 @@ texts (handwriting/frequency.txt) and how often it was taken here, and put in th
 
     // ---- open, close, place
     function place() {
-      if (!isOpen) return;
+      if (!isOpen || inline) return;
       const r = ime.caretRect ? ime.caretRect() : target.getBoundingClientRect(), f = target.getBoundingClientRect(), view = window.visualViewport;
       const vTop = view ? view.offsetTop : 0, vBottom = view ? view.offsetTop + view.height : innerHeight;
       const vLeft = view ? view.offsetLeft : 0, vRight = view ? view.offsetLeft + view.width : innerWidth;
@@ -381,16 +395,22 @@ texts (handwriting/frequency.txt) and how often it was taken here, and put in th
       if (document.activeElement !== target) target.focus({ preventScroll: true });
       el.style.setProperty('--vietime-font', ime.list.style.getPropertyValue('--vietime-font'));
       el.hidden = false; showCands(); size(); place();
-      document.addEventListener('pointerdown', onOutside, true);
-      addEventListener('resize', place); addEventListener('scroll', place, true);
+      if (!inline) {
+        document.addEventListener('pointerdown', onOutside, true);
+        addEventListener('resize', place); addEventListener('scroll', place, true);
+      }
       status.textContent = '';
+      if (E) watch(); else if (!ime.options.handwritingLazy) engineFor();
+      ime.handwritingChanged(true);
+    }
+    // the state of the model in the pad: loading, or why it cannot be used
+    function watch() {
       E.ready.then(() => { status.textContent = ''; }, err => {
         status.textContent = err && err.code === 'login' ? t('Please sign in to use the recognition.', 'Hãy đăng nhập để dùng bộ nhận dạng.')
           : t('The recognition could not be loaded.', 'Không tải được bộ nhận dạng.');
       });
       let loading = true; E.ready.finally(() => { loading = false; });
       setTimeout(() => { if (loading && isOpen) status.textContent = t('Loading the recognition…', 'Đang tải bộ nhận dạng…'); }, 150);
-      ime.handwritingChanged(true);
     }
     function close() {
       if (!isOpen) return;
@@ -398,8 +418,10 @@ texts (handwriting/frequency.txt) and how often it was taken here, and put in th
       list = []; taken = null; showCands();
       isOpen = false; el.hidden = true; if (openPad === api) openPad = null;
       if (savedMode == null) field.removeAttribute('inputmode'); else field.setAttribute('inputmode', savedMode);
-      document.removeEventListener('pointerdown', onOutside, true);
-      removeEventListener('resize', place); removeEventListener('scroll', place, true);
+      if (!inline) {
+        document.removeEventListener('pointerdown', onOutside, true);
+        removeEventListener('resize', place); removeEventListener('scroll', place, true);
+      }
       ime.handwritingChanged(false);
     }
     const api = { open, close, get isOpen() { return isOpen; } };
