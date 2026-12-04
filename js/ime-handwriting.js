@@ -6,7 +6,8 @@ A small box under the field: the candidates in a row (the reading above each, as
 the square pad with the rice grid and its keys (← → move the caret, the space, ⌫, ⏸). While writing, the first candidate stands selected in the
 field (a preview, no input event); 1.5 s after the last stroke it is taken (the strokes fade out in the last second; a new stroke starts the time
 again), a tap on another candidate takes that one. The candidates stay after taking: a tap replaces the character taken. The space with strokes
-on the pad takes at once, else it writes an ideographic space. ⏸ stops the automatic taking (kept in this browser). While the pad is open the
+on the pad takes at once, else it writes an ideographic space. ⏸ stops the automatic taking (kept in this browser). While the pad is empty and no candidates are open, the row shows
+symbols (。 、 ？ ！ 「 」 《 》 【 】 and the IDS characters ⿰–⿻), a tap writes one. While the pad is open the
 field keeps the focus and the caret but asks for no keyboard (inputmode none), so that the keyboard of a phone stays closed.
 
 The recognizer is the model of the app and of the keyboard NomKey (the sealed file js/handwriting-model.sealed, opened by sealed.js of qatt.org),
@@ -26,7 +27,9 @@ texts (handwriting/frequency.txt) and how often it was taken here, and put in th
   const TAKE_MS = 1500, FADE_MS = 1000;
   const POOL = 200, SHOWN = 20, CONTEXT = 10;
   const FREQ_WEIGHT = 0.5, FREQ_ALPHA = 0.5, USE_COUNTS = 10, PART_PENALTY = 2;   // as the keyboard NomKey and the app
-  const KEY = 'vietime-handwriting';   // { paused, use: { codePoint: count } }
+  const KEY = 'vietime-handwriting';
+  // shown in the row while the pad is empty and no candidates are open (not when the strokes found nothing): a tap writes one at once
+  const SYMBOLS = ['。', '、', '？', '！', '「', '」', '《', '》', '【', '】', '⿰', '⿱', '⿲', '⿳', '⿴', '⿵', '⿶', '⿷', '⿸', '⿹', '⿺', '⿻'];   // { paused, use: { codePoint: count } }
   const t = (en, vi) => (window.Lang && Lang.t) ? Lang.t(en, vi) : en;
 
   let store = { paused: false, use: {} };
@@ -263,6 +266,15 @@ texts (handwriting/frequency.txt) and how often it was taken here, and put in th
         });
         cands.append(b);
       });
+      if (!list.length && !strokes.length && !current) for (const ch of SYMBOLS) {
+        const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'option'); b.className = 'vietime-option vietime-symbol';
+        const r = document.createElement('span'); r.className = 'vietime-reading'; r.textContent = '\u00a0';
+        const g = document.createElement('span'); g.className = 'vietime-glyph'; g.textContent = ch;
+        b.append(r, g);
+        b.addEventListener('mousedown', e => e.preventDefault());
+        b.addEventListener('click', () => { write(field.selectionStart, field.selectionEnd, ch); taken = null; });
+        cands.append(b);
+      }
       cands.scrollLeft = 0;
     }
 
@@ -289,8 +301,9 @@ texts (handwriting/frequency.txt) and how often it was taken here, and put in th
       if (e.button > 0) return;
       e.preventDefault(); canvas.setPointerCapture(e.pointerId);
       stopTimer();
-      if (!strokes.length && taken) { list = []; taken = null; showCands(); }   // a new character: the candidates of the one before go
+      if (!strokes.length && taken) { list = []; taken = null; }   // a new character: the candidates of the one before go
       current = point(e); draw();
+      if (!list.length) showCands();   // the symbols go
     });
     canvas.addEventListener('pointermove', e => {
       if (!current) return;
@@ -357,7 +370,7 @@ texts (handwriting/frequency.txt) and how often it was taken here, and put in th
       if (field.tagName === 'INPUT' || field.tagName === 'TEXTAREA') { savedMode = field.getAttribute('inputmode'); field.setAttribute('inputmode', 'none'); }
       if (document.activeElement !== target) target.focus({ preventScroll: true });
       el.style.setProperty('--vietime-font', ime.list.style.getPropertyValue('--vietime-font'));
-      el.hidden = false; size(); place();
+      el.hidden = false; showCands(); size(); place();
       document.addEventListener('pointerdown', onOutside, true);
       addEventListener('resize', place); addEventListener('scroll', place, true);
       status.textContent = '';
