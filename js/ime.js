@@ -521,8 +521,9 @@
 .vietime-foot .vietime-key { margin-left: auto }
 .vietime-row { display: flex; align-items: center; gap: .3em }
 .vietime-row .vietime-strip { flex: 1 1 auto; min-width: 0 }
-.vietime-row > .vietime-key { flex: 0 0 auto; margin-left: .1em; position: relative }
+.vietime-row > .vietime-key { flex: 0 0 auto; margin-left: .1em; position: relative; border-color: transparent; background: none; box-shadow: none }
 .vietime-row > .vietime-key::before { content: ""; position: absolute; left: -.3em; top: -.2em; bottom: -.2em; border-left: 1px solid color-mix(in srgb, CanvasText 12%, Canvas) }
+.vietime-key svg.vietime-sign, .vietime-pen svg.vietime-sign { width: 1.35em; height: 1.1em }
 .vietime-pen { position: absolute; z-index: 1060; display: flex; align-items: center; justify-content: center; box-sizing: border-box; padding: 0; margin: 0;
 	border: 0; border-radius: .5em; background: transparent; color: inherit; opacity: .55; cursor: pointer }
 .vietime-pen:hover, .vietime-pen[aria-pressed="true"] { opacity: 1; background: var(--vietime-active, rgba(10, 120, 255, .14)) }
@@ -545,7 +546,8 @@
 		.then(() => window.VietImeHandwriting || loadScript(new URL('ime-handwriting.js', BASE).href))
 		.then(() => window.VietImeHandwriting)
 		.catch(err => { handwritingModule = null; throw err; }));
-	const PEN = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293zm-9.761 5.175-.106.106-1.528 3.821 3.821-1.528.106-.106A.5.5 0 0 1 5 12.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.468-.325"/></svg>';
+	// the icon "signature" of Font Awesome Free 6.7.2 (https://fontawesome.com, licence CC BY 4.0: https://fontawesome.com/license/free)
+	const PEN = '<svg class="vietime-sign" viewBox="0 0 640 512" aria-hidden="true"><path d="M192 128c0-17.7 14.3-32 32-32s32 14.3 32 32l0 7.8c0 27.7-2.4 55.3-7.1 82.5l-84.4 25.3c-40.6 12.2-68.4 49.6-68.4 92l0 71.9c0 40 32.5 72.5 72.5 72.5c26 0 50-13.9 62.9-36.5l13.9-24.3c26.8-47 46.5-97.7 58.4-150.5l94.4-28.3-12.5 37.5c-3.3 9.8-1.6 20.5 4.4 28.8s15.7 13.3 26 13.3l128 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-83.6 0 18-53.9c3.8-11.3 .9-23.8-7.4-32.4s-20.7-11.8-32.2-8.4L316.4 198.1c2.4-20.7 3.6-41.4 3.6-62.3l0-7.8c0-53-43-96-96-96s-96 43-96 96l0 32c0 17.7 14.3 32 32 32s32-14.3 32-32l0-32zm-9.2 177l49-14.7c-10.4 33.8-24.5 66.4-42.1 97.2l-13.9 24.3c-1.5 2.6-4.3 4.3-7.4 4.3c-4.7 0-8.5-3.8-8.5-8.5l0-71.9c0-14.1 9.3-26.6 22.8-30.7zM24 368c-13.3 0-24 10.7-24 24s10.7 24 24 24l40.3 0c-.2-2.8-.3-5.6-.3-8.5L64 368l-40 0zm592 48c13.3 0 24-10.7 24-24s-10.7-24-24-24l-310.1 0c-6.7 16.3-14.2 32.3-22.3 48L616 416z"/></svg>';
 
 	class VietIme {
 		static DICTIONARIES = DICTIONARIES;
