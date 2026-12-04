@@ -32,7 +32,7 @@
 		imeTarget              the element that has the focus and fires the events (beforeinput, input, keydown, click, blur, composition…)
 		replaceRange(text, from, to)  replaces value[from, to) with text (instead of execCommand on a field)
 
-	Keys: 1–9, 0 select a candidate, ↑/↓ move, Enter selects the marked one, PageUp/PageDown or + / - page, Esc closes.
+	Keys: 1–9, 0 select a candidate, ↑/↓ move, Enter selects the marked one, PageUp/PageDown or + / - page, Esc closes. On a device with touch only no pages: one strip that is scrolled (+ / - scroll it).
 	Every change to the field fires a regular input event and can be undone.
 
 	Methods:
@@ -486,7 +486,7 @@
 	// the list and the handwriting pad (js/ime-handwriting.js) look alike: the candidates in a row (the reading above each), under them the
 	// page buttons and the pen (the list) or the pad (handwriting)
 	const STYLE = `
-.vietime { position: absolute; z-index: 1070; width: max-content; min-width: 14em; max-width: min(34em, calc(100vw - 24px)); box-sizing: border-box; padding: .3em;
+.vietime { position: absolute; z-index: 1070; width: max-content; min-width: 14em; max-width: min(37em, calc(100vw - 24px)); box-sizing: border-box; padding: .3em;
 	font-family: system-ui, -apple-system, sans-serif; font-size: 16px; line-height: 1.2;
 	background: var(--vietime-bg, Canvas); color: var(--vietime-color, color-mix(in srgb, CanvasText 87%, Canvas)); border: var(--vietime-border, 1px solid color-mix(in srgb, CanvasText 20%, Canvas));
 	border-radius: .9em; box-shadow: 0 .4em 1.2em rgba(0, 0, 0, .2); user-select: none; -webkit-user-select: none }
@@ -713,8 +713,10 @@
 				e.preventDefault();
 				return this.select(10 * this.page + (+e.data + 9) % 10);
 			}
-			if (this.visible && (e.data == '+' || e.data == '-') && this.items.length > 10) {   // turn the pages (also on a phone)
+			if (this.visible && (e.data == '+' || e.data == '-') && this.items.length > 10) {   // turn the pages (on a phone: scroll the strip)
 				e.preventDefault();
+				const strip = this.continuous && this.list.querySelector('.vietime-strip');
+				if (strip) return strip.scrollBy({ left: (e.data == '+' ? 1 : -1) * strip.clientWidth * .8, behavior: 'smooth' });
 				return this.showPage(this.page + (e.data == '+' ? 1 : -1));
 			}
 			if (this.visible && e.data == ' ' && this.options.spaceSelect) {
@@ -858,21 +860,25 @@
 			return !this.list.hidden;
 		}
 
+		// A device with touch only (no number keys to choose with) has no pages: one strip of all candidates that is scrolled, more are
+		// rendered on the way to its end
+		get continuous() {
+			return matchMedia('(pointer: coarse)').matches;
+		}
+
 		showPage(page) {
-			this.render((Math.max(0, page) + 1) * 10);
+			const all = this.continuous;
+			if (all) { page = 0; this.render(Math.max(30, this.active + 1)); } else this.render((Math.max(0, page) + 1) * 10);
 			const pages = Math.ceil(this.shown.length / 10);
 			if (!pages) return this.hide();
 			this.page = Math.max(0, Math.min(page, pages - 1));
-			const entries = this.shown.slice(this.page * 10, this.page * 10 + 10).map(s => s.el);
-			entries.forEach((el, i) => {
-				el.id = `${this.list.id}-${this.page * 10 + i}`;
-				el.setAttribute('role', 'option');
-				el.setAttribute('aria-selected', this.page * 10 + i == this.active);
-			});
+			const from = this.page * 10, entries = this.shown.slice(from, all ? undefined : from + 10).map(s => s.el);
+			entries.forEach((el, i) => this.mark(el, from + i));
 			const strip = document.createElement('div');
 			strip.className = 'vietime-strip';
 			strip.append(...entries);
-			const total = Math.ceil(this.items.length / 10), foot = this.foot(total);
+			if (all) strip.addEventListener('scroll', () => this.more(strip), { passive: true });
+			const total = all ? 1 : Math.ceil(this.items.length / 10), foot = this.foot(total);
 			this.list.replaceChildren(...(foot ? [strip, foot] : [strip]));
 			this.list.hidden = false;
 			const active = this.active >= 0 && document.getElementById(`${this.list.id}-${this.active}`);
@@ -882,6 +888,20 @@
 			this.input.setAttribute('aria-expanded', 'true');
 			if (this.active >= 0) this.input.setAttribute('aria-activedescendant', `${this.list.id}-${this.active}`);
 			else this.input.removeAttribute('aria-activedescendant');
+		}
+
+		mark(el, index) {
+			el.id = `${this.list.id}-${index}`;
+			el.setAttribute('role', 'option');
+			el.setAttribute('aria-selected', index == this.active);
+		}
+
+		// the continuous strip: 20 more when its end comes near
+		more(strip) {
+			if (strip.scrollLeft + strip.clientWidth < strip.scrollWidth - 150 || this.next >= this.items.length) return;
+			const n = this.shown.length;
+			this.render(n + 20);
+			for (let i = n; i < this.shown.length; i++) { this.mark(this.shown[i].el, i); strip.append(this.shown[i].el); }
 		}
 
 		// the row under the candidates, apart by a line: on the left ‹ 2/5 › (a click turns the page), on the right the pen (handwriting);
