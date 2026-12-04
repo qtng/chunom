@@ -195,6 +195,12 @@
     .tile { background: color-mix(in srgb, Canvas 85%, transparent); border-color: var(--line) !important; border-radius: .8rem !important; color: var(--ink); }
     .tile:hover, .tile:focus-visible { border-color: var(--cinnabar) !important; box-shadow: 0 .3rem 1rem rgba(60, 40, 20, .1); }
 
+    #results .search-note { margin: 0 0 .8rem; color: var(--muted); }
+    #results .search-term, #results .search-part { font-family: var(--bs-body-font-family), var(--font-cjk, "Pen"), serif; }
+    #results .search-term { color: var(--ink); }
+    #results .search-part { margin: 1rem 0 .45rem; padding-bottom: .2rem; border-bottom: 1px solid var(--line); font-size: 1.15rem; font-weight: 600; color: var(--ink); }
+    #results .search-note + .search-part { margin-top: 0; }
+    #results .search-none { margin-bottom: .6rem; }
     #results .list-group-item { background: color-mix(in srgb, Canvas 85%, transparent); border: 1px solid var(--line); border-radius: .8rem !important; margin-bottom: .6rem; color: var(--ink); }
     #results .list-group-item-action:hover { background: Canvas; border-color: var(--cinnabar); }
     .badge-rank { border-color: var(--field); color: var(--muted); }
@@ -691,7 +697,20 @@ class ChunomDict {
     this.discoveryContainer.classList.add('d-none');
     this.decksContainer.classList.add('d-none');
 
-    // Quốc Ngữ nur ab Silbenanfang (auch in Komposita), Nôm als Teilstring
+    let rows = this.findRows(query);
+    if (!rows.length) {
+      // nothing for the whole input: a word of syllables and characters mixed ("trăm 𢆥" = 𤾓𢆥 trăm năm), else its parts one by one
+      const tokens = this.tokens(term);
+      rows = tokens.length > 1 ? this.mixedRows(tokens) : [];
+      if (!rows.length && tokens.length > 1) { this.showParts(term, tokens); return; }
+    }
+    this.resultsContainer.append(...rows.slice(0, 80).map(row => this.createResultItem(row)));
+    this.resultsClip.reset();
+  }
+
+  // the entries of a query: Quốc Ngữ from the start of a syllable (also in words of several), Nôm as a part of the glyphs, and the candidates of
+  // the IME (ime.js: the readings as the candidate list finds them, also without marks; the glyphs backwards), the exact ones first
+  findRows(query) {
     const rows = this.data.filter(row => (' ' + row[0].toLowerCase()).includes(' ' + query) || row[1].includes(query));
     // Treffer aus den IME-Wörterbüchern (Nôm-Suche rückwärts); neu ist ein Treffer nur, wenn seine Zeichen noch nicht gelistet sind
     const imeLookup = /\p{Script=Han}/u.test(query) ? window.VietIme?.lookupGlyph : window.VietIme?.lookup;
@@ -705,8 +724,73 @@ class ChunomDict {
     const group = row => row[0].trim().toLowerCase() === query || row[1] === query ? 0 : row[2] ? 1 : 2;
     const rank = row => parseInt(row[5]) || Infinity;
     rows.sort((a, b) => group(a) - group(b) || rank(a) - rank(b) || a[0].trim().length - b[0].trim().length);
+    return rows;
+  }
 
-    this.resultsContainer.append(...rows.slice(0, 80).map(row => this.createResultItem(row)));
+  // the input in syllables and characters: split at spaces (also the ideographic one of the pad) and between Latin and Han, every Han
+  // character a token of its own
+  tokens(term) {
+    const out = [];
+    for (const m of term.trim().matchAll(/\p{Script=Han}|[^\s\u3000\p{Script=Han}]+/gu)) out.push({ han: /\p{Script=Han}/u.test(m[0]), t: m[0].toLowerCase() });
+    return out;
+  }
+
+  // the words whose syllables fit the tokens place by place: a character the glyph there, a syllable the reading there (with its marks first,
+  // then without); the entries come from dict.csv and the IME (the words that contain one of the characters typed)
+  mixedRows(tokens) {
+    const plain = x => x.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd');
+    const han = tokens.find(t => t.han);
+    let pool = this.data;
+    if (han) {
+      pool = pool.filter(row => row[1].includes(han.t));
+      const shown = new Set(pool.map(row => row[1]));
+      for (const { glyph, reading, definition } of (window.VietIme?.lookupGlyph(han.t) || [])) if (!shown.has(glyph)) { pool.push([reading, glyph, definition]); shown.add(glyph); }
+    } else if (window.VietIme) {
+      pool = pool.concat(VietIme.lookup(tokens.map(t => t.t).join(' ')).map(c => [c.reading, c.glyph, c.definition]));
+    }
+    const fit = row => {   // 2: all exact, 1: some syllable without its marks, 0: no
+      const glyphs = Array.from(row[1]), syl = row[0].trim().toLowerCase().split(/[\s-]+/);
+      if (glyphs.length !== tokens.length || syl.length !== tokens.length) return 0;
+      let f = 2;
+      for (let i = 0; i < tokens.length; i++) {
+        const t = tokens[i];
+        if (t.han) { if (glyphs[i] !== t.t) return 0; }
+        else if (syl[i] !== t.t) { if (plain(syl[i]) !== plain(t.t)) return 0; f = 1; }
+      }
+      return f;
+    };
+    const rank = row => parseInt(row[5]) || Infinity, seen = new Set();
+    return pool.map(row => [row, fit(row)]).filter(([row, f]) => f && !seen.has(row[1]) && seen.add(row[1]))
+      .sort((a, b) => b[1] - a[1] || rank(a[0]) - rank(b[0])).map(([row]) => row);
+  }
+
+  // the parts of an input that is no word: from the left the longest piece (up to 4 tokens) that is a word, else one token; for each the first
+  // entries (as the candidate list shows them), under a line that says so
+  showParts(term, tokens) {
+    const query = list => list.map(t => t.t).join(list.every(t => t.han) ? '' : ' ');
+    const exact = list => {
+      if (list.length === 1) return true;
+      if (list.some(t => t.han)) return this.mixedRows(list).length > 0;
+      const q = query(list);
+      return this.findRows(q).some(row => row[0].trim().toLowerCase() === q);
+    };
+    const parts = [];
+    for (let i = 0; i < tokens.length;) {
+      let n = Math.min(4, tokens.length - i);
+      while (n > 1 && !exact(tokens.slice(i, i + n))) n--;
+      parts.push(tokens.slice(i, i + n)); i += n;
+    }
+    const items = [el('div', { className: 'search-note' },
+      el('span', { 'data-vi': 'Không có mục cho', textContent: 'No entry for' }), ' ', el('span', { className: 'search-term', textContent: term.trim() }), ' ',
+      el('span', { 'data-vi': '– từng phần:', textContent: '– its parts:' }))];
+    for (const part of parts) {
+      const q = query(part), whole = part.length > 1 ? this.mixedRows(part) : [];
+      const rows = (whole.length ? whole : this.findRows(part.length === 1 && part[0].han ? part[0].t : q)).slice(0, 4);
+      items.push(el('div', { className: 'search-part', textContent: q }));
+      if (!rows.length) items.push(el('div', { className: 'search-none text-secondary small', 'data-vi': 'Không tìm thấy', textContent: 'Nothing found' }));
+      items.push(...rows.map(row => this.createResultItem(row)));
+    }
+    this.resultsContainer.append(...items);
     this.resultsClip.reset();
   }
   createResultItem(row) {
