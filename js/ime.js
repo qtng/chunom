@@ -20,8 +20,9 @@
 		spaceSelect [false]    Space selects the first candidate
 		showDefinitions [true]   the definition of a candidate as its tooltip (the list shows no definitions)
 		timeout [0]            milliseconds without typing or key presses after which the list closes itself; 0: never
-		handwriting [false]    the handwriting pad (js/ime-handwriting.js, loaded when first opened): 'button' (or true) a pen button at the right
-		                       edge of the field opens and closes it; 'api' no button, ime.handwriting() opens it. A field with the attribute
+		handwriting [on]       the handwriting pad (js/ime-handwriting.js, loaded when first opened): by default the list of candidates has a
+		                       pen that opens it; 'button' (or true) also a pen button at the right edge of the field that opens and closes it;
+		                       'api' no button in the field, ime.handwriting() opens it; false none at all (also not in the list). A field with the attribute
 		                       data-vietime-handwriting gets 'button' (its value: 'button' or 'api')
 
 	Without JavaScript of the page: <input data-vietime-handwriting> gets a VietIme (no Telex, no list) with the pen button; a button (or any
@@ -940,9 +941,9 @@
 			return row;
 		}
 
-		// the button that opens the handwriting pad (with the option handwriting, not for an adapter); null without
+		// the button of the list that opens the handwriting pad (unless the option handwriting is false; not for an adapter); null without
 		penButton() {
-			if (!this.options.handwriting || this.input.replaceRange) return null;
+			if (this.options.handwriting === false || this.input.replaceRange) return null;
 			const b = Object.assign(document.createElement('button'), { type: 'button', className: 'vietime-key', innerHTML: PEN });
 			b.addEventListener('mousedown', e => e.preventDefault());
 			b.title = window.Lang && Lang.t ? Lang.t('Write by hand', 'Viết tay') : 'Write by hand';
