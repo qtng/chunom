@@ -58,7 +58,7 @@
 "bài báo","排報","article (in a newspaper)",4,,2315
 "bài hát","排欱","song",4,,2051
 "bài học","排学","lesson",4,,2009
-"bài làm","排爫","task, exercise",0,,
+"bài làm","排𫜵","task, exercise",0,,
 "bài thơ","排書","poem",3,,781
 "bàn","盘","table; to discuss",3,15,736,"76E4","standard"
 "bàn","搬","[to transfer, to move]",3,13,736,"642C","standard"
@@ -363,7 +363,7 @@
 "các vị","各位","ladies and gentlemen, everybody; you (plural)",4,,1657
 "cách","格","way; method; manner",2,10,103,"683C","standard"
 "cách","革","[reform; revolution]",2,9,103,"9769","standard"
-"cách làm","格爫","way to do (something)",0,,
+"cách làm","格𫜵","way to do (something)",0,,
 "cách mạng","革命","revolution",4,,1175
 "cái","丐","a; the; (numeral)",1,4,52,"4E10","standard"
 "cái gì","丐之","what",0,,
@@ -600,7 +600,7 @@
 "giới","界","limit; world; society",3,9,518,"754C","standard"
 "giới hạn","界限","limit; term; bound",4,,2154
 "giờ","𣇞","time",2,11,278,"231DE","standard"
-"giờ làm việc","𣇞爫役","working hours",0,,
+"giờ làm việc","𣇞𫜵役","working hours",0,,
 "giờ lâu","𣇞𥹰","a long while",0,,
 "giờ đây","𣇞低","now; nowadays",4,,2054
 "giữ","𡨹","to keep; to retain; to hold; to maintain",2,11,304,"21A39","standard"
@@ -900,15 +900,15 @@
 "luật","律","law, rule, regulation",3,9,714,"5F8B","standard"
 "luật sư","律師","lawyer, advocate",4,,1542
 "là","𱺵","to be",1,9,3,"31EB5","standard"
-"làm","爫","to do; to make",1,4,40,"722B","standard"
-"làm cho","爫朱","to cause sth., to provoke sth., to induce",3,,836
-"làm giấy","爫紙","to certify sth. in writing",0,,
-"làm gì","爫之","what for; what to do",3,,941
-"làm khách","爫客","to stand upon ceremony, to behave formally",0,,
-"làm mùa","爫务","to make preparations for the crops",0,,
-"làm sao","爫牢","how",0,,
-"làm việc","爫役","to go to work, to work; working",0,,
-"làm xong","爫衝","to finish, to finalize, to complete",0,,
+"làm","𫜵","to do; to make",1,4,40,"2B735","standard"
+"làm cho","𫜵朱","to cause sth., to provoke sth., to induce",3,,836
+"làm giấy","𫜵紙","to certify sth. in writing",0,,
+"làm gì","𫜵之","what for; what to do",3,,941
+"làm khách","𫜵客","to stand upon ceremony, to behave formally",0,,
+"làm mùa","𫜵务","to make preparations for the crops",0,,
+"làm sao","𫜵牢","how",0,,
+"làm việc","𫜵役","to go to work, to work; working",0,,
+"làm xong","𫜵衝","to finish, to finalize, to complete",0,,
 "làng","廊","village",2,12,247,"5ECA","standard"
 "lá","𦲿","leaf",3,25,547,"863F","standard"
 "lâm","林","[forest, woods]",3,8,802,"6797","standard"
@@ -1893,7 +1893,7 @@
 "viên","員","member; employee; personnel",2,10,244,"54E1","standard"
 "viết","曰","to write, to record; pen",2,4,104,"66F0","standard"
 "việc","役","job; work; business",1,7,48,"5F79","standard"
-"việc làm","役爫","job, employment, work; act, deed, action",3,,541
+"việc làm","役𫜵","job, employment, work; act, deed, action",3,,541
 "viện","院","institute; court",3,10,596,"9662","standard"
 "viện nghiên cứu","院研究","research institute",0,,
 "việt","越","vietnamese",2,12,139,"8D8A","standard"
@@ -2064,8 +2064,8 @@
 "đi chân","𠫾蹎","to walk, to stroll; to go barefoot",0,,
 "đi chơi","𠫾𨔈","to go out; to be out",4,,2542
 "đi khỏi","𠫾塊","to disappear, to vanish, to go away completely",0,,
-"đi làm","𠫾爫","to go to work",4,,1100
-"đi làm việc","𠫾爫役","to go to work",0,,
+"đi làm","𠫾𫜵","to go to work",4,,1100
+"đi làm việc","𠫾𫜵役","to go to work",0,,
 "đi nằm","𠫾𦣰","to go to bed",0,,
 "đi qua","𠫾戈","to go across, to cross",4,,1580
 "đi ra","𠫾𫥨","to step out, to leave (a room)",4,,2767
