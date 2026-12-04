@@ -7,7 +7,7 @@ the square pad with the rice grid and its keys (← → move the caret, the spac
 field (a preview, no input event); 1.5 s after the last stroke it is taken (the strokes fade out in the last second; a new stroke starts the time
 again), a tap on another candidate takes that one. The candidates stay after taking: a tap replaces the character taken. The space with strokes
 on the pad takes at once, else it writes an ideographic space. ⏸ stops the automatic taking (kept in this browser). While the pad is empty and no candidates are open, the row shows
-symbols (。 、 ？ ！ 「 」 《 》 【 】 and the IDS characters ⿰–⿻), a tap writes one. While the pad is open the
+symbols (。 、 ？ ！ 𖿱 𖿰 「 」 〈 〉 【 】 and the IDS characters ⿰–⿻), a tap writes one. While the pad is open the
 field keeps the focus and the caret but asks for no keyboard (inputmode none), so that the keyboard of a phone stays closed.
 
 The recognizer is the model of the app and of the keyboard NomKey (the sealed file js/handwriting-model.sealed, opened by sealed.js of qatt.org),
@@ -29,7 +29,7 @@ texts (handwriting/frequency.txt) and how often it was taken here, and put in th
   const FREQ_WEIGHT = 0.5, FREQ_ALPHA = 0.5, USE_COUNTS = 10, PART_PENALTY = 2;   // as the keyboard NomKey and the app
   const KEY = 'vietime-handwriting';
   // shown in the row while the pad is empty and no candidates are open (not when the strokes found nothing): a tap writes one at once
-  const SYMBOLS = ['。', '、', '？', '！', '「', '」', '《', '》', '【', '】', '⿰', '⿱', '⿲', '⿳', '⿴', '⿵', '⿶', '⿷', '⿸', '⿹', '⿺', '⿻'];   // { paused, use: { codePoint: count } }
+  const SYMBOLS = ['。', '、', '？', '！', '𖿱', '𖿰', '「', '」', '〈', '〉', '【', '】', '⿰', '⿱', '⿲', '⿳', '⿴', '⿵', '⿶', '⿷', '⿸', '⿹', '⿺', '⿻'];   // { paused, use: { codePoint: count } }
   const t = (en, vi) => (window.Lang && Lang.t) ? Lang.t(en, vi) : en;
 
   let store = { paused: false, use: {} };
