@@ -519,6 +519,10 @@
 .vietime-key:hover, .vietime-turn:not([disabled]):hover { background: var(--vietime-active, rgba(10, 120, 255, .14)) }
 .vietime-key svg { width: 1.05em; height: 1.05em; fill: currentColor }
 .vietime-foot .vietime-key { margin-left: auto }
+.vietime-row { display: flex; align-items: center; gap: .3em }
+.vietime-row .vietime-strip { flex: 1 1 auto; min-width: 0 }
+.vietime-row > .vietime-key { flex: 0 0 auto; margin-left: .1em; position: relative }
+.vietime-row > .vietime-key::before { content: ""; position: absolute; left: -.3em; top: -.2em; bottom: -.2em; border-left: 1px solid color-mix(in srgb, CanvasText 12%, Canvas) }
 .vietime-pen { position: absolute; z-index: 1060; display: flex; align-items: center; justify-content: center; box-sizing: border-box; padding: 0; margin: 0;
 	border: 0; border-radius: .5em; background: transparent; color: inherit; opacity: .55; cursor: pointer }
 .vietime-pen:hover, .vietime-pen[aria-pressed="true"] { opacity: 1; background: var(--vietime-active, rgba(10, 120, 255, .14)) }
@@ -878,8 +882,18 @@
 			strip.className = 'vietime-strip';
 			strip.append(...entries);
 			if (all) strip.addEventListener('scroll', () => this.more(strip), { passive: true });
-			const total = all ? 1 : Math.ceil(this.items.length / 10), foot = this.foot(total);
-			this.list.replaceChildren(...(foot ? [strip, foot] : [strip]));
+			if (all) {   // no pages: the pen at the right end of the strip, no row of its own
+				const pen = this.penButton();
+				if (pen) {
+					const row = document.createElement('div');
+					row.className = 'vietime-row';
+					row.append(strip, pen);
+					this.list.replaceChildren(row);
+				} else this.list.replaceChildren(strip);
+			} else {
+				const foot = this.foot(Math.ceil(this.items.length / 10));
+				this.list.replaceChildren(...(foot ? [strip, foot] : [strip]));
+			}
 			this.list.hidden = false;
 			const active = this.active >= 0 && document.getElementById(`${this.list.id}-${this.active}`);
 			if (active) active.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -907,7 +921,7 @@
 		// the row under the candidates, apart by a line: on the left ‹ 2/5 › (a click turns the page), on the right the pen (handwriting);
 		// none when there is one page and no handwriting. The field keeps the focus.
 		foot(pages) {
-			const pen = !!this.options.handwriting && !this.input.replaceRange;
+			const pen = this.penButton();
 			if (pages < 2 && !pen) return null;
 			const row = document.createElement('div'), keep = b => { b.addEventListener('mousedown', e => e.preventDefault()); return b; };
 			row.className = 'vietime-foot';
@@ -922,14 +936,19 @@
 				pager.append(turn('‹', 'PageUp', this.page - 1), Object.assign(document.createElement('span'), { textContent: `${this.page + 1}/${pages}` }), turn('›', 'PageDown', this.page + 1));
 				row.append(pager);
 			}
-			if (pen) {
-				const b = keep(Object.assign(document.createElement('button'), { type: 'button', className: 'vietime-key', innerHTML: PEN }));
-				b.title = window.Lang && Lang.t ? Lang.t('Write by hand', 'Viết tay') : 'Write by hand';
-				b.setAttribute('aria-label', b.title);
-				b.addEventListener('click', () => this.handwriting(true));
-				row.append(b);
-			}
+			if (pen) row.append(pen);
 			return row;
+		}
+
+		// the button that opens the handwriting pad (with the option handwriting, not for an adapter); null without
+		penButton() {
+			if (!this.options.handwriting || this.input.replaceRange) return null;
+			const b = Object.assign(document.createElement('button'), { type: 'button', className: 'vietime-key', innerHTML: PEN });
+			b.addEventListener('mousedown', e => e.preventDefault());
+			b.title = window.Lang && Lang.t ? Lang.t('Write by hand', 'Viết tay') : 'Write by hand';
+			b.setAttribute('aria-label', b.title);
+			b.addEventListener('click', () => this.handwriting(true));
+			return b;
 		}
 
 		// Rectangle of the caret in viewport coordinates. A textarea has no caret API: its text up to the caret is
