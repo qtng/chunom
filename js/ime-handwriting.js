@@ -236,6 +236,9 @@ texts (handwriting/frequency.txt) and how often it was taken here, and put in th
       if (id !== asked) { if (strokes.length) recognize(); return; }
       if (!strokes.length) return;
       await E.data;
+      // 爫 is the radical; the character làm is 𫜵 (U+2B735) since Unicode 13: offered right before it
+      if (results.some(r => r[0] === 0x722B) && !results.some(r => r[0] === 0x2B735))
+        results = results.flatMap(r => r[0] === 0x722B ? [[0x2B735, r[1]], r] : [r]);
       const scored = results.map(([cp, p]) => ({
         cp, ch: String.fromCodePoint(cp),
         s: Math.log(Math.max(p, 1e-30)) + FREQ_WEIGHT * Math.log((E.freq.get(cp) || 0) + FREQ_ALPHA + USE_COUNTS * (store.use[cp] || 0)) - (E.parts.has(cp) ? PART_PENALTY : 0),
