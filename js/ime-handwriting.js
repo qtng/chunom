@@ -33,32 +33,24 @@ texts (handwriting/frequency.txt) and how often it was taken here, and put in th
   try { Object.assign(store, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* storage blocked */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch { /* ignore */ } };
 
+  // the box and the candidates have the look of the list of ime.js (its classes .vietime, .vietime-strip, .vietime-option, .vietime-key)
   const STYLE = `
-.vietime-hw { position: absolute; z-index: 1070; width: 300px; max-width: calc(100vw - 24px); box-sizing: border-box; padding: .35em; display: grid; gap: .3em;
-  font-family: system-ui, -apple-system, sans-serif; font-size: 16px; background: var(--vietime-bg, Canvas); color: var(--vietime-color, color-mix(in srgb, CanvasText 87%, Canvas));
-  border: var(--vietime-border, 1px solid color-mix(in srgb, CanvasText 20%, Canvas)); border-radius: .9em; box-shadow: 0 .4em 1.2em rgba(0, 0, 0, .2); user-select: none; -webkit-user-select: none }
-.vietime-hw[hidden] { display: none }
-.vietime-hw-cands { display: flex; gap: .1em; overflow-x: auto; min-height: 3.2em; scrollbar-width: none; touch-action: pan-x }
-.vietime-hw-cands::-webkit-scrollbar { display: none }
-.vietime-hw-cand { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 2.5em; padding: .1em .3em;
-  border-radius: .55em; border: 1px solid transparent; background: none; color: inherit; font: inherit; cursor: pointer }
-.vietime-hw-cand .r { font-size: .66em; opacity: .7; white-space: nowrap; line-height: 1.2; min-height: 1.2em }
-.vietime-hw-cand .g { font-family: var(--vietime-font, sans-serif); font-size: 1.5em; line-height: 1.1 }
-.vietime-hw-cand.first { border-color: var(--vietime-ring, rgba(10, 120, 255, .45)); background: var(--vietime-active, rgba(10, 120, 255, .14)) }
+.vietime.vietime-hw { width: 300px; min-width: 0; max-width: calc(100vw - 24px) }
+.vietime-hw .vietime-strip { min-height: 3.1em }
 .vietime-hw-pad { position: relative; aspect-ratio: 1; border-radius: .6em; overflow: hidden;
   background: color-mix(in srgb, CanvasText 3%, Canvas); border: 1px solid color-mix(in srgb, CanvasText 14%, Canvas) }
-.vietime-hw-pad svg, .vietime-hw-pad canvas { position: absolute; inset: 0; width: 100%; height: 100% }
-.vietime-hw-pad svg line { stroke: color-mix(in srgb, CanvasText 22%, Canvas); stroke-width: 1; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke }
+.vietime-hw-pad svg.grid, .vietime-hw-pad canvas { position: absolute; inset: 0; width: 100%; height: 100% }
+.vietime-hw-pad svg.grid line { stroke: color-mix(in srgb, CanvasText 22%, Canvas); stroke-width: 1; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke }
 .vietime-hw-pad canvas { touch-action: none; cursor: crosshair }
 .vietime-hw-pad canvas.fading { opacity: 0; transition: opacity ${FADE_MS}ms linear }
-.vietime-hw-keys { position: absolute; left: .45em; right: .45em; top: .45em; display: flex; justify-content: space-between; align-items: center; pointer-events: none }
+.vietime-hw-keys { position: absolute; left: .45em; right: .45em; display: flex; justify-content: space-between; align-items: center; pointer-events: none }
+.vietime-hw-keys.top { top: .45em } .vietime-hw-keys.bottom { bottom: .45em }
 .vietime-hw-keys > span { display: flex; gap: .3em }
-.vietime-hw-key { pointer-events: auto; min-width: 2.1em; height: 1.9em; padding: 0 .45em; border-radius: .6em; font: inherit; font-size: .85em; line-height: 1; cursor: pointer;
-  color: inherit; background: Canvas; border: 1px solid color-mix(in srgb, CanvasText 22%, Canvas); box-shadow: 0 1px 0 color-mix(in srgb, CanvasText 15%, Canvas) }
-.vietime-hw-key.space { min-width: 4em } .vietime-hw-key.space i { display: inline-block; width: 1.5em; height: .4em; border: 1.5px solid currentColor; border-top: 0; vertical-align: middle }
-.vietime-hw-key.pause { position: absolute; right: .45em; bottom: .45em; border-radius: 50% }
-.vietime-hw-key.pause.on { color: #fff; background: var(--vietime-remainder, #0d6efd); border-color: transparent }
-.vietime-hw-status { position: absolute; inset: 2.6em 1em 1em; display: flex; align-items: center; justify-content: center; text-align: center; font-size: .82em; opacity: .7; pointer-events: none }`;
+.vietime-hw .vietime-key { pointer-events: auto; font-size: .85em; height: 2.1em }
+.vietime-hw .vietime-key.space { min-width: 4.2em } .vietime-hw .vietime-key.space i { display: inline-block; width: 1.5em; height: .4em; border: 1.5px solid currentColor; border-top: 0 }
+.vietime-hw .vietime-key.pause.on { color: #fff; background: var(--vietime-remainder, #0d6efd); border-color: transparent }
+.vietime-hw-status { position: absolute; inset: 2.8em 1em 2.8em; display: flex; align-items: center; justify-content: center; text-align: center; font-size: .82em; opacity: .7; pointer-events: none }`;
+  const KEYBOARD = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M14 5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM2 4a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><path d="M13 10.25a.25.25 0 0 1 .25-.25h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5a.25.25 0 0 1-.25-.25zm0-2a.25.25 0 0 1 .25-.25h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5a.25.25 0 0 1-.25-.25zm-5 0A.25.25 0 0 1 8.25 8h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5A.25.25 0 0 1 8 8.75zm2 0a.25.25 0 0 1 .25-.25h1.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-1.5a.25.25 0 0 1-.25-.25zm1 2a.25.25 0 0 1 .25-.25h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5a.25.25 0 0 1-.25-.25zm-5-2A.25.25 0 0 1 6.25 8h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5A.25.25 0 0 1 6 8.75zm-2 0A.25.25 0 0 1 4.25 8h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5A.25.25 0 0 1 4 8.75zm-2 0A.25.25 0 0 1 2.25 8h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5A.25.25 0 0 1 2 8.75zm11-2a.25.25 0 0 1 .25-.25h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5a.25.25 0 0 1-.25-.25zm-2 0a.25.25 0 0 1 .25-.25h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5a.25.25 0 0 1-.25-.25zm-2 0A.25.25 0 0 1 9.25 6h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5A.25.25 0 0 1 9 6.75zm-2 0A.25.25 0 0 1 7.25 6h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5A.25.25 0 0 1 7 6.75zm-2 0A.25.25 0 0 1 5.25 6h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5A.25.25 0 0 1 5 6.75zm-3 0A.25.25 0 0 1 2.25 6h1.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-1.5A.25.25 0 0 1 2 6.75zm0 4a.25.25 0 0 1 .25-.25h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5a.25.25 0 0 1-.25-.25zm2 0a.25.25 0 0 1 .25-.25h5.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-5.5a.25.25 0 0 1-.25-.25z"/></svg>';
 
   let openPad = null;   // one pad open at a time on the page
 
@@ -120,33 +112,37 @@ texts (handwriting/frequency.txt) and how often it was taken here, and put in th
   // ---- a pad for one VietIme (its field: ime.input, ime.target; writes with ime.replace, so undo works and input events are fired)
   function pad(ime) {
     if (!document.getElementById('vietime-hw-style')) {
-      const s = document.createElement('style'); s.id = 'vietime-hw-style'; s.textContent = STYLE; document.head.prepend(s);
+      const s = document.createElement('style'); s.id = 'vietime-hw-style'; s.textContent = STYLE; document.head.append(s);   // after the style of ime.js
     }
     const E = getEngine();
     const field = ime.input, target = ime.target, plain = !field.replaceRange;   // plain: a real field (a preview in it is possible)
     const el = document.createElement('div');
-    el.className = 'vietime-hw'; el.hidden = true;
-    el.innerHTML = `<div class="vietime-hw-cands" role="listbox"></div>
+    el.className = 'vietime vietime-hw'; el.hidden = true;
+    const keyboard = !!ime.options.candidates;   // the field also has the list of ime.js: a button back to typing
+    el.innerHTML = `<div class="vietime-strip" role="listbox"></div>
       <div class="vietime-hw-pad">
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1="50" y1="0" x2="50" y2="100"/><line x1="0" y1="50" x2="100" y2="50"/><line x1="0" y1="0" x2="100" y2="100"/><line x1="100" y1="0" x2="0" y2="100"/></svg>
+        <svg class="grid" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1="50" y1="0" x2="50" y2="100"/><line x1="0" y1="50" x2="100" y2="50"/><line x1="0" y1="0" x2="100" y2="100"/><line x1="100" y1="0" x2="0" y2="100"/></svg>
         <canvas></canvas>
         <div class="vietime-hw-status"></div>
-        <div class="vietime-hw-keys">
-          <span><button type="button" class="vietime-hw-key" data-k="left">←</button><button type="button" class="vietime-hw-key" data-k="right">→</button></span>
-          <button type="button" class="vietime-hw-key space" data-k="space"><i></i></button>
-          <button type="button" class="vietime-hw-key" data-k="back">⌫</button>
+        <div class="vietime-hw-keys top">
+          <span><button type="button" class="vietime-key" data-k="left">←</button><button type="button" class="vietime-key" data-k="right">→</button></span>
+          <button type="button" class="vietime-key space" data-k="space"><i></i></button>
+          <button type="button" class="vietime-key" data-k="back">⌫</button>
         </div>
-        <button type="button" class="vietime-hw-key pause" data-k="pause">⏸</button>
+        <div class="vietime-hw-keys bottom">
+          <button type="button" class="vietime-key pause" data-k="pause">⏸</button>
+          ${keyboard ? `<button type="button" class="vietime-key" data-k="keyboard">${KEYBOARD}</button>` : ''}
+        </div>
       </div>`;
     document.body.append(el);
-    const cands = el.querySelector('.vietime-hw-cands'), canvas = el.querySelector('canvas'), status = el.querySelector('.vietime-hw-status');
+    const cands = el.querySelector('.vietime-strip'), canvas = el.querySelector('canvas'), status = el.querySelector('.vietime-hw-status');
     const pauseBtn = el.querySelector('.pause'), ctx2 = canvas.getContext('2d');
     const titles = { left: ['Left', 'Sang trái'], right: ['Right', 'Sang phải'], space: ['Space (with strokes: take the character now)', 'Dấu cách (khi có nét: nhận chữ ngay)'],
-      back: ['Backspace', 'Xoá lùi'] };
+      back: ['Backspace', 'Xoá lùi'], keyboard: ['Type with the keyboard', 'Gõ bằng bàn phím'] };
     for (const b of el.querySelectorAll('[data-k]')) if (titles[b.dataset.k]) b.title = t(...titles[b.dataset.k]);
     // the field keeps the focus: nothing in the box takes it
     el.addEventListener('mousedown', e => e.preventDefault());
-    el.addEventListener('pointerdown', e => { if (!e.target.closest('.vietime-hw-cands')) e.preventDefault(); });
+    el.addEventListener('pointerdown', e => { if (!e.target.closest('.vietime-strip')) e.preventDefault(); });
 
     let isOpen = false, strokes = [], current = null, list = [], pending = null, taken = null;
     let preview = null;   // { from, ch }: the first candidate written into the field, selected (no input event, no undo step)
@@ -255,10 +251,10 @@ texts (handwriting/frequency.txt) and how often it was taken here, and put in th
       cands.textContent = '';
       list.forEach((c, i) => {
         const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'option');
-        b.className = 'vietime-hw-cand' + ((strokes.length ? i === 0 : taken && c.ch === taken.ch) ? ' first' : '');
-        const r = document.createElement('span'); r.className = 'r';
-        if (c.reading && window.Readings && Readings.fill) Readings.fill(r, c.reading); else r.textContent = c.reading || ' ';
-        const g = document.createElement('span'); g.className = 'g'; g.textContent = c.ch;
+        b.className = 'vietime-option' + ((strokes.length ? i === 0 : taken && c.ch === taken.ch) ? ' first' : '');
+        const r = document.createElement('span'); r.className = 'vietime-reading';
+        if (c.reading && window.Readings && Readings.fill) Readings.fill(r, c.reading); else r.textContent = c.reading || '\u00a0';
+        const g = document.createElement('span'); g.className = 'vietime-glyph'; g.textContent = c.ch;
         b.append(r, g);
         b.addEventListener('mousedown', e => e.preventDefault());
         b.addEventListener('click', () => {
@@ -326,6 +322,11 @@ texts (handwriting/frequency.txt) and how often it was taken here, and put in th
         if (from === to && from > 0) from -= /[\uDC00-\uDFFF]/.test(v[from - 1]) && from > 1 ? 2 : 1;
         if (from < to) write(from, to, '');
         taken = null; list = []; showCands();
+      },
+      keyboard: () => {   // back to typing: the pad closes, the keyboard of a phone comes back (blur and focus in this tap)
+        close();
+        target.blur(); target.focus({ preventScroll: true });
+        ime.refresh();
       },
       pause: () => { store.paused = !store.paused; save(); showPause(); if (store.paused) stopTimer(); else startTimer(); },
     };

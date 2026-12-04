@@ -18,7 +18,7 @@
 		fontList [[]]          fonts for Nôm glyphs, also applied to the field while ime.js shows its list (candidates; not with renderItem alone)
 		returnSelect [false]   Enter selects the first candidate
 		spaceSelect [false]    Space selects the first candidate
-		showDefinitions [true]
+		showDefinitions [true]   the definition of a candidate as its tooltip (the list shows no definitions)
 		timeout [0]            milliseconds without typing or key presses after which the list closes itself; 0: never
 		handwriting [false]    the handwriting pad (js/ime-handwriting.js, loaded when first opened): 'button' (or true) a pen button at the right
 		                       edge of the field opens and closes it; 'api' no button, ime.handwriting() opens it. A field with the attribute
@@ -483,35 +483,44 @@
 		'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'fontVariant',
 		'letterSpacing', 'wordSpacing', 'lineHeight', 'textTransform', 'textIndent', 'tabSize', 'direction'];
 
+	// the list and the handwriting pad (js/ime-handwriting.js) look alike: the candidates in a row (the reading above each), under them the
+	// page buttons and the pen (the list) or the pad (handwriting)
 	const STYLE = `
-.vietime { position: absolute; z-index: 1070; min-width: 14em; max-width: 28em; box-sizing: border-box; padding: .2em; font-family: system-ui, -apple-system, sans-serif;
+.vietime { position: absolute; z-index: 1070; width: max-content; min-width: 14em; max-width: min(34em, calc(100vw - 24px)); box-sizing: border-box; padding: .3em;
+	font-family: system-ui, -apple-system, sans-serif; font-size: 16px; line-height: 1.2;
 	background: var(--vietime-bg, Canvas); color: var(--vietime-color, color-mix(in srgb, CanvasText 87%, Canvas)); border: var(--vietime-border, 1px solid color-mix(in srgb, CanvasText 20%, Canvas));
-	border-radius: .8em; box-shadow: 0 .4em 1.2em rgba(0, 0, 0, .2) }
+	border-radius: .9em; box-shadow: 0 .4em 1.2em rgba(0, 0, 0, .2); user-select: none; -webkit-user-select: none }
 .vietime[hidden] { display: none }
-.vietime:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 }
-.vietime-option { display: grid; grid-template-columns: auto auto minmax(0, 1fr); grid-template-areas: "number glyph reading" "number glyph definition";
-	align-items: center; column-gap: .45em; min-height: 2.2em; padding: .05em .5em .05em 1em; line-height: 1.15; border-radius: .6em; overflow: hidden; cursor: pointer }
-.vietime-option:hover, .vietime-option[aria-selected="true"] { background: var(--vietime-active, rgba(10, 120, 255, .14)) }
-.vietime-option[aria-selected="true"] { box-shadow: inset 0 0 0 1.5px var(--vietime-ring, rgba(10, 120, 255, .45)) }
-.vietime-number { grid-area: number; width: 1.3em; text-align: right; font-size: .75em; opacity: .6; font-variant-numeric: tabular-nums }
-.vietime-glyph { grid-area: glyph; font-size: 1.6em; line-height: 1; font-family: var(--vietime-font, sans-serif) }
-.vietime-reading { grid-area: reading; align-self: end; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.vietime-reading:last-child { grid-row: 1 / span 2; align-self: center }
+.vietime:not([hidden]) { display: flex; flex-direction: column; gap: .3em }
+.vietime-strip { display: flex; gap: .1em; overflow-x: auto; scrollbar-width: none; touch-action: pan-x }
+.vietime-strip::-webkit-scrollbar { display: none }
+.vietime-option { position: relative; flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 2.6em;
+	padding: .15em .35em .1em; border-radius: .55em; border: 1px solid transparent; background: none; color: inherit; font: inherit; cursor: pointer }
+.vietime-option:hover { background: var(--vietime-active, rgba(10, 120, 255, .14)) }
+.vietime-option[aria-selected="true"], .vietime-option.first { background: var(--vietime-active, rgba(10, 120, 255, .14)); border-color: var(--vietime-ring, rgba(10, 120, 255, .45)) }
+.vietime-number { position: absolute; left: .3em; top: .05em; font-size: .58em; opacity: .5; font-variant-numeric: tabular-nums }
+.vietime-reading { font-size: .68em; opacity: .75; white-space: nowrap; min-height: 1.2em; max-width: 9em; overflow: hidden; text-overflow: ellipsis }
+.vietime-option .vietime-number + .vietime-reading { padding-left: .55em }
+.vietime-glyph { font-size: 1.55em; line-height: 1.1; font-family: var(--vietime-font, sans-serif) }
 .vietime-remainder { font-weight: bold; color: var(--vietime-remainder, #0d6efd) }
 .vietime-hyphen { opacity: .5 }
-.vietime-pager { grid-column: 1 / -1; display: flex; justify-content: center; align-items: center; gap: .8em; font-size: .8em; line-height: 1.2; opacity: .75; user-select: none }
-.vietime-turn { cursor: pointer; padding: 0 .6em; font-size: 1.2em; line-height: 1 }
-.vietime-turn:hover { opacity: .6 }
-.vietime-definition { grid-area: definition; align-self: start; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .75em; opacity: .75 }
+.vietime-foot { display: flex; align-items: center; gap: .4em; padding-top: .3em; border-top: 1px solid color-mix(in srgb, CanvasText 12%, Canvas) }
+.vietime-pager { display: flex; align-items: center; gap: .3em; font-size: .85em; font-variant-numeric: tabular-nums }
+.vietime-key, .vietime-turn { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 2.3em; height: 2em; padding: 0 .5em;
+	border-radius: .6em; font: inherit; line-height: 1; cursor: pointer; color: inherit; background: Canvas; border: 1px solid color-mix(in srgb, CanvasText 20%, Canvas);
+	box-shadow: 0 1px 0 color-mix(in srgb, CanvasText 12%, Canvas) }
+.vietime-turn { font-size: 1.15em; min-width: 2em }
+.vietime-turn[disabled] { opacity: .35; cursor: default }
+.vietime-key:hover, .vietime-turn:not([disabled]):hover { background: var(--vietime-active, rgba(10, 120, 255, .14)) }
+.vietime-key svg { width: 1.05em; height: 1.05em; fill: currentColor }
+.vietime-foot .vietime-key { margin-left: auto }
 .vietime-pen { position: absolute; z-index: 1060; display: flex; align-items: center; justify-content: center; box-sizing: border-box; padding: 0; margin: 0;
 	border: 0; border-radius: .5em; background: transparent; color: inherit; opacity: .55; cursor: pointer }
 .vietime-pen:hover, .vietime-pen[aria-pressed="true"] { opacity: 1; background: var(--vietime-active, rgba(10, 120, 255, .14)) }
 .vietime-pen[hidden] { display: none }
 .vietime-pen svg { width: 60%; height: 60%; fill: currentColor }
-@media (max-width: 575.98px) {
-	.vietime { width: calc(100vw - 24px); max-width: none }
-	.vietime:not([hidden]) { grid-template-columns: repeat(2, minmax(0, 1fr)) } /* two columns, read like text: 1 2 / 3 4 / … */
-}`;
+@media (pointer: coarse) { .vietime-number { display: none } .vietime-option .vietime-number + .vietime-reading { padding-left: 0 } }
+@media (max-width: 575.98px) { .vietime { width: calc(100vw - 24px); max-width: none } }`;
 
 	let count = 0;
 	const instances = new WeakMap();   // field (or editable element) -> its VietIme
@@ -565,6 +574,7 @@
 			this.list.setAttribute('role', 'listbox');
 			this.list.hidden = true;
 			document.body.append(this.list);
+			this.list.addEventListener('mousedown', e => e.preventDefault());   // the field keeps the focus
 
 			const target = this.target;
 			target.addEventListener('beforeinput', e => this.onBeforeInput(e));
@@ -844,10 +854,14 @@
 				el.setAttribute('role', 'option');
 				el.setAttribute('aria-selected', this.page * 10 + i == this.active);
 			});
-			const total = Math.ceil(this.items.length / 10);
-			if (total > 1) entries.push(this.pager(total));
-			this.list.replaceChildren(...entries);
+			const strip = document.createElement('div');
+			strip.className = 'vietime-strip';
+			strip.append(...entries);
+			const total = Math.ceil(this.items.length / 10), foot = this.foot(total);
+			this.list.replaceChildren(...(foot ? [strip, foot] : [strip]));
 			this.list.hidden = false;
+			const active = this.active >= 0 && document.getElementById(`${this.list.id}-${this.active}`);
+			if (active) active.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 			this.keepOpen();
 			this.place();
 			this.input.setAttribute('aria-expanded', 'true');
@@ -855,17 +869,31 @@
 			else this.input.removeAttribute('aria-activedescendant');
 		}
 
-		// the row under the page: ‹ 2/5 › (a click turns the page; the field keeps the focus)
-		pager(pages) {
-			const row = document.createElement('div'), button = (text, label, to) => {
-				const b = Object.assign(document.createElement('span'), { className: 'vietime-turn', textContent: text, title: label });
-				b.setAttribute('aria-hidden', 'true');
-				b.addEventListener('mousedown', e => e.preventDefault());
-				b.addEventListener('click', () => this.showPage(to));
-				return b;
-			};
-			row.className = 'vietime-pager';
-			row.append(button('‹', 'PageUp', this.page - 1), Object.assign(document.createElement('span'), { textContent: `${this.page + 1}/${pages}` }), button('›', 'PageDown', this.page + 1));
+		// the row under the candidates, apart by a line: on the left ‹ 2/5 › (a click turns the page), on the right the pen (handwriting);
+		// none when there is one page and no handwriting. The field keeps the focus.
+		foot(pages) {
+			const pen = !!this.options.handwriting && !this.input.replaceRange;
+			if (pages < 2 && !pen) return null;
+			const row = document.createElement('div'), keep = b => { b.addEventListener('mousedown', e => e.preventDefault()); return b; };
+			row.className = 'vietime-foot';
+			if (pages > 1) {
+				const pager = document.createElement('div'), turn = (text, label, to) => {
+					const b = keep(Object.assign(document.createElement('button'), { type: 'button', className: 'vietime-turn', textContent: text, title: label, disabled: to < 0 || to >= pages }));
+					b.setAttribute('aria-label', label);
+					b.addEventListener('click', () => this.showPage(to));
+					return b;
+				};
+				pager.className = 'vietime-pager';
+				pager.append(turn('‹', 'PageUp', this.page - 1), Object.assign(document.createElement('span'), { textContent: `${this.page + 1}/${pages}` }), turn('›', 'PageDown', this.page + 1));
+				row.append(pager);
+			}
+			if (pen) {
+				const b = keep(Object.assign(document.createElement('button'), { type: 'button', className: 'vietime-key', innerHTML: PEN }));
+				b.title = window.Lang && Lang.t ? Lang.t('Write by hand', 'Viết tay') : 'Write by hand';
+				b.setAttribute('aria-label', b.title);
+				b.addEventListener('click', () => this.handwriting(true));
+				row.append(b);
+			}
 			return row;
 		}
 
@@ -926,11 +954,9 @@
 			const reading = document.createElement('span');
 			reading.className = 'vietime-reading';
 			reading.append(span('vietime-head', symbol ? item.remainder.slice(1) : item.head), span('vietime-remainder', symbol ? '' : item.remainder));
-			if (this.listed) el.append(Object.assign(document.createElement('span'), { className: 'vietime-number', textContent: `${(index % 10 + 1) % 10}.` }));
-			el.append(Object.assign(document.createElement('span'), { className: 'vietime-glyph', textContent: item.glyph }), reading);
-			if (this.options.showDefinitions && item.definition) {
-				el.append(Object.assign(document.createElement('span'), { className: 'vietime-definition', textContent: item.definition.trim(), title: item.definition.trim() }));
-			}
+			if (this.listed) el.append(Object.assign(document.createElement('span'), { className: 'vietime-number', textContent: `${(index % 10 + 1) % 10}` }));
+			el.append(reading, Object.assign(document.createElement('span'), { className: 'vietime-glyph', textContent: item.glyph }));
+			if (this.options.showDefinitions && item.definition) el.title = item.definition.trim();
 			return el;
 		}
 

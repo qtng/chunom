@@ -238,5 +238,5 @@ body {
 
 /* the candidates of the input method (config.glyphs): the characters found in Bonet with a badge, the others muted */
 .dict-cand-other { opacity: .55; }
-.dict-cand-badge { grid-area: reading; justify-self: end; align-self: end; margin-left: .5em; padding: 0 .45em; border-radius: 1em; font-size: .7em; line-height: 1.5;
+.dict-cand-badge { margin-top: .1em; padding: 0 .4em; border-radius: 1em; font-size: .58em; line-height: 1.5;   /* under the character (the list of ime.js is a row) */
 	background: color-mix(in srgb, var(--accent, #c98a12) 18%, transparent); color: var(--accent, #c98a12); white-space: nowrap; }
