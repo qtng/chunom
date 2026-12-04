@@ -203,7 +203,7 @@
 
     /* the banner of a special occasion (#occ), in place of the title while it is shown: on the desktop a large card, on the phone a flat band under the menu bar
        from edge to edge; ink blue on the left, a page of the notebook on the right that fades in softly (a mask on the image, no veil over it) */
-    .occ-on .hero { padding-top: 0 !important; }
+    .occ-on .hero { padding-top: 0 !important; display: flow-root; }   /* flow-root: the margin of the banner stays inside the hero (its background), it does not collapse through it */
     .occ-on .hero .han, .occ-on .hero h1 { display: none; }
     .occ { position: relative; display: flex; align-items: center; max-width: 62rem; height: 17rem; margin: 2rem auto 1.8rem; border-radius: 1.1rem; overflow: hidden; text-align: left; text-decoration: none;
       color: #fff; background: #24406b; box-shadow: 0 1.2rem 2.6rem rgba(40, 20, 10, .3); }
