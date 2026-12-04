@@ -20,6 +20,12 @@
 		spaceSelect [false]    Space selects the first candidate
 		showDefinitions [true]
 		timeout [0]            milliseconds without typing or key presses after which the list closes itself; 0: never
+		handwriting [false]    the handwriting pad (js/ime-handwriting.js, loaded when first opened): 'button' (or true) a pen button at the right
+		                       edge of the field opens and closes it; 'api' no button, ime.handwriting() opens it. A field with the attribute
+		                       data-vietime-handwriting gets 'button' (its value: 'button' or 'api')
+
+	Without JavaScript of the page: <input data-vietime-handwriting> gets a VietIme (no Telex, no list) with the pen button; a button (or any
+	element) <button data-vietime-handwriting-for="id-of-a-field"> opens and closes the pad of that field (a VietIme the page made, else a new one).
 
 	Rich text editors (contenteditable): pass an adapter object instead of a field. It has value, selectionStart, selectionEnd, setSelectionRange()
 	(the text of the current block and the selection in it), get/set/removeAttribute, style, getBoundingClientRect() (the caret), and:
@@ -31,6 +37,7 @@
 
 	Methods:
 		ime.update({ telex: false, candidates: false })
+		ime.handwriting()            opens or closes the handwriting pad (true: open, false: close); a promise
 		VietIme.load()               loads the default dictionaries, returns a promise
 		VietIme.lookup('chữ nôm')    [{glyph, reading, definition}], found by the letters without marks ("nuoc" finds "nước"), in the order of the candidates
 		VietIme.lookupGlyph('越')    entries whose glyphs contain the characters
@@ -496,12 +503,31 @@
 .vietime-turn { cursor: pointer; padding: 0 .6em; font-size: 1.2em; line-height: 1 }
 .vietime-turn:hover { opacity: .6 }
 .vietime-definition { grid-area: definition; align-self: start; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .75em; opacity: .75 }
+.vietime-pen { position: absolute; z-index: 1060; display: flex; align-items: center; justify-content: center; box-sizing: border-box; padding: 0; margin: 0;
+	border: 0; border-radius: .5em; background: transparent; color: inherit; opacity: .55; cursor: pointer }
+.vietime-pen:hover, .vietime-pen[aria-pressed="true"] { opacity: 1; background: var(--vietime-active, rgba(10, 120, 255, .14)) }
+.vietime-pen[hidden] { display: none }
+.vietime-pen svg { width: 60%; height: 60%; fill: currentColor }
 @media (max-width: 575.98px) {
 	.vietime { width: calc(100vw - 24px); max-width: none }
 	.vietime:not([hidden]) { grid-template-columns: repeat(2, minmax(0, 1fr)) } /* two columns, read like text: 1 2 / 3 4 / … */
 }`;
 
 	let count = 0;
+	const instances = new WeakMap();   // field (or editable element) -> its VietIme
+
+	// the handwriting pad (js/ime-handwriting.js, with sealed.js of qatt.org where the page has none), loaded once when first wanted
+	let handwritingModule = null;
+	const loadScript = src => new Promise((ok, fail) => {
+		const s = document.createElement('script');
+		s.src = src; s.onload = ok; s.onerror = () => fail(new Error(`cannot load ${src}`));
+		document.head.append(s);
+	});
+	const loadHandwriting = () => handwritingModule || (handwritingModule = (window.Sealed ? Promise.resolve() : loadScript('https://qatt.org/js/sealed.js'))
+		.then(() => window.VietImeHandwriting || loadScript(new URL('ime-handwriting.js', BASE).href))
+		.then(() => window.VietImeHandwriting)
+		.catch(err => { handwritingModule = null; throw err; }));
+	const PEN = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293zm-9.761 5.175-.106.106-1.528 3.821 3.821-1.528.106-.106A.5.5 0 0 1 5 12.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.468-.325"/></svg>';
 
 	class VietIme {
 		static DICTIONARIES = DICTIONARIES;
@@ -523,6 +549,9 @@
 			this.page = 0;
 			this.active = -1;
 			this.saved = Object.fromEntries(Object.keys(TYPING_ATTRIBUTES).map(a => [a, input.getAttribute(a)]));
+			if (this.options.handwriting === undefined && this.target.hasAttribute && this.target.hasAttribute('data-vietime-handwriting'))
+				this.options.handwriting = this.target.getAttribute('data-vietime-handwriting') || 'button';
+			instances.set(this.target, this);
 
 			if (!document.getElementById('vietime-style')) {
 				const style = document.createElement('style');
@@ -571,6 +600,71 @@
 				for (const a of ['role', 'aria-autocomplete', 'aria-controls', 'aria-expanded', 'aria-activedescendant']) input.removeAttribute(a);
 				this.hide();
 			}
+			const pen = this.options.handwriting === true || this.options.handwriting === 'button';
+			if (pen && !this.pen && !input.replaceRange) this.addPen();
+			else if (!pen && this.pen) this.removePen();
+		}
+
+		// ---------- the handwriting pad ----------
+
+		// opens (true), closes (false) or toggles (nothing) the pad; a promise
+		handwriting(on) {
+			if (on === undefined) on = !this.handwritingOpen;
+			if (!on) { if (this.hw) this.hw.close(); return Promise.resolve(); }
+			return loadHandwriting().then(M => { if (!this.hw) this.hw = M.pad(this); this.hw.open(); });
+		}
+
+		get handwritingOpen() {
+			return !!(this.hw && this.hw.isOpen);
+		}
+
+		// told by the pad when it opens or closes
+		handwritingChanged(open) {
+			if (this.pen) this.pen.setAttribute('aria-pressed', open);
+			for (const b of document.querySelectorAll('[data-vietime-handwriting-for]')) if (b.dataset.vietimeHandwritingFor === this.target.id) b.setAttribute('aria-pressed', open);
+			this.target.dispatchEvent(new CustomEvent('vietime-handwriting', { detail: { open } }));
+		}
+
+		// the pen button at the right edge of the field (in the page, over the field; the field gets room for it on the right)
+		addPen() {
+			const pen = this.pen = document.createElement('button'), input = this.input;
+			pen.type = 'button';
+			pen.className = 'vietime-pen';
+			pen.innerHTML = PEN;
+			pen.title = window.Lang && Lang.t ? Lang.t('Write by hand', 'Viết tay') : 'Write by hand';
+			pen.setAttribute('aria-label', pen.title);
+			pen.setAttribute('aria-pressed', 'false');
+			pen.addEventListener('mousedown', e => e.preventDefault());   // the field keeps the focus
+			pen.addEventListener('click', () => this.handwriting());
+			document.body.append(pen);
+			this.penPadding = input.style.paddingRight;
+			const place = this.placePen = () => {
+				const r = input.getBoundingClientRect();
+				if (!r.width || !input.isConnected) { pen.hidden = true; return; }
+				pen.hidden = false;
+				const single = input.tagName != 'TEXTAREA', side = Math.round(Math.min(single ? r.height - 6 : 32, 34));
+				pen.style.width = pen.style.height = `${side}px`;
+				pen.style.left = `${r.right - input.clientLeft - side - 3 + scrollX}px`;
+				pen.style.top = `${(single ? r.top + (r.height - side) / 2 : r.top + input.clientTop + 3) + scrollY}px`;
+				if (!input.style.paddingRight || input.style.paddingRight == this.penPadding)
+					input.style.paddingRight = `${parseFloat(getComputedStyle(input).paddingRight) + side + 4}px`;
+			};
+			this.penObserver = new ResizeObserver(place);
+			this.penObserver.observe(input);
+			addEventListener('resize', place);
+			addEventListener('scroll', place, true);
+			addEventListener('load', place);
+			place();
+		}
+
+		removePen() {
+			this.penObserver.disconnect();
+			removeEventListener('resize', this.placePen);
+			removeEventListener('scroll', this.placePen, true);
+			removeEventListener('load', this.placePen);
+			this.input.style.paddingRight = this.penPadding;
+			this.pen.remove();
+			this.pen = null;
 		}
 
 		load() {
@@ -671,7 +765,7 @@
 
 		refresh() {
 			const { candidates, candidateHook, renderItem } = this.options;
-			if (!(candidates || renderItem) || document.activeElement != this.target) return this.hide();
+			if (!(candidates || renderItem) || document.activeElement != this.target || this.handwritingOpen) return this.hide();
 			const current = this.currentWord();
 			// while a mobile keyboard composes, the word is still raw Telex
 			const word = current && (this.composing && this.options.telex ? telexWord(current.word, this.mode) : current.word);
@@ -874,4 +968,21 @@
 	}
 
 	window.VietIme = VietIme;
+
+	// without JavaScript of the page: fields with data-vietime-handwriting get a VietIme with the pen button (no Telex, no list; a page that
+	// makes its own VietIme of such a field does so before this runs), elements with data-vietime-handwriting-for open the pad of that field
+	const scan = () => {
+		for (const el of document.querySelectorAll('input[data-vietime-handwriting], textarea[data-vietime-handwriting]'))
+			if (!instances.has(el)) new VietIme(el, { telex: false, candidates: false });
+	};
+	if (document.readyState == 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(scan));
+	else setTimeout(scan);
+	const opener = e => e.target.closest && e.target.closest('[data-vietime-handwriting-for]');
+	document.addEventListener('mousedown', e => { if (opener(e)) e.preventDefault(); }, true);   // the field keeps the focus
+	document.addEventListener('click', e => {
+		const b = opener(e), field = b && document.getElementById(b.dataset.vietimeHandwritingFor);
+		if (!field) return;
+		e.preventDefault();
+		(instances.get(field) || new VietIme(field, { telex: false, candidates: false, handwriting: 'api' })).handwriting();
+	});
 })();

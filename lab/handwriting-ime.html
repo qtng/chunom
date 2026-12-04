@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Handwriting in ime.js (test)</title>
+  <link rel="stylesheet" href="https://qatt.org/vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://qatt.org/css/site.css">
+  <link rel="stylesheet" href="https://qatt.org/vendor/bootstrap-icons/bootstrap-icons.min.css">
+  <script src="https://qatt.org/js/navigation.js"></script>
+  <!-- A test of the handwriting pad of js/ime.js (js/ime-handwriting.js): three ways to open it. Not linked, noindex. -->
+  <style>
+    :root { --ink: #2b2118; --accent: #a8362a; --paper: #f7efdc; --line: #e4d9c0; --muted: #7b6c58; }
+    body { margin: 0; background: var(--paper); color: var(--ink); }
+    .hero {
+      background:
+        radial-gradient(60rem 22rem at 50% -6rem, rgba(168, 54, 42, .10), transparent 70%),
+        linear-gradient(180deg, var(--paper) 0%, #fffdf8 100%);
+      border-bottom: 1px solid #e8dcc0;
+      color: var(--ink);
+    }
+    .hero h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: clamp(2rem, 6vw, 3.2rem); }
+    main { max-width: 40rem; margin: 0 auto; padding: 0 1rem 24rem; }
+    .card-box { margin: 0 0 1rem; padding: 1rem 1.2rem; background: #fffdf8; border: 1px solid var(--line); border-radius: .7rem; box-shadow: 0 .35rem 1rem rgba(60, 40, 20, .14); }
+    .card-box h2 { font-size: 1.15rem; margin: 0 0 .3rem; }
+    .card-box p { color: var(--muted); font-size: .9rem; margin: 0 0 .6rem; }
+    .card-box code { font-size: .82rem; }
+    .field { font-family: var(--font-cjk), serif; font-size: 1.3rem; }
+    .row-open { display: flex; gap: .5rem; align-items: center; }
+  </style>
+</head>
+<body>
+<header class="hero pt-4 pb-3 mb-4">
+  <div class="container text-center">
+    <h1 class="mb-0">Handwriting in ime.js</h1>
+  </div>
+</header>
+<main>
+  <section class="card-box">
+    <h2>1. A field with the pen button, no JavaScript</h2>
+    <p><code>&lt;input data-vietime-handwriting&gt;</code>: ime.js gives the field the pen button at its right edge.</p>
+    <input id="f1" class="form-control field" data-vietime-handwriting placeholder="Write…">
+  </section>
+
+  <section class="card-box">
+    <h2>2. Telex and the candidates, with the pen button</h2>
+    <p><code>new VietIme(field, { handwriting: 'button' })</code>: type Quốc Ngữ with Telex or write by hand.</p>
+    <textarea id="f2" class="form-control field" rows="3" placeholder="Gõ hoặc viết…"></textarea>
+  </section>
+
+  <section class="card-box">
+    <h2>3. A button of the page opens the pad</h2>
+    <p><code>&lt;button data-vietime-handwriting-for="f3"&gt;</code>: the field has no button of its own; the page decides where the opener is.</p>
+    <div class="row-open">
+      <input id="f3" class="form-control field" placeholder="Search…">
+      <button type="button" class="btn btn-quiet" data-vietime-handwriting-for="f3" title="Write by hand"><i class="bi bi-pencil"></i></button>
+    </div>
+  </section>
+</main>
+<script src="/chunom/js/ime.js"></script>
+<script>
+  new VietIme(document.getElementById('f2'), { defer: true, handwriting: 'button' });
+</script>
+</body>
+</html>
