@@ -32,7 +32,7 @@
 		imeTarget              the element that has the focus and fires the events (beforeinput, input, keydown, click, blur, composition…)
 		replaceRange(text, from, to)  replaces value[from, to) with text (instead of execCommand on a field)
 
-	Keys: 1–9, 0 select a candidate, ↑/↓ move, Enter selects the marked one, PageUp/PageDown or + / - page, Esc closes.
+	Keys: 1–9, 0 select a candidate, ↑/↓ move, Enter selects the marked one, PageUp/PageDown or + / - page, Esc closes. On a device with touch only no pages: one strip that is scrolled (+ / - scroll it).
 	Every change to the field fires a regular input event and can be undone.
 
 	Methods:
@@ -363,7 +363,7 @@
 			}
 			const list = [];
 			for (let i = lo; i < keys.length && keys[i].startsWith(t.fold); i++) {
-				for (const [key, glyph, order] of this.byFold.get(keys[i])) {
+				for (const [key, glyph, order, source] of this.byFold.get(keys[i])) {
 					const info = this.info.get(key), multi = info.syl[info.syl.length - 1] > 0;
 					if (kind && (kind == 'multi') != multi) continue;
 					let ok = true, exact = true;
@@ -381,7 +381,7 @@
 					const chars = [...key], definition = this.defs.get(key + glyph) || '', used = usedOf(key, glyph);
 					list.push({ glyph, key, multi, head: chars.slice(0, n).join(''), remainder: chars.slice(n).join(''), definition,
 						exact, used, rest: info.letters.length - n, share: Math.min(1, typed / info.strokes), score: definition ? (used + 1) * 1.5 : used,
-						sort: info.sort, order });
+						sort: info.sort, order, source });
 				}
 			}
 			list.sort(compare);
@@ -486,7 +486,7 @@
 	// the list and the handwriting pad (js/ime-handwriting.js) look alike: the candidates in a row (the reading above each), under them the
 	// page buttons and the pen (the list) or the pad (handwriting)
 	const STYLE = `
-.vietime { position: absolute; z-index: 1070; width: max-content; min-width: 14em; max-width: min(34em, calc(100vw - 24px)); box-sizing: border-box; padding: .3em;
+.vietime { position: absolute; z-index: 1070; width: max-content; min-width: 14em; max-width: min(37em, calc(100vw - 24px)); box-sizing: border-box; padding: .3em;
 	font-family: system-ui, -apple-system, sans-serif; font-size: 16px; line-height: 1.2;
 	background: var(--vietime-bg, Canvas); color: var(--vietime-color, color-mix(in srgb, CanvasText 87%, Canvas)); border: var(--vietime-border, 1px solid color-mix(in srgb, CanvasText 20%, Canvas));
 	border-radius: .9em; box-shadow: 0 .4em 1.2em rgba(0, 0, 0, .2); user-select: none; -webkit-user-select: none }
@@ -494,7 +494,7 @@
 .vietime:not([hidden]) { display: flex; flex-direction: column; gap: .3em }
 .vietime-strip { display: flex; gap: .1em; overflow-x: auto; scrollbar-width: none; touch-action: pan-x }
 .vietime-strip::-webkit-scrollbar { display: none }
-.vietime-option { position: relative; flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 2.6em;
+.vietime-option { position: relative; flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 3.3em;
 	padding: .15em .35em .1em; border-radius: .55em; border: 1px solid transparent; background: none; color: inherit; font: inherit; cursor: pointer }
 .vietime-option:hover { background: var(--vietime-active, rgba(10, 120, 255, .14)) }
 .vietime-option[aria-selected="true"], .vietime-option.first { background: var(--vietime-active, rgba(10, 120, 255, .14)); border-color: var(--vietime-ring, rgba(10, 120, 255, .45)) }
@@ -504,6 +504,11 @@
 .vietime-glyph { font-size: 1.55em; line-height: 1.1; font-family: var(--vietime-font, sans-serif) }
 .vietime-remainder { font-weight: bold; color: var(--vietime-remainder, #0d6efd) }
 .vietime-hyphen { opacity: .5 }
+.vietime-meaning { width: 0; min-width: 100%; font-size: .6em; line-height: 1.25; min-height: 1.25em; opacity: .65; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center }
+.vietime-rare .vietime-glyph { opacity: var(--vietime-rare, .75) }
+.vietime-rare .vietime-reading { opacity: calc(.75 * var(--vietime-rare, .75)) }
+.vietime-rare:hover .vietime-glyph, .vietime-rare[aria-selected="true"] .vietime-glyph, .vietime-rare.first .vietime-glyph { opacity: 1 }
+.vietime-rare:hover .vietime-reading, .vietime-rare[aria-selected="true"] .vietime-reading, .vietime-rare.first .vietime-reading { opacity: .75 }
 .vietime-foot { display: flex; align-items: center; gap: .4em; padding-top: .3em; border-top: 1px solid color-mix(in srgb, CanvasText 12%, Canvas) }
 .vietime-pager { display: flex; align-items: center; gap: .3em; font-size: .85em; font-variant-numeric: tabular-nums }
 .vietime-key, .vietime-turn { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 2.3em; height: 2em; padding: 0 .5em;
@@ -543,6 +548,16 @@
 		static load = (urls = DICTIONARIES) => dictionaryFor(urls).load();
 		static lookup = word => dictionaryFor(DICTIONARIES).lookup(word);
 		static lookupGlyph = text => dictionaryFor(DICTIONARIES).lookupGlyph(text);
+		// the sources of ime_dict.json whose characters are in common use (the basic vocabulary, the dictionaries, the texts of the Bookshelf);
+		// a candidate of another source is a little paler (.vietime-rare); without a source (an old dictionary) it counts as common
+		static COMMON = new Set(['chunom.org', 'chunomdb', 'bookshelf']);
+		static rare = source => !!source && !VietIme.COMMON.has(source);
+		// the beginning of a definition for the list: the first sense, without a leading "(…)" or "[…]"
+		static brief = text => {
+			text = (text || '').trim();
+			const first = text.replace(/^(\([^)]*\)|\[[^\]]*\])\s*/, '').split(/[;,]/)[0].trim();
+			return first || text.replace(/^[[(]|[\])]$/g, '');
+		};
 		static telex = (raw, mode = 'telex') => telexWord(raw, MODES[mode]);
 
 		constructor(input, options = {}) {
@@ -698,8 +713,10 @@
 				e.preventDefault();
 				return this.select(10 * this.page + (+e.data + 9) % 10);
 			}
-			if (this.visible && (e.data == '+' || e.data == '-') && this.items.length > 10) {   // turn the pages (also on a phone)
+			if (this.visible && (e.data == '+' || e.data == '-') && this.items.length > 10) {   // turn the pages (on a phone: scroll the strip)
 				e.preventDefault();
+				const strip = this.continuous && this.list.querySelector('.vietime-strip');
+				if (strip) return strip.scrollBy({ left: (e.data == '+' ? 1 : -1) * strip.clientWidth * .8, behavior: 'smooth' });
 				return this.showPage(this.page + (e.data == '+' ? 1 : -1));
 			}
 			if (this.visible && e.data == ' ' && this.options.spaceSelect) {
@@ -843,21 +860,25 @@
 			return !this.list.hidden;
 		}
 
+		// A device with touch only (no number keys to choose with) has no pages: one strip of all candidates that is scrolled, more are
+		// rendered on the way to its end
+		get continuous() {
+			return matchMedia('(pointer: coarse)').matches;
+		}
+
 		showPage(page) {
-			this.render((Math.max(0, page) + 1) * 10);
+			const all = this.continuous;
+			if (all) { page = 0; this.render(Math.max(30, this.active + 1)); } else this.render((Math.max(0, page) + 1) * 10);
 			const pages = Math.ceil(this.shown.length / 10);
 			if (!pages) return this.hide();
 			this.page = Math.max(0, Math.min(page, pages - 1));
-			const entries = this.shown.slice(this.page * 10, this.page * 10 + 10).map(s => s.el);
-			entries.forEach((el, i) => {
-				el.id = `${this.list.id}-${this.page * 10 + i}`;
-				el.setAttribute('role', 'option');
-				el.setAttribute('aria-selected', this.page * 10 + i == this.active);
-			});
+			const from = this.page * 10, entries = this.shown.slice(from, all ? undefined : from + 10).map(s => s.el);
+			entries.forEach((el, i) => this.mark(el, from + i));
 			const strip = document.createElement('div');
 			strip.className = 'vietime-strip';
 			strip.append(...entries);
-			const total = Math.ceil(this.items.length / 10), foot = this.foot(total);
+			if (all) strip.addEventListener('scroll', () => this.more(strip), { passive: true });
+			const total = all ? 1 : Math.ceil(this.items.length / 10), foot = this.foot(total);
 			this.list.replaceChildren(...(foot ? [strip, foot] : [strip]));
 			this.list.hidden = false;
 			const active = this.active >= 0 && document.getElementById(`${this.list.id}-${this.active}`);
@@ -867,6 +888,20 @@
 			this.input.setAttribute('aria-expanded', 'true');
 			if (this.active >= 0) this.input.setAttribute('aria-activedescendant', `${this.list.id}-${this.active}`);
 			else this.input.removeAttribute('aria-activedescendant');
+		}
+
+		mark(el, index) {
+			el.id = `${this.list.id}-${index}`;
+			el.setAttribute('role', 'option');
+			el.setAttribute('aria-selected', index == this.active);
+		}
+
+		// the continuous strip: 20 more when its end comes near
+		more(strip) {
+			if (strip.scrollLeft + strip.clientWidth < strip.scrollWidth - 150 || this.next >= this.items.length) return;
+			const n = this.shown.length;
+			this.render(n + 20);
+			for (let i = n; i < this.shown.length; i++) { this.mark(this.shown[i].el, i); strip.append(this.shown[i].el); }
 		}
 
 		// the row under the candidates, apart by a line: on the left ‹ 2/5 › (a click turns the page), on the right the pen (handwriting);
@@ -956,7 +991,11 @@
 			reading.append(span('vietime-head', symbol ? item.remainder.slice(1) : item.head), span('vietime-remainder', symbol ? '' : item.remainder));
 			if (this.listed) el.append(Object.assign(document.createElement('span'), { className: 'vietime-number', textContent: `${(index % 10 + 1) % 10}` }));
 			el.append(reading, Object.assign(document.createElement('span'), { className: 'vietime-glyph', textContent: item.glyph }));
-			if (this.options.showDefinitions && item.definition) el.title = item.definition.trim();
+			if (VietIme.rare(item.source)) el.classList.add('vietime-rare');
+			if (this.options.showDefinitions) {
+				el.append(Object.assign(document.createElement('span'), { className: 'vietime-meaning', textContent: VietIme.brief(item.definition) || '\u00a0' }));
+				if (item.definition) el.title = item.definition.trim();
+			}
 			return el;
 		}
 

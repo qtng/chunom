@@ -6,7 +6,8 @@ A small box under the field: the candidates in a row (the reading above each, as
 the square pad with the rice grid and its keys (← → move the caret, the space, ⌫, ⏸). While writing, the first candidate stands selected in the
 field (a preview, no input event); 1.5 s after the last stroke it is taken (the strokes fade out in the last second; a new stroke starts the time
 again), a tap on another candidate takes that one. The candidates stay after taking: a tap replaces the character taken. The space with strokes
-on the pad takes at once, else it writes an ideographic space. ⏸ stops the automatic taking (kept in this browser). While the pad is empty and no candidates are open, the row shows
+on the pad takes at once, with the candidates of a character taken it keeps that one (both times the row shows the symbols again), else it
+writes an ideographic space. ⏸ stops the automatic taking (kept in this browser). While the pad is empty and no candidates are open, the row shows
 symbols (。 、 ？ ！ 𖿱 𖿰 〈 〉 「 」 【 】 and the IDS characters ⿰–⿻), a tap writes one. While the pad is open the
 field keeps the focus and the caret but asks for no keyboard (inputmode none), so that the keyboard of a phone stays closed.
 
@@ -61,7 +62,7 @@ texts (handwriting/frequency.txt) and how often it was taken here, and put in th
   let engine = null;
   function getEngine() {
     if (engine) return engine;
-    const freq = new Map(), parts = new Set(), readingOf = new Map(), words = new Set();
+    const freq = new Map(), parts = new Set(), readingOf = new Map(), sourceOf = new Map(), meaningOf = new Map(), words = new Set();
     const syllables = key => key.replace(/([^\s])(?=\p{Lu})/gu, '$1 ').toLowerCase();
     const data = Promise.all([
       fetch(FREQ).then(r => r.text()).then(txt => {
@@ -73,13 +74,13 @@ texts (handwriting/frequency.txt) and how often it was taken here, and put in th
       }).catch(() => {}),
       fetch(DICT).then(r => r.json()).then(d => {
         for (const src of d.order || Object.keys(d.sources || {})) {
-          const items = d.sources[src] && d.sources[src].items;
+          const items = d.sources[src] && d.sources[src].items, defs = (d.sources[src] && d.sources[src].defs) || {};
           if (!items) continue;
           for (const it of items.split('|')) {
             const k = it.indexOf(':'); if (k < 0) continue;
             for (const glyphs of it.slice(k + 1).split(',')) {
               const n = Array.from(glyphs).length;
-              if (n === 1) { if (!readingOf.has(glyphs)) readingOf.set(glyphs, syllables(it.slice(0, k))); }
+              if (n === 1) { if (!readingOf.has(glyphs)) { readingOf.set(glyphs, syllables(it.slice(0, k))); sourceOf.set(glyphs, src); const m = defs[it.slice(0, k) + glyphs]; if (m) meaningOf.set(glyphs, m); } }
               else if (n > 1 && n <= 4) words.add(glyphs);
             }
           }
@@ -106,7 +107,7 @@ texts (handwriting/frequency.txt) and how often it was taken here, and put in th
     })().catch(err => { console.error(err); readyFail(err); });
     ready.catch(() => {});
     engine = {
-      freq, parts, readingOf, words, data, ready,
+      freq, parts, readingOf, sourceOf, meaningOf, words, data, ready,
       recognize: strokes => new Promise(ok => { const n = ++id; waiting.set(n, ok); worker.postMessage({ id: n, strokes, limit: POOL }); }),
     };
     return engine;
@@ -147,7 +148,7 @@ texts (handwriting/frequency.txt) and how often it was taken here, and put in th
     el.addEventListener('mousedown', e => e.preventDefault());
     el.addEventListener('pointerdown', e => { if (!e.target.closest('.vietime-strip')) e.preventDefault(); });
 
-    let isOpen = false, strokes = [], current = null, list = [], pending = null, taken = null;
+    let isOpen = false, strokes = [], current = null, list = [], pending = null, taken = null, settle = false;   // settle: the space took it: the symbols come back
     let preview = null;   // { from, ch }: the first candidate written into the field, selected (no input event, no undo step)
     let asked = 0, answered = 0, busy = false, takeWhenAnswered = false, ours = false, savedMode = null;
 
@@ -191,7 +192,7 @@ texts (handwriting/frequency.txt) and how often it was taken here, and put in th
       write(at, at, ch);
       use(ch.codePointAt(0), 1);
       taken = { at, ch };
-      clearPad(true);
+      clearPad(!settle);
     }
     function replaceTaken(ch) {
       const { at } = taken, old = taken.ch;
@@ -201,7 +202,7 @@ texts (handwriting/frequency.txt) and how often it was taken here, and put in th
       taken.ch = ch; showCands();
     }
     function clearPad(keep) {
-      strokes = []; current = null; pending = null; asked++; answered = asked; takeWhenAnswered = false;
+      strokes = []; current = null; pending = null; settle = false; asked++; answered = asked; takeWhenAnswered = false;
       dropPreview();
       if (!keep) { list = []; taken = null; }
       stopTimer(); draw(); showCands();
@@ -258,7 +259,10 @@ texts (handwriting/frequency.txt) and how often it was taken here, and put in th
         const r = document.createElement('span'); r.className = 'vietime-reading';
         if (c.reading && window.Readings && Readings.fill) Readings.fill(r, c.reading); else r.textContent = c.reading || '\u00a0';
         const g = document.createElement('span'); g.className = 'vietime-glyph'; g.textContent = c.ch;
-        b.append(r, g);
+        const m = E.meaningOf.get(c.ch), mm = document.createElement('span'); mm.className = 'vietime-meaning'; mm.textContent = VietIme.brief(m) || '\u00a0';
+        if (m) b.title = m;
+        if (!VietIme.COMMON.has(E.sourceOf.get(c.ch))) b.classList.add('vietime-rare');   // in no source or only in a rare one
+        b.append(r, g, mm);
         b.addEventListener('mousedown', e => e.preventDefault());
         b.addEventListener('click', () => {
           if (strokes.length) { pending = c; take(); return; }
@@ -270,7 +274,8 @@ texts (handwriting/frequency.txt) and how often it was taken here, and put in th
         const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'option'); b.className = 'vietime-option vietime-symbol';
         const r = document.createElement('span'); r.className = 'vietime-reading'; r.textContent = '\u00a0';
         const g = document.createElement('span'); g.className = 'vietime-glyph'; g.textContent = ch;
-        b.append(r, g);
+        const m = document.createElement('span'); m.className = 'vietime-meaning'; m.textContent = '\u00a0';
+        b.append(r, g, m);
         b.addEventListener('mousedown', e => e.preventDefault());
         b.addEventListener('click', () => { write(field.selectionStart, field.selectionEnd, ch); taken = null; });
         cands.append(b);
@@ -326,7 +331,9 @@ texts (handwriting/frequency.txt) and how often it was taken here, and put in th
     const keys = {
       left: () => move(-1), right: () => move(1),
       space: () => {
-        if (strokes.length) { take(); return; }
+        // with strokes: take the character now; with the candidates of a character taken: keep it; both times the symbols come back
+        if (strokes.length) { settle = true; take(); return; }
+        if (list.length) { list = []; taken = null; showCands(); return; }
         const at = field.selectionStart; write(at, field.selectionEnd, '　'); taken = null; showCands();
       },
       back: () => {
