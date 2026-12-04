@@ -24,6 +24,10 @@
 		                       pen that opens it; 'button' (or true) also a pen button at the right edge of the field that opens and closes it;
 		                       'api' no button in the field, ime.handwriting() opens it; false none at all (also not in the list). A field with the attribute
 		                       data-vietime-handwriting gets 'button' (its value: 'button' or 'api')
+		handwritingHost [none] an element of the page: the pad is put into it as a part of the page (no box over it; it closes only by the
+		                       pen or ime.handwriting(false)); the field gets the event vietime-preview when the first candidate is written
+		                       into it as a preview (no input event), e.g. for a search that follows it
+		handwritingLazy [false] an open pad reads the model only at the first stroke (else when it opens)
 
 	Without JavaScript of the page: <input data-vietime-handwriting> gets a VietIme (no Telex, no list) with the pen button; a button (or any
 	element) <button data-vietime-handwriting-for="id-of-a-field"> opens and closes the pad of that field (a VietIme the page made, else a new one).
