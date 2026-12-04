@@ -363,7 +363,7 @@
 			}
 			const list = [];
 			for (let i = lo; i < keys.length && keys[i].startsWith(t.fold); i++) {
-				for (const [key, glyph, order] of this.byFold.get(keys[i])) {
+				for (const [key, glyph, order, source] of this.byFold.get(keys[i])) {
 					const info = this.info.get(key), multi = info.syl[info.syl.length - 1] > 0;
 					if (kind && (kind == 'multi') != multi) continue;
 					let ok = true, exact = true;
@@ -381,7 +381,7 @@
 					const chars = [...key], definition = this.defs.get(key + glyph) || '', used = usedOf(key, glyph);
 					list.push({ glyph, key, multi, head: chars.slice(0, n).join(''), remainder: chars.slice(n).join(''), definition,
 						exact, used, rest: info.letters.length - n, share: Math.min(1, typed / info.strokes), score: definition ? (used + 1) * 1.5 : used,
-						sort: info.sort, order });
+						sort: info.sort, order, source });
 				}
 			}
 			list.sort(compare);
@@ -494,7 +494,7 @@
 .vietime:not([hidden]) { display: flex; flex-direction: column; gap: .3em }
 .vietime-strip { display: flex; gap: .1em; overflow-x: auto; scrollbar-width: none; touch-action: pan-x }
 .vietime-strip::-webkit-scrollbar { display: none }
-.vietime-option { position: relative; flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 2.6em;
+.vietime-option { position: relative; flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 3.3em;
 	padding: .15em .35em .1em; border-radius: .55em; border: 1px solid transparent; background: none; color: inherit; font: inherit; cursor: pointer }
 .vietime-option:hover { background: var(--vietime-active, rgba(10, 120, 255, .14)) }
 .vietime-option[aria-selected="true"], .vietime-option.first { background: var(--vietime-active, rgba(10, 120, 255, .14)); border-color: var(--vietime-ring, rgba(10, 120, 255, .45)) }
@@ -504,6 +504,11 @@
 .vietime-glyph { font-size: 1.55em; line-height: 1.1; font-family: var(--vietime-font, sans-serif) }
 .vietime-remainder { font-weight: bold; color: var(--vietime-remainder, #0d6efd) }
 .vietime-hyphen { opacity: .5 }
+.vietime-meaning { width: 0; min-width: 100%; font-size: .6em; line-height: 1.25; min-height: 1.25em; opacity: .65; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center }
+.vietime-rare .vietime-glyph { opacity: var(--vietime-rare, .75) }
+.vietime-rare .vietime-reading { opacity: calc(.75 * var(--vietime-rare, .75)) }
+.vietime-rare:hover .vietime-glyph, .vietime-rare[aria-selected="true"] .vietime-glyph, .vietime-rare.first .vietime-glyph { opacity: 1 }
+.vietime-rare:hover .vietime-reading, .vietime-rare[aria-selected="true"] .vietime-reading, .vietime-rare.first .vietime-reading { opacity: .75 }
 .vietime-foot { display: flex; align-items: center; gap: .4em; padding-top: .3em; border-top: 1px solid color-mix(in srgb, CanvasText 12%, Canvas) }
 .vietime-pager { display: flex; align-items: center; gap: .3em; font-size: .85em; font-variant-numeric: tabular-nums }
 .vietime-key, .vietime-turn { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 2.3em; height: 2em; padding: 0 .5em;
@@ -543,6 +548,16 @@
 		static load = (urls = DICTIONARIES) => dictionaryFor(urls).load();
 		static lookup = word => dictionaryFor(DICTIONARIES).lookup(word);
 		static lookupGlyph = text => dictionaryFor(DICTIONARIES).lookupGlyph(text);
+		// the sources of ime_dict.json whose characters are in common use (the basic vocabulary, the dictionaries, the texts of the Bookshelf);
+		// a candidate of another source is a little paler (.vietime-rare); without a source (an old dictionary) it counts as common
+		static COMMON = new Set(['chunom.org', 'chunomdb', 'bookshelf']);
+		static rare = source => !!source && !VietIme.COMMON.has(source);
+		// the beginning of a definition for the list: the first sense, without a leading "(…)" or "[…]"
+		static brief = text => {
+			text = (text || '').trim();
+			const first = text.replace(/^(\([^)]*\)|\[[^\]]*\])\s*/, '').split(/[;,]/)[0].trim();
+			return first || text.replace(/^[[(]|[\])]$/g, '');
+		};
 		static telex = (raw, mode = 'telex') => telexWord(raw, MODES[mode]);
 
 		constructor(input, options = {}) {
@@ -956,7 +971,11 @@
 			reading.append(span('vietime-head', symbol ? item.remainder.slice(1) : item.head), span('vietime-remainder', symbol ? '' : item.remainder));
 			if (this.listed) el.append(Object.assign(document.createElement('span'), { className: 'vietime-number', textContent: `${(index % 10 + 1) % 10}` }));
 			el.append(reading, Object.assign(document.createElement('span'), { className: 'vietime-glyph', textContent: item.glyph }));
-			if (this.options.showDefinitions && item.definition) el.title = item.definition.trim();
+			if (VietIme.rare(item.source)) el.classList.add('vietime-rare');
+			if (this.options.showDefinitions) {
+				el.append(Object.assign(document.createElement('span'), { className: 'vietime-meaning', textContent: VietIme.brief(item.definition) || '\u00a0' }));
+				if (item.definition) el.title = item.definition.trim();
+			}
 			return el;
 		}
 
