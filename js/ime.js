@@ -492,21 +492,21 @@
 	border-radius: .9em; box-shadow: 0 .4em 1.2em rgba(0, 0, 0, .2); user-select: none; -webkit-user-select: none }
 .vietime[hidden] { display: none }
 .vietime:not([hidden]) { display: flex; flex-direction: column; gap: .3em }
-.vietime-strip { display: flex; gap: .1em; overflow-x: auto; scrollbar-width: none; touch-action: pan-x }
+.vietime-strip { display: flex; gap: 0; overflow-x: auto; scrollbar-width: none; touch-action: pan-x }
 .vietime-strip::-webkit-scrollbar { display: none }
 .vietime-option { position: relative; flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 3.3em;
-	padding: .15em .35em .1em; border-radius: .55em; border: 1px solid transparent; background: none; color: inherit; font: inherit; cursor: pointer }
+	padding: .15em .1em .1em; border-radius: .55em; border: 1px solid transparent; background: none; color: inherit; font: inherit; cursor: pointer }
 .vietime-option:hover { background: var(--vietime-active, rgba(10, 120, 255, .14)) }
 .vietime-option[aria-selected="true"], .vietime-option.first { background: var(--vietime-active, rgba(10, 120, 255, .14)); border-color: var(--vietime-ring, rgba(10, 120, 255, .45)) }
 .vietime-number { position: absolute; left: .3em; top: .05em; font-size: .58em; opacity: .5; font-variant-numeric: tabular-nums }
 .vietime-reading { font-size: .68em; opacity: .75; white-space: nowrap; min-height: 1.2em; max-width: 9em; overflow: hidden; text-overflow: ellipsis }
 .vietime-option .vietime-number + .vietime-reading { padding-left: .55em }
-.vietime-glyph { font-size: 1.55em; line-height: 1.1; font-family: var(--vietime-font, sans-serif) }
+.vietime-glyph { font-size: 1.55em; line-height: 1.1; padding: 0 .15em; font-family: var(--vietime-font, sans-serif) }
 .vietime-remainder { font-weight: bold; color: var(--vietime-remainder, #0d6efd) }
 .vietime-hyphen { opacity: .5 }
 .vietime-meaning { width: 0; min-width: 100%; font-size: .6em; line-height: 1.25; min-height: 1.25em; opacity: .65; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center }
-.vietime-rare .vietime-glyph { opacity: var(--vietime-rare, .75) }
-.vietime-rare .vietime-reading { opacity: calc(.75 * var(--vietime-rare, .75)) }
+.vietime-rare .vietime-glyph { opacity: var(--vietime-rare, .65) }
+.vietime-rare .vietime-reading { opacity: calc(.75 * var(--vietime-rare, .65)) }
 .vietime-rare:hover .vietime-glyph, .vietime-rare[aria-selected="true"] .vietime-glyph, .vietime-rare.first .vietime-glyph { opacity: 1 }
 .vietime-rare:hover .vietime-reading, .vietime-rare[aria-selected="true"] .vietime-reading, .vietime-rare.first .vietime-reading { opacity: .75 }
 .vietime-foot { display: flex; align-items: center; gap: .4em; padding-top: .3em; border-top: 1px solid color-mix(in srgb, CanvasText 12%, Canvas) }
