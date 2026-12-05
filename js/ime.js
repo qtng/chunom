@@ -565,7 +565,8 @@
 		static brief = text => {
 			text = (text || '').trim();
 			const first = text.replace(/^(\([^)]*\)|\[[^\]]*\])\s*/, '').split(/[;,]/)[0].trim();
-			return first || text.replace(/^[[(]|[\])]$/g, '');
+			const head = text.match(/^(\([^)]*\)|\[[^\]]*\])/);   // "[to sink; to have not]; also …": the first sense in the brackets
+			return first || (head ? head[1].slice(1, -1).split(/[;,]/)[0].trim() : text);
 		};
 		static telex = (raw, mode = 'telex') => telexWord(raw, MODES[mode]);
 
@@ -664,6 +665,7 @@
 			const pen = this.pen = document.createElement('button'), input = this.input;
 			pen.type = 'button';
 			pen.className = 'vietime-pen';
+			if (!input.closest || !input.closest('.modal, dialog')) pen.style.zIndex = '1010';   // under the menu bar of the page (1020+) when it scrolls by; over a dialog only in it
 			pen.innerHTML = PEN;
 			pen.title = window.Lang && Lang.t ? Lang.t('Write by hand', 'Viết tay') : 'Write by hand';
 			pen.setAttribute('aria-label', pen.title);
