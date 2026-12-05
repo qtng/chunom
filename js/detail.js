@@ -14,6 +14,12 @@ The detail popup of a character (readings, glyphs, related characters, the pages
 const BASE = new URL('./', document.currentScript?.src || location.href); // the folder js/ of chunom
 const SITE = new URL('../../', BASE).href; // the root of the Chunom site, also when a page of another site loads this script
 const DICT_URL = new URL('../dict.csv', BASE).href;
+// an admin (app_metadata.is_admin in the Supabase session of this browser) sees the entries changed in the table dict_entries at once (the
+// visitors when the sync has written them into dict.csv) and a pencil that opens /chunom/admin/entry.html
+const SB_URL = 'https://kfgqhhmdzboszpwsqkxt.supabase.co', SB_KEY = 'sb_publishable_99iUsu3_BQ6mp1TbZUEWlw_iVhDJhPi';
+const adminSession = () => {
+  try { const s = JSON.parse(localStorage.getItem('sb-kfgqhhmdzboszpwsqkxt-auth-token')); return s?.user?.app_metadata?.is_admin === true ? s : null; } catch { return null; }
+};
 const BONET_OFFSET = 39, BONET_WIDTH = 1422;   // as in dict/dictionaries.js: image number = page + offset; the boxes of bonet-chars.json are in pixels of a page 1422 wide
 // the reader of the sealed data files (Bonet), js/sealed.js of qatt.org (navigation.js loads it); claimed now, while this script runs; null without it
 const SEALED = (() => { try { return window.Sealed ? Sealed.claim() : null; } catch { return null; } })();
@@ -98,6 +104,8 @@ const STYLE = `
 #detailModal .bonet-cut img { position: absolute; max-width: none; }
 #detailModal .speak-btn { width: 2.2rem; height: 2.2rem; padding: 0; border: 1.5px solid var(--dm-cinnabar); border-radius: 50%; background: Canvas; display: inline-flex; align-items: center; justify-content: center; font-size: 1.05rem; flex: none; }
 #detailModal .speak-btn:hover { background: var(--dm-cinnabar); color: #fff; opacity: 1; }
+#detailModal .edit-entry { color: var(--dm-cinnabar); font-size: 1rem; text-decoration: none; opacity: .7; }
+#detailModal .edit-entry:hover { opacity: 1; }
 .speak-btn { border: 0; background: none; color: var(--cinnabar, #a8372b); padding: 0 .35rem; line-height: 1; font-size: 1.2rem; cursor: pointer; }
 .speak-btn:hover, .speak-btn:focus-visible { opacity: .7; }
 #deck-sheet { position: fixed; inset: 0; z-index: 5; display: flex; align-items: flex-end; justify-content: center; background: rgba(43, 33, 24, .45); opacity: 0; visibility: hidden; transition: opacity .2s, visibility .2s; }
@@ -196,7 +204,38 @@ class ChunomDetail {
     return ChunomDetail.#data ??= fetch(url)
       .then(response => response.ok ? response.text() : Promise.reject(new Error(`HTTP ${response.status}`)))
       .then(text => ChunomDetail.get().parseCSV(text))
+      .then(rows => url === DICT_URL || url.endsWith('/dict.csv') ? ChunomDetail.adminRows(rows) : rows)
       .catch(err => { ChunomDetail.#data = null; throw err; });
+  }
+
+  /** For an admin: the rows of dict.csv with the entries changed in the database (dict_entries, updated_at set): a changed row in its place
+   * (pos = its line), a new one at the end. For everybody else (or when the session has expired) the rows as they are. */
+  static async adminRows(rows) {
+    const session = adminSession();
+    if (!session || session.expires_at * 1000 < Date.now()) return rows;
+    try {
+      const res = await fetch(`${SB_URL}/rest/v1/dict_entries?select=pos,reading,nom,meaning,level,strokes,rank,hex,standard,n_fields&updated_at=not.is.null`,
+        { headers: { apikey: SB_KEY, Authorization: `Bearer ${session.access_token}` }, cache: 'no-store' });
+      if (!res.ok) return rows;
+      for (const e of await res.json()) {
+        const row = [e.reading, e.nom, e.meaning, e.level ?? '0', e.strokes ?? '', e.rank ?? '', e.hex ?? '', e.standard ?? ''].slice(0, e.n_fields || 6);
+        if (e.pos === null) rows.push(row);
+        else if (rows[e.pos]) rows[e.pos] = row;
+      }
+    } catch { /* the rows of the file */ }
+    return rows;
+  }
+
+  /** The pencil of an admin: a link to the edit page of the entry (reading) of the character, else nothing. */
+  static editLink(nom, reading) {
+    if (!adminSession()) return null;
+    const url = new URL('chunom/admin/entry.html', SITE);
+    url.searchParams.set('c', nom);
+    if (reading) url.searchParams.set('r', reading);
+    const link = el('a', { className: 'edit-entry', href: url.href, title: window.Lang ? Lang.t('Edit entry', 'Sửa mục từ') : 'Edit entry', 'aria-label': 'Edit entry' },
+      el('i', { className: 'bi bi-pencil', 'aria-hidden': 'true' }));
+    link.addEventListener('click', e => e.stopPropagation());   // not the row below it
+    return link;
   }
 
   /** The places of a character in the Bonet dictionary { char: [[displayed page, x0, y0, x1, y1], …] } (dict/data/bonet-chars.json.sealed, loaded once; {} when it cannot be loaded). */
@@ -751,7 +790,8 @@ class ChunomDetail {
       this.currentQn = main;
       if (this.currentNom === mainNom && history.state?.modalOpen) history.replaceState(history.state, '', this.urlFor(mainNom, main));
       head.replaceChildren(main
-        ? el('span', { className: 'fs-2 fw-bold lh-sm d-flex justify-content-between align-items-center' }, el('span', { lang: 'vi', textContent: main }), ChunomDetail.speakButton(main))
+        ? el('span', { className: 'fs-2 fw-bold lh-sm d-flex justify-content-between align-items-center' }, el('span', { lang: 'vi', textContent: main }),
+          el('span', { className: 'd-flex align-items-center gap-2' }, ChunomDetail.editLink(mainNom, main), ChunomDetail.speakButton(main)))
         : el('span', { className: 'text-secondary fst-italic', textContent: 'Part of compound words' }));
       const qatt = main ? this.qattCodes(main) : [];
       const ipa = main && window.ChunomIpa ? ChunomIpa.fromQuocNgu(main) : {};
@@ -844,7 +884,8 @@ class ChunomDetail {
           el('div', { className: 'd-flex align-items-center justify-content-between mb-1' },
             el('div', { className: 'd-flex align-items-center flex-wrap' },
               this.entryNom(r[1], r[0]),
-              this.reading(r[0]))),
+              this.reading(r[0])),
+            ChunomDetail.editLink(r[1], r[0].trim())),
           el('div', { className: 'd-flex justify-content-between align-items-center w-100' },
             el('div', { className: 'text-secondary small text-truncate flex-grow-1', textContent: r[2] || 'No description' }),
             r[5] && el('span', { className: 'badge badge-rank ms-2', textContent: `#${r[5]}` })));

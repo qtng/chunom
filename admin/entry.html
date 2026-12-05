@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Edit entry | Chunom.org</title>
+  <link rel="stylesheet" href="https://qatt.org/vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://qatt.org/css/site.css">
+  <link rel="stylesheet" href="https://qatt.org/vendor/bootstrap-icons/bootstrap-icons.min.css">
+  <script src="https://qatt.org/js/navigation.js"></script>
+  <script src="https://qatt.org/vendor/supabase/supabase.min.js"></script>
+  <script src="https://qatt.org/js/supabase.js"></script>
+  <script src="https://qatt.org/js/login.js"></script>
+  <script src="/chunom/js/ime.js"></script>
+  <style>
+    :root { --ink: #2b2118; --accent: #a8362a; --paper: #f7efdc; --line: #e4d9c0; --field: #cdbf9f; --muted: #7b6c58; }
+    body { margin: 0; background: var(--paper); color: var(--ink); }
+    .hero { background: radial-gradient(60rem 22rem at 50% -6rem, rgba(168, 54, 42, .10), transparent 70%), linear-gradient(180deg, var(--paper) 0%, #fffdf8 100%);
+      border-bottom: 1px solid #e8dcc0; color: var(--ink); }
+    .hero .glyph { font-family: var(--font-cjk), serif; font-size: 5rem; line-height: 1.1; }
+    .hero h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: clamp(1.5rem, 5vw, 2rem); }
+    main { max-width: 40rem; margin: 0 auto; padding: 0 1rem 2rem; }
+    .card-box { margin: 0 0 1rem; padding: 1rem 1.2rem; background: #fffdf8; border: 1px solid var(--line); border-radius: .7rem; box-shadow: 0 .35rem 1rem rgba(60, 40, 20, .14); }
+    .card-box h2 { font-size: 1.1rem; margin: 0 0 .7rem; }
+    .entries { display: flex; flex-direction: column; gap: .3rem; }
+    .entries button { display: flex; gap: .7rem; align-items: baseline; text-align: left; border: 1px solid var(--line); border-radius: .5rem; background: transparent; padding: .35rem .7rem; color: var(--ink); }
+    .entries button:hover { border-color: var(--accent); }
+    .entries button.active { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+    .entries .r { font-weight: 600; white-space: nowrap; }
+    .entries .m { color: var(--muted); font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .entries .new { color: var(--accent); font-size: .75rem; }
+    .hint { font-size: .85rem; color: var(--muted); }
+    .status { min-height: 1.4rem; font-size: .9rem; }
+    label { font-size: .9rem; font-weight: 600; }
+  </style>
+</head>
+<body>
+<header class="hero pt-4 pb-3 mb-4">
+  <div class="container text-center">
+    <div class="glyph" id="glyph"></div>
+    <h1 class="mb-1" data-vi="Sửa mục từ">Edit entry</h1>
+    <p class="mb-0"><a id="back" href="/chunom/"><i class="bi bi-arrow-left" aria-hidden="true"></i> <span data-vi="Về chữ này">Back to the character</span></a></p>
+  </div>
+</header>
+<main>
+  <div id="account" class="mb-3 small"></div>
+  <div id="denied" class="card-box" hidden><span data-vi="Chỉ quản trị viên mới sửa được mục từ.">Only admins can edit entries.</span></div>
+  <div id="editor" hidden>
+    <section class="card-box">
+      <h2 data-vi="Các mục từ của chữ này">Entries of this character</h2>
+      <div class="entries" id="entries"></div>
+      <button type="button" class="btn btn-quiet btn-pill btn-sm mt-2" id="add"><i class="bi bi-plus-lg" aria-hidden="true"></i> <span data-vi="Mục từ mới">New entry</span></button>
+    </section>
+    <form class="card-box" id="form">
+      <h2 id="form-title"></h2>
+      <div class="mb-3">
+        <label for="reading" class="form-label" data-vi="Cách đọc">Reading</label>
+        <input id="reading" class="form-control" lang="vi" required autocomplete="off">
+      </div>
+      <div class="mb-3">
+        <label for="meaning" class="form-label" data-vi="Nghĩa (tiếng Anh)">Meaning (English)</label>
+        <textarea id="meaning" class="form-control" rows="2"></textarea>
+        <div class="hint mt-1" id="ime-hint" hidden></div>
+      </div>
+      <div class="mb-3">
+        <label for="meaning-vi" class="form-label" data-vi="Nghĩa (tiếng Việt)">Meaning (Vietnamese)</label>
+        <textarea id="meaning-vi" class="form-control" rows="2" lang="vi"></textarea>
+      </div>
+      <div class="d-flex flex-wrap gap-2 align-items-center">
+        <button type="submit" class="btn btn-cinnabar btn-pill" id="save"><i class="bi bi-check-lg" aria-hidden="true"></i> <span data-vi="Lưu">Save</span></button>
+        <button type="button" class="btn btn-quiet btn-pill" id="delete" hidden><i class="bi bi-trash" aria-hidden="true"></i> <span data-vi="Xoá mục mới">Delete new entry</span></button>
+        <span class="status" id="status"></span>
+      </div>
+      <p class="hint mt-3 mb-0" id="info"></p>
+    </form>
+    <p class="hint" data-vi="Thay đổi được lưu trong cơ sở dữ liệu; bạn thấy chúng ngay trên trang. Khách truy cập chỉ thấy sau khi đồng bộ vào dict.csv.">Changes are saved in the database; you see them at once on the site. Visitors see them only after the sync into dict.csv.</p>
+  </div>
+</main>
+<script>
+// The admin edits the entries of one character of dict.csv (table dict_entries, tools/db/dict_entries.sql of the private repository; only admins
+// may read or write it): /chunom/admin/entry.html?c=<character>&r=<reading>, opened by the pencil of the popup (js/detail.js).
+(async () => {
+  const $ = id => document.getElementById(id), t = (en, vi) => QattLogin.t(en, vi);
+  const params = new URLSearchParams(location.search), nom = params.get('c') || '', wanted = (params.get('r') || '').trim();
+  $('glyph').textContent = nom;
+  const back = new URL('/chunom/', location.href);
+  if (nom) back.searchParams.set('detail', nom);
+  if (wanted) back.searchParams.set('r', wanted);
+  $('back').href = back.pathname + back.search;
+  if (!nom) { $('denied').hidden = false; $('denied').textContent = t('No character given.', 'Không có chữ nào.'); return; }
+
+  const db = new SupabaseService();
+  await db.init();
+  QattLogin.status(db, $('account'), '[Sign in] to edit entries.', '[Đăng nhập] để sửa mục từ.');
+  if (!db.user) { QattLogin.open(db, { en: 'Sign in to edit entries.', vi: 'Đăng nhập để sửa mục từ.' }); return; }
+  if (db.user.app_metadata?.is_admin !== true) { $('denied').hidden = false; return; }
+  $('editor').hidden = false;
+
+  let rows = [], current = null;   // current: the row in the form (null: a new entry)
+  const imeDefs = new Map();      // reading -> the meaning of the IME
+  VietIme.load().then(() => {
+    for (const e of VietIme.lookupGlyph(nom)) if (e.glyph === nom && e.definition && !imeDefs.has(e.reading.toLowerCase())) imeDefs.set(e.reading.toLowerCase(), e.definition);
+    showHint();
+  }).catch(() => {});
+
+  const showHint = () => {
+    const def = imeDefs.get($('reading').value.trim().toLowerCase());
+    $('ime-hint').hidden = !def || def === $('meaning').value.trim();
+    if (!def) return;
+    const take = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-link btn-sm p-0 ms-1 align-baseline', textContent: t('Take it', 'Dùng nghĩa này') });
+    take.onclick = () => { $('meaning').value = def; showHint(); };
+    $('ime-hint').replaceChildren(t('In the input method: ', 'Trong bộ gõ: '), def, ' ', take);
+  };
+  $('reading').addEventListener('input', showHint);
+  $('meaning').addEventListener('input', showHint);
+
+  const load = async () => {
+    const { data, error } = await db.client.from('dict_entries').select('*').eq('nom', nom).order('pos', { nullsFirst: false });
+    if (error) { $('status').textContent = error.message; return; }
+    rows = data;
+  };
+  const render = () => {
+    $('entries').replaceChildren(...rows.map(row => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = row === current ? 'active' : '';
+      b.append(Object.assign(document.createElement('span'), { className: 'r', lang: 'vi', textContent: row.reading }),
+        Object.assign(document.createElement('span'), { className: 'm', textContent: row.meaning || '—' }));
+      if (row.pos === null) b.append(Object.assign(document.createElement('span'), { className: 'new', textContent: t('new', 'mới') }));
+      b.onclick = () => edit(row);
+      return b;
+    }));
+    if (!rows.length) $('entries').append(Object.assign(document.createElement('div'), { className: 'hint', textContent: t('This character has no entry in dict.csv yet.', 'Chữ này chưa có mục nào trong dict.csv.') }));
+  };
+  const edit = row => {
+    current = row;
+    $('form-title').textContent = row ? t('Entry', 'Mục từ') : t('New entry', 'Mục từ mới');
+    $('reading').value = row ? row.reading : wanted;
+    $('meaning').value = row ? row.meaning : '';
+    $('meaning-vi').value = row ? row.meaning_vi : '';
+    $('delete').hidden = !row || row.pos !== null;
+    $('info').textContent = !row ? '' : row.updated_at ? t('Changed ', 'Đã sửa ') + new Date(row.updated_at).toLocaleString() : t('As in dict.csv.', 'Như trong dict.csv.');
+    $('status').textContent = '';
+    render();
+    showHint();
+  };
+
+  $('add').onclick = () => { edit(null); $('reading').value = ''; $('reading').focus(); };
+  $('form').onsubmit = async e => {
+    e.preventDefault();
+    const fields = { reading: $('reading').value.trim(), meaning: $('meaning').value.trim(), meaning_vi: $('meaning-vi').value.trim() };
+    if (!fields.reading) return;
+    $('save').disabled = true;
+    const { data, error } = current
+      ? await db.client.from('dict_entries').update(fields).eq('id', current.id).select().single()
+      : await db.client.from('dict_entries').insert({ ...fields, nom }).select().single();
+    $('save').disabled = false;
+    if (error) { $('status').textContent = error.message; return; }
+    await load();
+    edit(rows.find(r => r.id === data.id));
+    $('status').textContent = t('Saved.', 'Đã lưu.');
+  };
+  $('delete').onclick = async () => {
+    if (!current || current.pos !== null || !confirm(t('Delete this new entry?', 'Xoá mục mới này?'))) return;
+    const { error } = await db.client.from('dict_entries').delete().eq('id', current.id);
+    if (error) { $('status').textContent = error.message; return; }
+    await load();
+    edit(rows.find(r => r.reading.toLowerCase() === wanted.toLowerCase()) || null);
+  };
+
+  await load();
+  edit(rows.find(r => r.reading.toLowerCase() === wanted.toLowerCase()) || null);
+})();
+</script>
+</body>
+</html>
