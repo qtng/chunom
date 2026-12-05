@@ -206,6 +206,14 @@
     #results .result-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: .1rem .5rem; }
     #results .result-reading { font-weight: 700; }
     #results .result-also { font-size: .82rem; color: var(--muted); }
+    #results .result-forms { font-size: .82rem; color: var(--muted); }
+    .results-help { margin: .4rem 0 1rem; font-size: .9rem; color: var(--muted); }
+    .results-help summary { cursor: pointer; color: var(--ink); width: max-content; }
+    .results-help h3 { font-size: .95rem; font-weight: 600; color: var(--ink); margin: .9rem 0 .25rem; }
+    .results-help p, .results-help ol { margin-bottom: .4rem; }
+    .results-help p { font-family: var(--bs-body-font-family), var(--font-cjk, "Pen"), serif; }
+    #results .result-forms .nom-char { font-family: var(--font-cjk), serif; font-size: 1.05rem; color: var(--ink); cursor: pointer; }
+    #results .result-forms .nom-char:hover { color: var(--cinnabar); }
     #results .result-meaning, #results .result-word { font-family: var(--bs-body-font-family), var(--font-cjk, "Pen"), serif; }
     #results .result-meaning { font-size: .9rem; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     #results .result-meaning.other { opacity: .8; }
@@ -311,6 +319,25 @@
 
     <div class="home-main">
     <div id="results" class="list-group w-100"></div>
+    <!-- how the results are found and ordered (shown below results) -->
+    <details id="results-help" class="results-help" hidden>
+      <summary><i class="bi bi-info-circle" aria-hidden="true"></i> <span data-vi="Về kết quả tìm kiếm">About the results</span></summary>
+      <h3 data-vi="Thứ tự">Order</h3>
+      <p>Characters whose reading is exactly what you typed come first, then those with a meaning, then the rest; within each group the common characters first, then the shorter readings. Besides the dictionary, the candidates of the input method are searched too, so characters without an entry of their own are found as well.</p>
+      <h3 data-vi="Một dòng">A row</h3>
+      <p>The character with the reading you searched and its other readings; the meaning of this reading, or, if it has none, the meaning of another reading, with that reading in italics before it; a few words with the character (a click searches them). The dots on the right tell how often the character occurs in the texts of the Bookshelf: one dot at least once, two dots 20 times or more, three dots 100 times or more.</p>
+      <h3 data-vi="Nhiều chữ">Several characters</h3>
+      <p>A word may be typed or written in syllables, characters or both (“trăm 𢆥”). If nothing fits as a whole, its parts are shown one by one, each under a heading.</p>
+      <h3 data-vi="Hai dạng, một dòng">Two forms, one row</h3>
+      <p>Many characters exist in two forms that differ only in a simplified part (讠 and 訁, 钅 and 釒, 变 and 變 …). If at least three quarters of the readings of one form are readings of the other too, both share one row, and the other form is shown as “also written” (a click opens it). Which form leads is decided by the Vietnamese texts, not by the Chinese tradition:</p>
+      <ol>
+        <li>the form that occurs more often in the texts of the Bookshelf;</li>
+        <li>if both are equally frequent: the form that is in the dictionary, not only among the candidates of the input method;</li>
+        <li>then the form with more readings;</li>
+        <li>only then the traditional form.</li>
+      </ol>
+      <p>A form that you searched for yourself always leads. For a reading that only one of the two forms has, that form is shown alone.</p>
+    </details>
     
     <!-- Tabs nach Rang und Level, aufgebaut in renderDiscoveryLists() -->
     <div id="discovery" class="mt-4 mb-5"></div>
@@ -383,6 +410,7 @@ class ChunomDict {
     this.apiUrl = apiUrl;
     this.searchInput = document.getElementById(searchInputId);
     this.resultsContainer = document.getElementById(resultsContainerId);
+    this.resultsHelp = document.getElementById('results-help');
     this.discoveryContainer = document.getElementById('discovery');
     this.decksContainer = document.getElementById('public-decks');
     // Trefferliste auf die größere Bildschirmseite kappen
@@ -410,6 +438,15 @@ class ChunomDict {
     this.freq = new Map();   // how often a character is in the texts (the frequencies of the handwriting: the Bookshelf and more)
     fetch('/chunom/js/handwriting/frequency.txt').then(r => r.ok ? r.text() : '').then(txt => {
       for (const line of txt.split('\n')) { if (!line || line[0] === '#') continue; const [ch, n, kind] = line.split('\t'); if (!kind) this.freq.set(ch, +n); }
+      if (this.searchInput.value.trim()) this.search(this.searchInput.value);
+    }).catch(() => {});
+    // the pairs of forms that differ only by simplified parts (js/form_pairs.json: "<simplified><traditional>", built in the private repository)
+    this.forms = new Map();   // character -> [[other form, the traditional one of the two]]
+    fetch('/chunom/js/form_pairs.json').then(r => r.ok ? r.json() : []).then(list => {
+      for (const pair of list) {
+        const [a, b] = Array.from(pair);
+        for (const [x, y] of [[a, b], [b, a]]) { const l = this.forms.get(x); if (l) l.push([y, b]); else this.forms.set(x, [[y, b]]); }
+      }
       if (this.searchInput.value.trim()) this.search(this.searchInput.value);
     }).catch(() => {});
     // Früherer CSV-Cache; der HTTP-Cache genügt
@@ -709,6 +746,7 @@ class ChunomDict {
     this.resultsContainer.replaceChildren();
 
     if (!query) {
+      this.resultsHelp.hidden = true;
       this.discoveryContainer.classList.remove('d-none');
       if (this.decksContainer.querySelector('.deck-card')) this.decksContainer.classList.remove('d-none');
       return;
@@ -724,8 +762,59 @@ class ChunomDict {
       rows = tokens.length > 1 ? this.mixedRows(tokens) : [];
       if (!rows.length && tokens.length > 1) { this.showParts(term, tokens); return; }
     }
+    rows = this.mergeForms(rows, query);
     this.resultsContainer.append(...rows.slice(0, 80).map(row => this.createResultItem(row)));
     this.resultsClip.reset();
+    this.resultsHelp.hidden = !rows.length;
+  }
+
+  // the readings of a character (dict.csv and the IME), lower case
+  readingsOf(ch) {
+    const own = (this.byGlyph().get(ch) || []).map(r => r[0].trim().toLowerCase());
+    const ime = window.VietIme ? VietIme.lookupGlyph(ch).filter(e => e.glyph === ch).map(e => e.reading.toLowerCase()) : [];
+    return new Set(own.concat(ime).filter(Boolean));
+  }
+  // two forms are merged when at least 75 % of the readings of one of them are readings of the other too
+  sameWord(a, b) {
+    const ra = this.readingsOf(a), rb = this.readingsOf(b);
+    if (!ra.size || !rb.size) return false;
+    let shared = 0;
+    for (const r of ra) if (rb.has(r)) shared++;
+    return shared / ra.size >= .75 || shared / rb.size >= .75;
+  }
+  // the main form of a pair: the one that is more frequent in the texts; then the one in the dictionary (dict.csv); then the one with more
+  // readings; only then the traditional one
+  mainForm(a, b) {
+    const fa = this.freq.get(a) || 0, fb = this.freq.get(b) || 0;
+    if (fa !== fb) return fa > fb ? a : b;
+    const da = this.byGlyph().has(a), db = this.byGlyph().has(b);
+    if (da !== db) return da ? a : b;
+    const na = this.readingsOf(a).size, nb = this.readingsOf(b).size;
+    if (na !== nb) return na > nb ? a : b;
+    const trad = ch => (this.forms.get(ch) || []).some(([, t]) => t === ch);
+    return trad(b) && !trad(a) ? b : a;
+  }
+  // one row for the forms of a pair that are both in the results (they share the reading searched): the row of the main form, at the place
+  // of the first of them, with "also written" and the other forms; a character searched itself stays the main form and shows its pairs
+  mergeForms(rows, query) {
+    if (!this.forms.size) return rows;
+    const at = new Map(rows.map((row, i) => [row[1], i])), out = rows.slice(), gone = new Set();
+    for (let i = 0; i < rows.length; i++) {
+      if (gone.has(i)) continue;
+      // the group: the forms in the results joined by pairs that share their readings (过 過 𬨨); the character searched also with its pairs
+      // outside the results
+      const group = [rows[i][1]];
+      for (let k = 0; k < group.length; k++) for (const [other] of this.forms.get(group[k]) || []) {
+        const j = at.get(other);
+        if (group.includes(other) || (j === undefined ? group[k] !== query : j < i || gone.has(j))) continue;
+        if (this.sameWord(group[k], other)) group.push(other);
+      }
+      if (group.length < 2) continue;
+      const main = group.includes(query) ? query : group.reduce((a, b) => this.mainForm(a, b));
+      out[i] = Object.assign(rows[at.get(main)].slice(), { also: group.filter(g => g !== main) });
+      for (const g of group) { const j = at.get(g); if (j !== undefined && j !== i) gone.add(j); }
+    }
+    return out.filter((_, i) => !gone.has(i));
   }
 
   // the entries of a query: Quốc Ngữ from the start of a syllable (also in words of several), Nôm as a part of the glyphs, and the candidates of
@@ -806,13 +895,14 @@ class ChunomDict {
       el('span', { 'data-vi': '– từng phần:', textContent: '– its parts:' }))];
     for (const part of parts) {
       const q = query(part), whole = part.length > 1 ? this.mixedRows(part) : [];
-      const rows = (whole.length ? whole : this.findRows(part.length === 1 && part[0].han ? part[0].t : q)).slice(0, 4);
+      const rows = this.mergeForms(whole.length ? whole : this.findRows(part.length === 1 && part[0].han ? part[0].t : q), part.length === 1 && part[0].han ? part[0].t : q).slice(0, 4);
       items.push(el('div', { className: 'search-part', textContent: q }));
       if (!rows.length) items.push(el('div', { className: 'search-none text-secondary small', 'data-vi': 'Không tìm thấy', textContent: 'Nothing found' }));
       items.push(...rows.map(row => this.createResultItem(row)));
     }
     this.resultsContainer.append(...items);
     this.resultsClip.reset();
+    this.resultsHelp.hidden = false;
   }
   // a result: the glyph on the left; the reading, the other readings of the glyph, the meaning (of this reading; else of another one, with that
   // reading before it), the words with the glyph (chips that search them); on the right how often the character is in the texts (three dots)
@@ -833,7 +923,8 @@ class ChunomDict {
       el('div', { className: 'result-body' },
         el('div', { className: 'result-head' },
           el('span', { className: 'result-reading qn-text', lang: 'vi', textContent: quocNgu }),
-          others.length ? el('span', { className: 'result-also qn-text', lang: 'vi', textContent: '· ' + others.slice(0, 5).join(', ') }) : null),
+          others.length ? el('span', { className: 'result-also qn-text', lang: 'vi', textContent: '· ' + others.slice(0, 5).join(', ') }) : null,
+          row.also ? el('span', { className: 'result-forms' }, el('span', { 'data-vi': 'cũng viết', textContent: 'also written' }), ' ', this.nomChars(row.also.join(''))) : null),
         text ? el('div', { className: 'result-meaning' + (from ? ' other' : '') }, from ? el('i', { className: 'qn-text', lang: 'vi', textContent: from + ': ' }) : null, text) : null,
         words.length ? el('div', { className: 'result-words' }, words.map(w => {
           const chip = el('button', { type: 'button', className: 'result-word' }, el('span', { className: 'g', textContent: w[1] }), el('span', { className: 'qn-text', lang: 'vi', textContent: w[0] }));
