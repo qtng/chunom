@@ -169,7 +169,7 @@ class ChunomDetail {
   static #audio;
   static #bonet;
   static #bonetReadings;
-  static #compounds;
+  static #compounds = new Map();
 
   static get() { return ChunomDetail.#instance ??= new ChunomDetail(); }
 
@@ -261,9 +261,12 @@ class ChunomDetail {
     return ChunomDetail.#bonetReadings ??= sealedJson(new URL('../dict/data/bonet-readings.json.sealed', BASE));
   }
 
-  /** The meanings of the compound words { "glyph|reading": { vi: [...], en: [...] } } (js/compounds.json, checked by AI, loaded once; {} when it cannot be loaded). */
-  static loadCompounds() {
-    return ChunomDetail.#compounds ??= fetch(new URL('compounds.json', BASE)).then(r => r.ok ? r.json() : {}).then(d => d.words || {}).catch(() => ({}));
+  /** The meanings of the compound words that contain a character { "glyph|reading": { vi: [...], en: [...] } } (js/compounds/<HEX>.json, checked by AI, each loaded once; {} when there is none). */
+  static loadCompounds(char) {
+    const hex = char.codePointAt(0).toString(16).toUpperCase();
+    if (!ChunomDetail.#compounds.has(hex)) ChunomDetail.#compounds.set(hex,
+      fetch(new URL(`compounds/${hex}.json`, BASE)).then(r => r.ok ? r.json() : {}).catch(() => ({})));
+    return ChunomDetail.#compounds.get(hex);
   }
 
   static loadScript(src, ready) {
@@ -746,7 +749,7 @@ class ChunomDetail {
   // of dict.csv: the glyphs and the reading, a click opens their details; the first 24, the rest behind "Show all"
   async renderCompounds(box, mainNom, listed) {
     const seen = new Set(listed), words = [];
-    const meanings = await ChunomDetail.loadCompounds();
+    const meanings = await ChunomDetail.loadCompounds(mainNom);
     if (this.currentNom !== mainNom) return;
     for (const r of window.VietIme?.lookupGlyph?.(mainNom) || []) {
       if (r.source === 'legacy' || [...r.glyph].length < 2 || seen.has(r.glyph)) continue;
