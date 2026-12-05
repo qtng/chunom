@@ -40,6 +40,7 @@
     .concept .body { flex: 1; min-width: 0; }
     .concept .sense { display: flex; gap: .4rem; align-items: baseline; }
     .concept .sense .gl { flex: 1; min-width: 0; }
+    .concept .sense .gl .de { display: block; font-size: .8rem; color: var(--muted); font-style: italic; }
     .concept .sense.en .gl { font-weight: 600; }
     .concept .lang { font-size: .65rem; font-weight: 700; color: var(--muted); border: 1px solid var(--line); border-radius: .3rem; padding: 0 .25rem; flex: none; }
     .concept .detach { font-size: .72rem; padding: 0 .35rem; flex: none; }
@@ -176,7 +177,7 @@
   const HOW = { source: ['from the source', 'theo nguồn'], model: ['proposal', 'đề xuất'] };
   const mk = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(k => k != null && k !== '')); return n; };
   const SRC = { 'wikt-en': 'Wikt', 'wikt-vi': 'Wikt', 'hnd-ve': 'HNĐ', 'hnd-vf': 'HNĐ', chunom: 'chunom.org' };
-  const COLS = 'id,source,concept,word,pos,etym,ord,nom,gloss,lang,examples,synonyms';
+  const COLS = 'id,source,concept,word,pos,etym,ord,nom,gloss,gloss_de,lang,examples,synonyms';
   let meaningsFor = null, merging = null;   // merging: the concepts picked (in the order of the clicks) while merging
   const pageLang = () => (window.Lang?.current === 'vi' ? 'vi' : 'en');
   const fail = e => { $('status').textContent = e.message; };
@@ -235,7 +236,7 @@
         noms.length ? ' · Wiktionary: ' : '', ...noms.flatMap(n => [mk('span', { className: 'nom' + (n === row.nom ? ' hit' : ''), textContent: n }), ' ']));
       const body = mk('div', { className: 'body' }, meta, ...it.list.map(s => {
         const line = mk('div', { className: 'sense ' + s.lang }, mk('span', { className: 'lang', textContent: s.lang.toUpperCase() + ' · ' + (SRC[s.source] || s.source), title: s.source }),
-          mk('span', { className: 'gl', lang: s.lang, textContent: s.gloss }));
+          mk('span', { className: 'gl', lang: s.lang }, s.gloss, s.gloss_de ? mk('span', { className: 'de', lang: 'de', title: 'Maschinelle Übersetzung (nur Lesehilfe, nicht veröffentlicht)', textContent: 'DE: ' + s.gloss_de }) : null));
         if (it.list.length > 1) {
           const d = mk('button', { type: 'button', className: 'btn btn-quiet btn-pill btn-sm detach', textContent: t('Detach', 'Tách ra'), title: t('Make this sense a concept of its own', 'Tách nghĩa này thành một khái niệm riêng') });
           d.onclick = async () => { d.disabled = true; const r = await db.client.rpc('dict_split_sense', { s: s.id }); if (r.error) fail(r.error); loadMeanings(); };
