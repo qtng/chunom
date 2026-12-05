@@ -97,6 +97,11 @@ const STYLE = `
 #detailModal .other-readings .rd-other { border: 0; background: none; padding: 0; color: inherit; text-decoration: underline dotted; text-underline-offset: .2em; }
 #detailModal .other-readings .rd-other:hover { color: var(--dm-cinnabar); }
 #detailModal .other-readings .rd-other.unsure { opacity: .55; }
+#detailModal .compounds .cp-list { display: flex; flex-wrap: wrap; gap: .35rem .5rem; }
+#detailModal .compounds .cp { border: 1px solid var(--bs-border-color); background: none; border-radius: 999px; padding: .1rem .6rem; color: inherit; line-height: 1.5; }
+#detailModal .compounds .cp:hover { border-color: var(--dm-cinnabar); color: var(--dm-cinnabar); }
+#detailModal .compounds .cp .n { font-family: var(--font-cjk, "Pen"), serif; margin-right: .35em; }
+#detailModal .compounds .cp-more { border: 0; background: none; padding: 0 .2rem; color: var(--bs-secondary-color); text-decoration: underline dotted; }
 #detailModal .bonet-box { display: flex; align-items: center; gap: .75rem; }
 #detailModal .bonet-box a:hover { color: var(--dm-cinnabar) !important; }
 #detailModal .bonet-cut { display: block; flex: none; position: relative; width: 56px; height: 56px; overflow: hidden; border: 1px solid var(--dm-line); border-radius: .3rem; background: #fff; }
@@ -724,6 +729,34 @@ class ChunomDetail {
     this.showToast(`Copied: ${text}`);
   }
 
+  // The compound words of the IME dictionaries (ime.js, not those without a known source) that contain the character and are not entries
+  // of dict.csv: the glyphs and the reading, a click opens their details; the first 24, the rest behind "Show all"
+  renderCompounds(box, mainNom, listed) {
+    const seen = new Set(listed), words = [];
+    for (const r of window.VietIme?.lookupGlyph?.(mainNom) || []) {
+      if (r.source === 'legacy' || [...r.glyph].length < 2 || seen.has(r.glyph)) continue;
+      seen.add(r.glyph);
+      words.push(r);
+    }
+    box.hidden = !words.length;
+    if (!words.length) return box.replaceChildren();
+    const FIRST = 24;
+    const chip = w => {
+      const b = el('button', { type: 'button', className: 'cp', lang: 'vi' }, el('span', { className: 'n', textContent: w.glyph }), w.reading);
+      b.addEventListener('click', () => this.showDetails(null, w.glyph, [w.reading, w.glyph, w.definition || '']));
+      return b;
+    };
+    const list = el('div', { className: 'cp-list' }, ...words.slice(0, FIRST).map(chip));
+    if (words.length > FIRST) {
+      const more = el('button', { type: 'button', className: 'cp-more small' },
+        el('span', { 'data-vi': 'Xem tất cả', textContent: 'Show all' }), ` (${words.length})`);
+      more.addEventListener('click', () => { more.remove(); list.append(...words.slice(FIRST).map(chip)); });
+      list.append(more);
+    }
+    box.replaceChildren(el('div', { className: 'small text-secondary mb-2' },
+      el('span', { 'data-vi': 'Từ ghép', textContent: 'Compound words' }), ` (${words.length})`), list);
+  }
+
   showDetails(clickedId, mainNom, row, wanted = null) {
     let related = this.data.filter(row => row[1] && row[1].includes(mainNom));
     // the row clicked in the search (also a hit of the IME, which is not in the csv): its reading is the main reading of the head
@@ -868,10 +901,13 @@ class ChunomDetail {
       rows.filter(r => r.source === 'legacy').forEach(r => addReading(r.reading, true));
       if (!main && readings.length) main = readings[0].reading;
       renderHead();
+      this.renderCompounds(compounds, mainNom, new Set(entries.map(r => r[1])));
     });
 
     // the entries of the dictionary: compounds and the entries with a meaning (an entry with no meaning is only its reading, which is above)
     const entries = sortedRelated.filter(r => r[1] !== mainNom || (r[2] || '').trim());
+    // the words of the IME dictionaries that contain the character and are not in dict.csv: readings only, no meaning (filled when the IME is loaded)
+    const compounds = el('div', { className: 'compounds px-2 mt-3', hidden: true });
     this.modalBody.replaceChildren(
       el('div', { className: 'd-flex align-items-start gap-4 mb-3 p-2' },
         el('div', { className: 'd-flex flex-column align-items-center' },
@@ -892,7 +928,8 @@ class ChunomDetail {
         // Zeilen anderer Einträge (Komposita) öffnen deren Details
         if (r[1] !== mainNom) this.makeActivatable(item, () => this.showDetails(r[5], r[1], r));
         return item;
-      })));
+      })),
+      compounds);
     // Wechsel innerhalb des offenen Popups: nach oben und Fokus zurück ins Popup
     const modalEl = this.modalBody.closest('.modal');
     if (modalEl.classList.contains('show')) {
