@@ -36,10 +36,13 @@
     .concepts { display: flex; flex-direction: column; gap: .45rem; }
     .concept { display: flex; gap: .6rem; align-items: flex-start; border: 1px solid var(--line); border-radius: .5rem; padding: .45rem .7rem; }
     .concept.on { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
-    .concept input { margin-top: .3rem; flex: none; }
+    .concept > input { margin-top: .3rem; flex: none; }
     .concept .body { flex: 1; min-width: 0; }
-    .concept .gl { font-weight: 600; }
-    .concept .gl.vi { font-weight: 400; }
+    .concept .sense { display: flex; gap: .4rem; align-items: baseline; }
+    .concept .sense .gl { flex: 1; min-width: 0; }
+    .concept .sense.en .gl { font-weight: 600; }
+    .concept .lang { font-size: .65rem; font-weight: 700; color: var(--muted); border: 1px solid var(--line); border-radius: .3rem; padding: 0 .25rem; flex: none; }
+    .concept .detach { font-size: .72rem; padding: 0 .35rem; flex: none; }
     .concept .meta { font-size: .75rem; color: var(--muted); }
     .concept .meta .nom { font-family: var(--font-cjk), serif; font-size: .95rem; color: var(--ink); }
     .concept .meta .nom.hit { color: var(--accent); font-weight: 700; }
@@ -47,7 +50,11 @@
     .concept .syn { font-size: .85rem; }
     .concept .how { font-size: .7rem; border-radius: .6rem; padding: 0 .4rem; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); white-space: nowrap; }
     .concept .confirm { font-size: .75rem; padding: 0 .4rem; }
-    details.more-concepts summary { cursor: pointer; font-size: .9rem; color: var(--muted); margin: .4rem 0; }
+    .merging .concept { cursor: pointer; }
+    .merging .concept > input { visibility: hidden; }
+    .merging .concept.picked { background: color-mix(in srgb, var(--accent) 10%, transparent); border-color: var(--accent); border-style: dashed; }
+    .merging .concept .detach, .merging .concept .confirm { display: none; }
+    .merge-bar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: .7rem; }
   </style>
 </head>
 <body>
@@ -91,9 +98,14 @@
     </form>
     <section class="card-box" id="meanings" hidden>
       <h2 data-vi="Nghĩa của mục từ này">Meanings of this entry</h2>
-      <p class="hint" data-vi="Đánh dấu các nghĩa mà chữ này có với cách đọc này. Mỗi nghĩa là một khái niệm: nghĩa tiếng Anh và tiếng Việt của nó đi theo.">Tick the meanings this character has with this reading. Each meaning is a concept: its English and Vietnamese senses come along.</p>
+      <p class="hint" data-vi="Đánh dấu các nghĩa mà chữ này có với cách đọc này. Mỗi khung là một khái niệm: các nghĩa tiếng Anh và tiếng Việt trong đó đi cùng nhau. Gộp những khung cùng một nghĩa; tách một nghĩa ra khỏi khung của nó.">Tick the meanings this character has with this reading. Each box is a concept: its English and Vietnamese senses go together. Merge the boxes that mean the same; detach a sense from its box.</p>
+      <div class="merge-bar">
+        <button type="button" class="btn btn-quiet btn-pill btn-sm" id="merge-start"><i class="bi bi-intersect" aria-hidden="true"></i> <span data-vi="Gộp khái niệm…">Merge concepts…</span></button>
+        <button type="button" class="btn btn-cinnabar btn-pill btn-sm" id="merge-do" hidden></button>
+        <button type="button" class="btn btn-quiet btn-pill btn-sm" id="merge-cancel" hidden><span data-vi="Huỷ">Cancel</span></button>
+        <span class="hint" id="merge-hint" hidden data-vi="Bấm vào các khung cùng một nghĩa.">Click the boxes that mean the same.</span>
+      </div>
       <div class="concepts" id="concepts"></div>
-      <details class="more-concepts" id="vi-only" hidden><summary></summary><div class="concepts" id="concepts-vi"></div></details>
       <p class="hint mt-2 mb-0" id="concepts-src">Senses: Wiktionary (CC BY-SA 4.0).</p>
     </section>
     <p class="hint" data-vi="Thay đổi được lưu trong cơ sở dữ liệu; bạn thấy chúng ngay trên trang. Khách truy cập chỉ thấy sau khi đồng bộ vào dict.csv.">Changes are saved in the database; you see them at once on the site. Visitors see them only after the sync into dict.csv.</p>
@@ -155,10 +167,14 @@
     }));
     if (!rows.length) $('entries').append(Object.assign(document.createElement('div'), { className: 'hint', textContent: t('This character has no entry in dict.csv yet.', 'Chữ này chưa có mục nào trong dict.csv.') }));
   };
-  // the meanings: the concepts of the reading (dict_senses, dict_concepts), ticked = linked to this entry (dict_entry_concepts)
+  // the meanings: the concepts of the reading (dict_senses, dict_concepts), ticked = linked to this entry (dict_entry_concepts);
+  // a concept holds senses of any language and source, none leads: merge concepts that mean the same (dict_merge_concepts), detach a sense (dict_split_sense)
   const HOW = { source: ['from the source', 'theo nguồn'], model: ['proposal', 'đề xuất'] };
   const mk = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(k => k != null && k !== '')); return n; };
-  let meaningsFor = null;
+  const COLS = 'id,source,concept,word,pos,etym,ord,nom,gloss,lang,examples,synonyms';
+  let meaningsFor = null, merging = null;   // merging: the concepts picked (in the order of the clicks) while merging
+  const pageLang = () => (window.Lang?.current === 'vi' ? 'vi' : 'en');
+  const fail = e => { $('status').textContent = e.message; };
   const loadMeanings = async () => {
     const row = current;
     if (!row) { $('meanings').hidden = true; return; }
@@ -167,41 +183,52 @@
     meaningsFor = key;
     const word = row.reading.replace(/[\\%_]/g, c => '\\' + c);
     const [senses, links] = await Promise.all([
-      db.client.from('dict_senses').select('id,source,concept,word,pos,etym,ord,nom,gloss,lang,examples,synonyms').ilike('word', word).order('id').limit(1000),
+      db.client.from('dict_senses').select(COLS).ilike('word', word).order('id').limit(1000),
       db.client.from('dict_entry_concepts').select('concept,how').eq('entry', row.id)]);
     if (meaningsFor !== key) return;
     if (senses.error || links.error) { $('concepts').textContent = (senses.error || links.error).message; return; }
     const linked = new Map(links.data.map(l => [l.concept, l.how]));
-    // senses of linked concepts with another headword (e.g. after a merge)
-    const missing = [...linked.keys()].filter(c => !senses.data.some(s => s.concept === c));
-    if (missing.length) {
-      const more = await db.client.from('dict_senses').select('id,source,concept,word,pos,etym,ord,nom,gloss,lang,examples,synonyms').in('concept', missing);
-      if (!more.error) senses.data.push(...more.data);
-    }
+    // the other senses of these concepts (another headword, e.g. after a merge)
+    const ids = [...new Set([...linked.keys(), ...senses.data.map(s => s.concept)])];
+    const more = await db.client.from('dict_senses').select(COLS).in('concept', ids).limit(2000);
+    if (meaningsFor !== key) return;
+    const all = new Map(senses.data.map(s => [s.id, s]));
+    if (!more.error) more.data.forEach(s => all.set(s.id, s));
     const groups = new Map();
-    for (const s of senses.data) { if (!groups.has(s.concept)) groups.set(s.concept, []); groups.get(s.concept).push(s); }
-    const items = [...groups.entries()].map(([concept, list]) => ({ concept, list, en: list.filter(s => s.lang === 'en'), vi: list.filter(s => s.lang === 'vi') }));
-    const named = it => it.en.some(s => s.nom.includes(row.nom));
-    items.sort((a, b) => (named(b) - named(a)) || (!a.en.length - !b.en.length) || (a.list[0].id - b.list[0].id));
+    for (const s of [...all.values()].sort((a, b) => a.id - b.id)) { if (!groups.has(s.concept)) groups.set(s.concept, []); groups.get(s.concept).push(s); }
+    const lang = pageLang();
+    const items = [...groups.entries()].map(([concept, list]) => ({ concept, list: [...list].sort((a, b) => (a.lang !== lang) - (b.lang !== lang) || a.id - b.id) }));
+    const named = it => it.list.some(s => s.nom.includes(row.nom));
+    items.sort((a, b) => (named(b) - named(a)) || (Math.min(...a.list.map(s => s.id)) - Math.min(...b.list.map(s => s.id))));
     const render1 = it => {
       const on = linked.has(it.concept), how = linked.get(it.concept);
-      const box = mk('input', { type: 'checkbox', className: 'form-check-input', checked: on });
-      const head = it.en[0] || it.vi[0];
-      const noms = [...new Set(it.en.flatMap(s => s.nom))];
+      const box = mk('input', { type: 'checkbox', className: 'form-check-input', checked: on, title: t('Linked to this entry', 'Gắn với mục từ này') });
+      const head = it.list[0];
+      const noms = [...new Set(it.list.flatMap(s => s.nom))];
+      const words = [...new Set(it.list.map(s => s.word))].filter(w => w.toLowerCase() !== row.reading.toLowerCase());
+      const pos = [...new Set(it.list.map(s => s.pos).filter(Boolean))];
       const meta = mk('div', { className: 'meta' },
-        [head.pos, head.etym ? t('etymology ', 'từ nguyên ') + head.etym : null, head.word !== row.reading ? head.word : null].filter(Boolean).join(' · '),
+        [pos.join(', '), head.etym ? t('etymology ', 'từ nguyên ') + head.etym : null, words.join(', ')].filter(Boolean).join(' · '),
         noms.length ? ' · Wiktionary: ' : '', ...noms.flatMap(n => [mk('span', { className: 'nom' + (n === row.nom ? ' hit' : ''), textContent: n }), ' ']));
-      const body = mk('div', { className: 'body' }, meta,
-        ...it.en.map(s => mk('div', { className: 'gl', textContent: s.gloss })),
-        ...it.vi.map(s => mk('div', { className: 'gl vi', lang: 'vi', textContent: s.gloss })));
-      const ex = it.list.flatMap(s => s.examples.map(e => e[0])).filter((v, i, a) => a.indexOf(v) === i).slice(0, 3);
+      const body = mk('div', { className: 'body' }, meta, ...it.list.map(s => {
+        const line = mk('div', { className: 'sense ' + s.lang }, mk('span', { className: 'lang', textContent: s.lang.toUpperCase(), title: s.source }),
+          mk('span', { className: 'gl', lang: s.lang, textContent: s.gloss }));
+        if (it.list.length > 1) {
+          const d = mk('button', { type: 'button', className: 'btn btn-quiet btn-pill btn-sm detach', textContent: t('Detach', 'Tách ra'), title: t('Make this sense a concept of its own', 'Tách nghĩa này thành một khái niệm riêng') });
+          d.onclick = async () => { d.disabled = true; const r = await db.client.rpc('dict_split_sense', { s: s.id }); if (r.error) fail(r.error); loadMeanings(); };
+          line.append(d);
+        }
+        return line;
+      }));
+      const ex = it.list.flatMap(s => s.examples.map(e => e[0])).filter((v, i, a) => a.indexOf(v) === i).slice(0, 4);
       if (ex.length) body.append(mk('div', { className: 'ex', lang: 'vi', textContent: ex.join(' · ') }));
       const syn = [...new Set(it.list.flatMap(s => s.synonyms))];
       if (syn.length) body.append(mk('div', { className: 'syn', lang: 'vi' }, mk('span', { textContent: t('Synonyms: ', 'Đồng nghĩa: ') }), syn.join(', ')));
-      const div = mk('div', { className: 'concept' + (on ? ' on' : '') }, box, body);
+      const div = mk('div', { className: 'concept' + (on ? ' on' : '') + (merging?.includes(it.concept) ? ' picked' : '') }, box, body);
+      div.dataset.concept = it.concept;
       if (on && HOW[how]) {
         const c = mk('button', { type: 'button', className: 'btn btn-quiet btn-pill btn-sm confirm', textContent: t('Confirm', 'Xác nhận') });
-        c.onclick = async e => { e.preventDefault(); const r = await db.client.from('dict_entry_concepts').update({ how: 'admin' }).eq('entry', row.id).eq('concept', it.concept); if (r.error) { $('status').textContent = r.error.message; return; } loadMeanings(); };
+        c.onclick = async () => { const r = await db.client.from('dict_entry_concepts').update({ how: 'admin' }).eq('entry', row.id).eq('concept', it.concept); if (r.error) return fail(r.error); loadMeanings(); };
         div.append(mk('div', { className: 'd-flex flex-column align-items-end gap-1' }, mk('span', { className: 'how', textContent: t(...HOW[how]) }), c));
       }
       box.onchange = async () => {
@@ -209,17 +236,43 @@
         const r = box.checked
           ? await db.client.from('dict_entry_concepts').insert({ entry: row.id, concept: it.concept, how: 'admin' })
           : await db.client.from('dict_entry_concepts').delete().eq('entry', row.id).eq('concept', it.concept);
-        if (r.error) $('status').textContent = r.error.message;
+        if (r.error) fail(r.error);
         loadMeanings();
       };
+      div.addEventListener('click', e => {
+        if (!merging) return;
+        e.preventDefault();
+        merging = merging.includes(it.concept) ? merging.filter(c => c !== it.concept) : [...merging, it.concept];
+        div.classList.toggle('picked', merging.includes(it.concept));
+        mergeBar();
+      });
       return div;
     };
-    const main = items.filter(it => it.en.length || linked.has(it.concept)), viOnly = items.filter(it => !it.en.length && !linked.has(it.concept));
-    $('concepts').replaceChildren(...main.map(render1));
+    $('concepts').replaceChildren(...items.map(render1));
     if (!items.length) $('concepts').append(mk('div', { className: 'hint', textContent: t('Wiktionary has no sense for this reading.', 'Wiktionary không có nghĩa cho cách đọc này.') }));
-    $('vi-only').hidden = !viOnly.length;
-    $('vi-only').querySelector('summary').textContent = t(`Only in Vietnamese (${viOnly.length})`, `Chỉ có tiếng Việt (${viOnly.length})`);
-    $('concepts-vi').replaceChildren(...viOnly.map(render1));
+    $('concepts').dataset.linked = JSON.stringify([...linked.keys()]);
+  };
+  const mergeBar = () => {
+    const on = !!merging;
+    $('concepts').classList.toggle('merging', on);
+    $('merge-start').hidden = on; $('merge-cancel').hidden = !on; $('merge-hint').hidden = !on;
+    $('merge-do').hidden = !on;
+    $('merge-do').disabled = !on || merging.length < 2;
+    if (on) $('merge-do').textContent = t(`Merge ${merging.length} concepts`, `Gộp ${merging.length} khái niệm`);
+  };
+  $('merge-start').onclick = () => { merging = []; mergeBar(); };
+  $('merge-cancel').onclick = () => { merging = null; mergeBar(); loadMeanings(); };
+  $('merge-do').onclick = async () => {
+    if (!merging || merging.length < 2) return;
+    // into a concept that is linked to this entry if there is one, else into the first one clicked
+    const linkedNow = JSON.parse($('concepts').dataset.linked || '[]');
+    const target = merging.find(c => linkedNow.includes(c)) ?? merging[0];
+    $('merge-do').disabled = true;
+    for (const c of merging) if (c !== target) {
+      const r = await db.client.rpc('dict_merge_concepts', { a: target, b: c });
+      if (r.error) { fail(r.error); break; }
+    }
+    merging = null; mergeBar(); loadMeanings();
   };
 
   const edit = row => {
