@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Dictionary entries | Chunom.org</title>
+  <link rel="stylesheet" href="https://qatt.org/vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://qatt.org/css/site.css">
+  <link rel="stylesheet" href="https://qatt.org/vendor/bootstrap-icons/bootstrap-icons.min.css">
+  <script src="https://qatt.org/js/navigation.js"></script>
+  <script src="https://qatt.org/vendor/supabase/supabase.min.js"></script>
+  <script src="https://qatt.org/js/supabase.js"></script>
+  <script src="https://qatt.org/js/login.js"></script>
+  <style>
+    :root { --ink: #2b2118; --accent: #a8362a; --paper: #f7efdc; --line: #e4d9c0; --field: #cdbf9f; --muted: #7b6c58; }
+    body { margin: 0; background: var(--paper); color: var(--ink); }
+    .hero { background: radial-gradient(60rem 22rem at 50% -6rem, rgba(168, 54, 42, .10), transparent 70%), linear-gradient(180deg, var(--paper) 0%, #fffdf8 100%);
+      border-bottom: 1px solid #e8dcc0; color: var(--ink); }
+    .hero h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: clamp(1.8rem, 6vw, 2.6rem); }
+    main { max-width: 64rem; margin: 0 auto; padding: 0 1rem 2rem; }
+    .card-box { margin: 0 0 1rem; padding: 1rem 1.2rem; background: #fffdf8; border: 1px solid var(--line); border-radius: .7rem; box-shadow: 0 .35rem 1rem rgba(60, 40, 20, .14); }
+    .sync { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; justify-content: space-between; }
+    .sync .count { font-size: 1.05rem; }
+    .sync .count b { color: var(--accent); }
+    .tools { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: .8rem; }
+    .tools input { max-width: 18rem; }
+    .filters { display: flex; flex-wrap: wrap; gap: .3rem; }
+    .filters button { border: 1px solid var(--line); border-radius: 1rem; background: transparent; padding: .15rem .7rem; font-size: .85rem; color: var(--ink); }
+    .filters button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .filters .n { opacity: .7; margin-left: .25rem; }
+    table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+    th { text-align: left; font-weight: 600; color: var(--muted); font-size: .8rem; border-bottom: 1px solid var(--line); padding: .3rem .5rem; position: sticky; top: 0; background: #fffdf8; }
+    td { border-bottom: 1px solid var(--line); padding: .35rem .5rem; vertical-align: top; }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover td { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+    td.g { font-family: var(--font-cjk), serif; font-size: 1.4rem; line-height: 1.1; white-space: nowrap; }
+    td.r { font-weight: 600; white-space: nowrap; }
+    td.m { color: var(--ink); max-width: 22rem; }
+    td.m.empty { color: var(--field); }
+    td.num { color: var(--muted); text-align: right; white-space: nowrap; }
+    .st { font-size: .72rem; border-radius: .6rem; padding: 0 .4rem; white-space: nowrap; }
+    .st.changed { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
+    .st.new { background: var(--accent); color: #fff; }
+    .more { text-align: center; margin-top: .8rem; }
+    .hint { font-size: .85rem; color: var(--muted); }
+    @media (max-width: 767.98px) { th.lv, td.lv, th.rk, td.rk { display: none; } td.m { max-width: 12rem; } }
+  </style>
+</head>
+<body>
+<header class="hero pt-4 pt-sm-5 pb-4 mb-4">
+  <div class="container text-center">
+    <h1 class="mb-2" data-vi="Các mục từ điển">Dictionary entries</h1>
+    <p class="mb-0 text-secondary" data-vi="Các mục của dict.csv trong cơ sở dữ liệu.">The entries of dict.csv in the database.</p>
+  </div>
+</header>
+<main>
+  <div id="account" class="mb-3 small"></div>
+  <div id="denied" class="card-box" hidden><span data-vi="Chỉ quản trị viên mới xem được trang này.">Only admins can see this page.</span></div>
+  <div id="board" hidden>
+    <section class="card-box sync">
+      <div class="count" id="count"></div>
+      <button type="button" class="btn btn-cinnabar btn-pill" id="sync" disabled title="Coming soon" data-vi-title="Sắp có"><i class="bi bi-arrow-repeat" aria-hidden="true"></i> <span data-vi="Đồng bộ vào dict.csv">Sync into dict.csv</span></button>
+      <div class="hint w-100" data-vi="Đồng bộ sẽ ghi các thay đổi vào dict.csv (và từ điển của bộ gõ); sau đó mọi khách truy cập đều thấy chúng. Nút này sắp hoạt động.">The sync will write the changes into dict.csv (and the dictionary of the input method); then every visitor sees them. The button is coming soon.</div>
+    </section>
+    <section class="card-box">
+      <div class="tools">
+        <input type="search" id="q" class="form-control form-control-sm" placeholder="Character, reading or meaning" data-vi-placeholder="Chữ, cách đọc hoặc nghĩa" autocomplete="off">
+        <div class="filters" id="filters"></div>
+      </div>
+      <div class="table-responsive">
+        <table>
+          <thead><tr>
+            <th></th><th data-vi="Cách đọc">Reading</th><th data-vi="Nghĩa (tiếng Anh)">Meaning (English)</th><th data-vi="Nghĩa (tiếng Việt)">Meaning (Vietnamese)</th>
+            <th class="lv num" data-vi="Cấp">Level</th><th class="rk num" data-vi="Hạng">Rank</th><th></th>
+          </tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="more"><button type="button" class="btn btn-quiet btn-pill btn-sm" id="more" hidden><span data-vi="Hiện thêm">Show more</span></button></div>
+      <p class="hint mt-2 mb-0" id="shown"></p>
+    </section>
+  </div>
+</main>
+<script>
+// All entries of dict.csv in the table dict_entries (tools/db/dict_entries.sql of the private repository; admins only): filters, search, a click opens
+// the edit page of the character (admin/entry.html). "Changed" = changed since the import or the last sync (updated_at set). The sync button is a placeholder.
+(async () => {
+  const $ = id => document.getElementById(id), t = (en, vi) => QattLogin.t(en, vi);
+  const mk = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(k => k != null)); return n; };
+  const db = new SupabaseService();
+  await db.init();
+  QattLogin.status(db, $('account'), '[Sign in] to see the entries.', '[Đăng nhập] để xem các mục từ.');
+  if (!db.user) { QattLogin.open(db, { en: 'Sign in to see the entries.', vi: 'Đăng nhập để xem các mục từ.' }); return; }
+  if (db.user.app_metadata?.is_admin !== true) { $('denied').hidden = false; return; }
+  $('board').hidden = false;
+  $('count').textContent = t('Loading…', 'Đang tải…');
+
+  // all rows, 1000 at a time (the limit of a request)
+  let all = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await db.client.from('dict_entries').select('id,pos,reading,nom,meaning,meaning_vi,level,rank,updated_at').order('pos', { nullsFirst: false }).order('id').range(from, from + 999);
+    if (error) { $('count').textContent = error.message; return; }
+    all = all.concat(data);
+    if (data.length < 1000) break;
+  }
+
+  const FILTERS = [
+    ['all', 'All', 'Tất cả', () => true],
+    ['changed', 'Changed', 'Đã sửa', r => r.updated_at && r.pos !== null],
+    ['new', 'New', 'Mới', r => r.pos === null],
+    ['no-en', 'No English meaning', 'Thiếu nghĩa tiếng Anh', r => !r.meaning.trim()],
+    ['no-vi', 'No Vietnamese meaning', 'Thiếu nghĩa tiếng Việt', r => !r.meaning_vi.trim()],
+  ];
+  let filter = 'all', limit = 200;
+  try { const f = sessionStorage.getItem('chunom_entries_filter'); if (FILTERS.some(x => x[0] === f)) filter = f; } catch { /* storage blocked */ }
+
+  const pending = all.filter(r => r.updated_at).length;
+  $('count').replaceChildren(...(pending
+    ? [mk('b', { textContent: pending }), ' ', mk('span', { textContent: t('changes not yet in dict.csv', 'thay đổi chưa có trong dict.csv') })]
+    : [mk('span', { textContent: t('No changes: the table is the same as dict.csv.', 'Không có thay đổi: bảng giống dict.csv.') })]));
+
+  const plain = s => s.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd').toLowerCase();
+  const editUrl = r => `entry.html?c=${encodeURIComponent(r.nom)}&r=${encodeURIComponent(r.reading)}`;
+
+  const render = () => {
+    const test = FILTERS.find(f => f[0] === filter)[3], q = $('q').value.trim(), pq = plain(q);
+    const hits = all.filter(r => test(r) && (!q || r.nom.includes(q) || plain(r.reading).includes(pq) || plain(r.meaning).includes(pq) || plain(r.meaning_vi).includes(pq)));
+    $('filters').replaceChildren(...FILTERS.map(([key, en, vi, f]) => {
+      const b = mk('button', { type: 'button', className: key === filter ? 'on' : '' }, mk('span', { textContent: t(en, vi) }), mk('span', { className: 'n', textContent: all.filter(f).length }));
+      b.onclick = () => { filter = key; limit = 200; try { sessionStorage.setItem('chunom_entries_filter', key); } catch { /* storage blocked */ } render(); };
+      return b;
+    }));
+    $('rows').replaceChildren(...hits.slice(0, limit).map(r => {
+      const tr = mk('tr', {},
+        mk('td', { className: 'g', textContent: r.nom }),
+        mk('td', { className: 'r', lang: 'vi', textContent: r.reading }),
+        mk('td', { className: 'm' + (r.meaning ? '' : ' empty'), textContent: r.meaning || '—' }),
+        mk('td', { className: 'm' + (r.meaning_vi ? '' : ' empty'), lang: 'vi', textContent: r.meaning_vi || '—' }),
+        mk('td', { className: 'lv num', textContent: r.level && r.level !== '0' ? r.level : '' }),
+        mk('td', { className: 'rk num', textContent: r.rank ? '#' + r.rank : '' }),
+        mk('td', {}, r.pos === null ? mk('span', { className: 'st new', textContent: t('new', 'mới') }) : r.updated_at ? mk('span', { className: 'st changed', textContent: t('changed', 'đã sửa') }) : null));
+      tr.onclick = () => { location.href = editUrl(r); };
+      return tr;
+    }));
+    $('more').hidden = hits.length <= limit;
+    $('shown').textContent = t(`${Math.min(limit, hits.length)} of ${hits.length} shown`, `Hiện ${Math.min(limit, hits.length)} trên ${hits.length}`);
+  };
+  $('q').addEventListener('input', () => { limit = 200; render(); });
+  $('more').onclick = () => { limit += 500; render(); };
+  render();
+})();
+</script>
+</body>
+</html>
