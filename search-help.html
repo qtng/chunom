@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>About the search results</title>
+  <link rel="stylesheet" href="https://qatt.org/vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://qatt.org/css/site.css">
+  <link rel="stylesheet" href="https://qatt.org/vendor/bootstrap-icons/bootstrap-icons.min.css">
+  <script src="https://qatt.org/js/navigation.js"></script>
+  <style>
+    :root { --ink: #2b2118; --accent: #a8362a; --paper: #f7efdc; --line: #e4d9c0; --muted: #7b6c58; }
+    body { margin: 0; background: var(--paper); color: var(--ink); }
+    /* the header of the pages of qatt.org and the Chunom site (.hero): the look of the theme "classic"; other themes override it */
+    .hero {
+      background:
+        radial-gradient(60rem 22rem at 50% -6rem, rgba(168, 54, 42, .10), transparent 70%),
+        linear-gradient(180deg, var(--paper) 0%, #fffdf8 100%);
+      border-bottom: 1px solid #e8dcc0;
+      color: var(--ink);
+    }
+    .hero h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: clamp(2.2rem, 7vw, 3.6rem); letter-spacing: .01em; }
+    .hero .lead { max-width: 38rem; color: #4a3d30; }
+    main { max-width: 44rem; margin: 0 auto; padding: 0 1rem 2rem; }
+    .card-box { margin: 0 0 1rem; padding: 1rem 1.2rem; background: #fffdf8; border: 1px solid var(--line); border-radius: .7rem; box-shadow: 0 .35rem 1rem rgba(60, 40, 20, .14); }
+    .card-box h2 { font-size: 1.3rem; margin: .1rem 0 .6rem; }
+    .card-box p { margin: 0 0 .6rem; }
+    .card-box ol { margin: 0 0 .6rem; padding-left: 1.4rem; }
+    .card-box li + li { margin-top: .3rem; }
+    .card-box p, .card-box li { font-family: var(--bs-body-font-family), var(--font-cjk, "Pen"), serif; }
+    .dots { display: inline-flex; gap: 3px; vertical-align: middle; }
+    .dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
+    .dots i.on { background: var(--accent); }
+  </style>
+</head>
+<body>
+<header class="hero pt-4 pt-sm-5 pb-4 mb-4">
+  <div class="container text-center">
+    <h1 class="mb-3" data-vi="Về kết quả tìm kiếm">About the search results</h1>
+    <p class="lead mx-auto mb-0" data-vi="Cách trang chủ tìm và sắp xếp các chữ.">How the homepage finds and orders the characters.</p>
+  </div>
+</header>
+<main>
+  <article class="card-box">
+    <h2 data-vi="Thứ tự">Order</h2>
+    <p data-vi="Những chữ có cách đọc đúng như bạn đã gõ đứng đầu, sau đó là những chữ có giải nghĩa, rồi đến phần còn lại; trong mỗi nhóm, chữ thông dụng đứng trước, rồi đến cách đọc ngắn hơn.">Characters whose reading is exactly what you typed come first, then those with a meaning, then the rest; within each group the common characters come first, then the shorter readings.</p>
+    <p data-vi="Ngoài từ điển, trang còn tìm trong danh sách gợi ý của bộ gõ, nên cả những chữ chưa có mục riêng cũng được tìm thấy.">Besides the dictionary, the candidates of the input method are searched too, so characters without an entry of their own are found as well.</p>
+  </article>
+  <article class="card-box">
+    <h2 data-vi="Một dòng kết quả">A row</h2>
+    <p data-vi="Mỗi dòng có chữ, cách đọc bạn đã tìm và các cách đọc khác của chữ đó.">Every row has the character, the reading you searched and the other readings of the character.</p>
+    <p data-vi="Bên dưới là nghĩa của cách đọc này. Nếu cách đọc này chưa có nghĩa, trang hiện nghĩa của một cách đọc khác, với cách đọc đó viết nghiêng ở phía trước.">Below it is the meaning of this reading. If this reading has no meaning yet, the meaning of another reading is shown, with that reading in italics before it.</p>
+    <p data-vi="Tiếp theo là vài từ có chữ này; bấm vào một từ để tìm từ đó.">Then come a few words with the character; a click on a word searches it.</p>
+    <p data-vi="Ba chấm bên phải cho biết chữ xuất hiện bao nhiêu lần trong các văn bản của Tủ sách: một chấm là ít nhất một lần, hai chấm là từ 20 lần, ba chấm là từ 100 lần.">The three dots on the right tell how often the character occurs in the texts of the Bookshelf: one dot at least once, two dots 20 times or more, three dots 100 times or more.</p>
+    <p class="text-center"><span class="dots"><i class="on"></i><i></i><i></i></span> &nbsp; <span class="dots"><i class="on"></i><i class="on"></i><i></i></span> &nbsp; <span class="dots"><i class="on"></i><i class="on"></i><i class="on"></i></span></p>
+  </article>
+  <article class="card-box">
+    <h2 data-vi="Nhiều chữ">Several characters</h2>
+    <p data-vi="Một từ có thể gõ hoặc viết tay bằng âm tiết, bằng chữ, hay cả hai lẫn nhau, ví dụ “trăm 𢆥” tìm ra 𤾓𢆥 trăm năm.">A word may be typed or written by hand in syllables, in characters or both mixed: “trăm 𢆥” finds 𤾓𢆥 trăm năm.</p>
+    <p data-vi="Nếu không có từ nào khớp với toàn bộ, trang hiện từng phần một, mỗi phần dưới một tiêu đề riêng.">If nothing fits as a whole, its parts are shown one by one, each under a heading of its own.</p>
+  </article>
+  <article class="card-box">
+    <h2 data-vi="Hai dạng, một dòng">Two forms, one row</h2>
+    <p data-vi="Nhiều chữ có hai dạng chỉ khác nhau ở một bộ phận giản thể, ví dụ 讠 và 訁, 钅 và 釒, 变 và 變.">Many characters exist in two forms that differ only in a simplified part, such as 讠 and 訁, 钅 and 釒, 变 and 變.</p>
+    <p data-vi="Nếu ít nhất ba phần tư cách đọc của một dạng cũng là cách đọc của dạng kia, hai dạng chung một dòng. Dạng kia được ghi bên dưới với “cũng như chữ”, hoặc “giản thể của chữ” khi dạng đứng đầu là giản thể của nó; bấm vào để mở chữ đó.">If at least three quarters of the readings of one form are readings of the other too, both share one row. The other form is named below it with “also written”, or with “simplified form of” when the leading form is its simplification; a click opens it.</p>
+    <p data-vi="Dạng nào đứng đầu là do các văn bản tiếng Việt quyết định, không phải truyền thống Trung Hoa:">Which form leads is decided by the Vietnamese texts, not by the Chinese tradition:</p>
+    <ol>
+      <li data-vi="dạng xuất hiện nhiều hơn trong các văn bản của Tủ sách;">the form that occurs more often in the texts of the Bookshelf;</li>
+      <li data-vi="nếu hai dạng xuất hiện như nhau: dạng có trong từ điển, không chỉ trong danh sách gợi ý của bộ gõ;">if both are equally frequent: the form that is in the dictionary, not only among the candidates of the input method;</li>
+      <li data-vi="sau đó là dạng có nhiều cách đọc hơn;">then the form with more readings;</li>
+      <li data-vi="chỉ sau cùng mới đến dạng phồn thể.">only then the traditional form.</li>
+    </ol>
+    <p data-vi="Dạng mà chính bạn tìm luôn đứng đầu. Với một cách đọc chỉ một trong hai dạng có, dạng đó được hiện riêng.">A form that you searched for yourself always leads. For a reading that only one of the two forms has, that form is shown alone.</p>
+  </article>
+  <p class="text-center"><a class="btn btn-quiet btn-pill" href="./"><i class="bi bi-search" aria-hidden="true"></i> <span data-vi="Về trang tìm kiếm">Back to the search</span></a></p>
+</main>
+</body>
+</html>
