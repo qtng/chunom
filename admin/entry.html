@@ -106,7 +106,7 @@
         <span class="hint" id="merge-hint" hidden data-vi="Bấm vào các khung cùng một nghĩa.">Click the boxes that mean the same.</span>
       </div>
       <div class="concepts" id="concepts"></div>
-      <p class="hint mt-2 mb-0" id="concepts-src">Senses: Wiktionary (CC BY-SA 4.0).</p>
+      <p class="hint mt-2 mb-0" id="concepts-src">Senses: Wiktionary (CC BY-SA 4.0), Hồ Ngọc Đức, Free Vietnamese Dictionary Project (GPL).</p>
     </section>
     <p class="hint" data-vi="Thay đổi được lưu trong cơ sở dữ liệu; bạn thấy chúng ngay trên trang. Khách truy cập chỉ thấy sau khi đồng bộ vào dict.csv.">Changes are saved in the database; you see them at once on the site. Visitors see them only after the sync into dict.csv.</p>
   </div>
@@ -171,6 +171,7 @@
   // a concept holds senses of any language and source, none leads: merge concepts that mean the same (dict_merge_concepts), detach a sense (dict_split_sense)
   const HOW = { source: ['from the source', 'theo nguồn'], model: ['proposal', 'đề xuất'] };
   const mk = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(k => k != null && k !== '')); return n; };
+  const SRC = { 'wikt-en': 'Wikt', 'wikt-vi': 'Wikt', 'hnd-ve': 'HNĐ', 'hnd-vf': 'HNĐ', chunom: 'chunom.org' };
   const COLS = 'id,source,concept,word,pos,etym,ord,nom,gloss,lang,examples,synonyms';
   let meaningsFor = null, merging = null;   // merging: the concepts picked (in the order of the clicks) while merging
   const pageLang = () => (window.Lang?.current === 'vi' ? 'vi' : 'en');
@@ -211,7 +212,7 @@
         [pos.join(', '), head.etym ? t('etymology ', 'từ nguyên ') + head.etym : null, words.join(', ')].filter(Boolean).join(' · '),
         noms.length ? ' · Wiktionary: ' : '', ...noms.flatMap(n => [mk('span', { className: 'nom' + (n === row.nom ? ' hit' : ''), textContent: n }), ' ']));
       const body = mk('div', { className: 'body' }, meta, ...it.list.map(s => {
-        const line = mk('div', { className: 'sense ' + s.lang }, mk('span', { className: 'lang', textContent: s.lang.toUpperCase(), title: s.source }),
+        const line = mk('div', { className: 'sense ' + s.lang }, mk('span', { className: 'lang', textContent: s.lang.toUpperCase() + ' · ' + (SRC[s.source] || s.source), title: s.source }),
           mk('span', { className: 'gl', lang: s.lang, textContent: s.gloss }));
         if (it.list.length > 1) {
           const d = mk('button', { type: 'button', className: 'btn btn-quiet btn-pill btn-sm detach', textContent: t('Detach', 'Tách ra'), title: t('Make this sense a concept of its own', 'Tách nghĩa này thành một khái niệm riêng') });
@@ -249,7 +250,7 @@
       return div;
     };
     $('concepts').replaceChildren(...items.map(render1));
-    if (!items.length) $('concepts').append(mk('div', { className: 'hint', textContent: t('Wiktionary has no sense for this reading.', 'Wiktionary không có nghĩa cho cách đọc này.') }));
+    if (!items.length) $('concepts').append(mk('div', { className: 'hint', textContent: t('The dictionaries have no sense for this reading.', 'Các từ điển không có nghĩa cho cách đọc này.') }));
     $('concepts').dataset.linked = JSON.stringify([...linked.keys()]);
   };
   const mergeBar = () => {
