@@ -201,6 +201,21 @@
     #results .search-part { margin: 1rem 0 .45rem; padding-bottom: .2rem; border-bottom: 1px solid var(--line); font-size: 1.15rem; font-weight: 600; color: var(--ink); }
     #results .search-note + .search-part { margin-top: 0; }
     #results .search-none { margin-bottom: .6rem; }
+    #results .result-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: .9rem; align-items: start; padding: .55rem .85rem; margin-bottom: .45rem !important; }
+    #results .result-glyph { font-family: var(--font-cjk), serif; font-size: 2.3rem; line-height: 1.1; }
+    #results .result-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: .1rem .5rem; }
+    #results .result-reading { font-weight: 700; }
+    #results .result-also { font-size: .82rem; color: var(--muted); }
+    #results .result-meaning, #results .result-word { font-family: var(--bs-body-font-family), var(--font-cjk, "Pen"), serif; }
+    #results .result-meaning { font-size: .9rem; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    #results .result-meaning.other { opacity: .8; }
+    #results .result-words { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .3rem; }
+    #results .result-word { border: 1px solid var(--line); border-radius: 1rem; padding: .05rem .55rem; font-size: .8rem; background: color-mix(in srgb, var(--paper) 60%, Canvas); color: var(--ink); white-space: nowrap; }
+    #results .result-word:hover { border-color: var(--cinnabar); }
+    #results .result-word .g { font-family: var(--font-cjk), serif; font-size: .95rem; margin-right: .25rem; }
+    #results .result-freq { display: flex; gap: 3px; padding-top: .55rem; }
+    #results .result-freq i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
+    #results .result-freq i.on { background: var(--cinnabar); }
     #results .list-group-item { background: color-mix(in srgb, Canvas 85%, transparent); border: 1px solid var(--line); border-radius: .8rem !important; margin-bottom: .6rem; color: var(--ink); }
     #results .list-group-item-action:hover { background: Canvas; border-color: var(--cinnabar); }
     .badge-rank { border-color: var(--field); color: var(--muted); }
@@ -392,6 +407,11 @@ class ChunomDict {
     this.qnHiddenKey = 'chunom_qn_hidden';
     this.telexKey = 'chunom_telex';
     this.data = [];
+    this.freq = new Map();   // how often a character is in the texts (the frequencies of the handwriting: the Bookshelf and more)
+    fetch('/chunom/js/handwriting/frequency.txt').then(r => r.ok ? r.text() : '').then(txt => {
+      for (const line of txt.split('\n')) { if (!line || line[0] === '#') continue; const [ch, n, kind] = line.split('\t'); if (!kind) this.freq.set(ch, +n); }
+      if (this.searchInput.value.trim()) this.search(this.searchInput.value);
+    }).catch(() => {});
     // Früherer CSV-Cache; der HTTP-Cache genügt
     localStorage.removeItem('chunom_dict_data');
     localStorage.removeItem('chunom_dict_timestamp');
@@ -724,7 +744,8 @@ class ChunomDict {
     const group = row => row[0].trim().toLowerCase() === query || row[1] === query ? 0 : row[2] ? 1 : 2;
     const rank = row => parseInt(row[5]) || Infinity;
     rows.sort((a, b) => group(a) - group(b) || rank(a) - rank(b) || a[0].trim().length - b[0].trim().length);
-    return rows;
+    const seen = new Set();   // one row per glyph (its other readings are shown in it)
+    return rows.filter(row => !seen.has(row[1]) && seen.add(row[1]));
   }
 
   // the input in syllables and characters: split at spaces (also the ideographic one of the pad) and between Latin and Han, every Han
@@ -793,18 +814,46 @@ class ChunomDict {
     this.resultsContainer.append(...items);
     this.resultsClip.reset();
   }
+  // a result: the glyph on the left; the reading, the other readings of the glyph, the meaning (of this reading; else of another one, with that
+  // reading before it), the words with the glyph (chips that search them); on the right how often the character is in the texts (three dots)
   createResultItem(row) {
-    const [quocNgu, nom, meaning, id] = [row[0], row[1], row[2], row[5]];
-    const item = el('div', { className: 'list-group-item list-group-item-action py-3' },
-      el('div', { className: 'd-flex w-100 align-items-center mb-1' },
-        el('div', { className: 'me-auto d-flex align-items-center' },
-          el('span', { className: 'fs-2 me-2' }, this.nomChars(nom)),
-          el('span', { className: 'text-secondary fw-bold qn-text', lang: 'vi', textContent: quocNgu }))),
-      el('div', { className: 'd-flex justify-content-between align-items-center w-100' },
-        el('p', { className: 'mb-0 text-secondary small text-truncate flex-grow-1', textContent: meaning }),
-        id && el('span', { className: 'badge badge-rank ms-2', textContent: `#${id}` })));
+    const [quocNgu, nom, meaning, id] = [row[0], row[1], row[2], row[5]], reading = quocNgu.trim(), single = Array.from(nom).length === 1;
+    const own = this.byGlyph().get(nom) || [], ime = window.VietIme ? VietIme.lookupGlyph(nom).filter(e => e.glyph === nom) : [];
+    const others = [...new Set(own.map(r => r[0].trim()).concat(ime.map(e => e.reading)))].filter(r => r && r !== reading);
+    let text = meaning, from = null;
+    if (!text) text = (ime.find(e => e.reading === reading && e.definition) || {}).definition;
+    if (!text) {   // a meaning of another reading: said with that reading
+      const other = own.find(r => r[2] && r[0].trim() !== reading) || ime.find(e => e.definition && e.reading !== reading);
+      if (other) { text = other[2] || other.definition; from = (other[0] || other.reading).trim(); }
+    }
+    const words = single ? own.length || ime.length ? this.wordsWith(nom).slice(0, matchMedia('(max-width: 575.98px)').matches ? 3 : 5) : [] : [];
+    const n = single ? this.freq.get(nom) : undefined, level = n >= 100 ? 3 : n >= 20 ? 2 : n > 0 ? 1 : 0;
+    const item = el('div', { className: 'list-group-item list-group-item-action result-row' },
+      el('span', { className: 'result-glyph' }, this.nomChars(nom)),
+      el('div', { className: 'result-body' },
+        el('div', { className: 'result-head' },
+          el('span', { className: 'result-reading qn-text', lang: 'vi', textContent: quocNgu }),
+          others.length ? el('span', { className: 'result-also qn-text', lang: 'vi', textContent: '· ' + others.slice(0, 5).join(', ') }) : null),
+        text ? el('div', { className: 'result-meaning' + (from ? ' other' : '') }, from ? el('i', { className: 'qn-text', lang: 'vi', textContent: from + ': ' }) : null, text) : null,
+        words.length ? el('div', { className: 'result-words' }, words.map(w => {
+          const chip = el('button', { type: 'button', className: 'result-word' }, el('span', { className: 'g', textContent: w[1] }), el('span', { className: 'qn-text', lang: 'vi', textContent: w[0] }));
+          chip.addEventListener('click', e => { e.stopPropagation(); this.searchInput.value = w[1]; this.search(w[1]); });
+          return chip;
+        })) : null),
+      n !== undefined ? el('span', { className: 'result-freq', title: Lang.t(`${n}× in the texts of the Bookshelf`, `${n} lần trong các văn bản của Tủ sách`) },
+        [1, 2, 3].map(i => el('i', { className: i <= level ? 'on' : '' }))) : el('span'));
     this.makeActivatable(item, () => this.showDetails(id, nom, row));
     return item;
+  }
+  // the entries of dict.csv by glyph (built once)
+  byGlyph() {
+    if (!this.glyphIndex) { this.glyphIndex = new Map(); for (const r of this.data) { const a = this.glyphIndex.get(r[1]); if (a) a.push(r); else this.glyphIndex.set(r[1], [r]); } }
+    return this.glyphIndex;
+  }
+  // the words of dict.csv (2 to 4 characters) with the character, the common ones first
+  wordsWith(ch) {
+    const rank = r => parseInt(r[5]) || Infinity, seen = new Set();
+    return this.data.filter(r => r[1] !== ch && r[1].includes(ch) && Array.from(r[1]).length <= 4 && !seen.has(r[1]) && seen.add(r[1])).sort((a, b) => rank(a) - rank(b));
   }
 }
 let dict;
