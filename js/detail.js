@@ -101,13 +101,6 @@ const STYLE = `
 #detailModal .compounds .cp { border: 1px solid var(--bs-border-color); background: none; border-radius: 999px; padding: .1rem .6rem; color: inherit; line-height: 1.5; }
 #detailModal .compounds .cp:hover { border-color: var(--dm-cinnabar); color: var(--dm-cinnabar); }
 #detailModal .compounds .cp .n { font-family: var(--font-cjk, "Pen"), serif; margin-right: .35em; }
-#detailModal .compounds .cp-rows { display: flex; flex-direction: column; margin-bottom: .75rem; }
-#detailModal .compounds .cp-row { display: flex; align-items: baseline; gap: .5rem; border: 0; border-bottom: 1px solid var(--bs-border-color); background: none; color: inherit; text-align: left; padding: .4rem 0; }
-#detailModal .compounds .cp-row:hover .cp-w { color: var(--dm-cinnabar); }
-#detailModal .compounds .cp-w { flex: 0 0 auto; white-space: nowrap; }
-#detailModal .compounds .cp-w .n { font-family: var(--font-cjk, "Pen"), serif; font-size: 1.15em; margin-right: .35em; }
-#detailModal .compounds .cp-m { flex: 1 1 auto; min-width: 0; color: var(--bs-secondary-color); font-size: .875em; }
-#detailModal .compounds .cp-m .alt { opacity: .75; }
 #detailModal .compounds .cp-more { border: 0; background: none; padding: 0 .2rem; color: var(--bs-secondary-color); text-decoration: underline dotted; }
 #detailModal .bonet-box { display: flex; align-items: center; gap: .75rem; }
 #detailModal .bonet-box a:hover { color: var(--dm-cinnabar) !important; }
@@ -759,8 +752,8 @@ class ChunomDetail {
     const vi = (typeof Lang !== 'undefined' ? Lang.current : document.documentElement.lang) === 'vi';
     const meant = words.filter(w => meanings[`${w.glyph}|${w.reading}`]);
     const rest = words.filter(w => !meanings[`${w.glyph}|${w.reading}`]);
-    const ROWS = 12;
-    const row = w => {
+    // they go into the list of the entries of dict.csv, in the same look (after them: they have no rank)
+    const item = w => {
       const m = meanings[`${w.glyph}|${w.reading}`];
       const [a, b] = vi ? [m.vi, m.en] : [m.en, m.vi];
       // the parts of the senses, without a leading "(…)", each once (the sources often say the same), at most four
@@ -772,24 +765,22 @@ class ChunomDetail {
         if (t && !seenPart.has(k)) { seenPart.add(k); partsOf.push(t); }
       }
       const senses = partsOf.slice(0, 4).join('; ');
-      const r = el('button', { type: 'button', className: 'cp-row' },
-        el('span', { className: 'cp-w', lang: 'vi' }, el('span', { className: 'n', textContent: w.glyph }), w.reading),
-        el('span', { className: 'cp-m', lang: a ? (vi ? 'vi' : 'en') : (vi ? 'en' : 'vi'), textContent: senses }));
-      r.addEventListener('click', () => this.showDetails(null, w.glyph, [w.reading, w.glyph, senses]));
-      return r;
+      const it = el('div', { className: 'list-group-item list-group-item-action py-3 px-0 cp-entry' },
+        el('div', { className: 'd-flex align-items-center justify-content-between mb-1' },
+          el('div', { className: 'd-flex align-items-center flex-wrap' }, this.entryNom(w.glyph, w.reading), this.reading(w.reading))),
+        el('div', { className: 'd-flex justify-content-between align-items-center w-100' },
+          el('div', { className: 'text-secondary small text-truncate flex-grow-1', textContent: senses })));
+      this.makeActivatable(it, () => this.showDetails(null, w.glyph, [w.reading, w.glyph, senses]));
+      return it;
     };
     const parts = [];
     if (meant.length) {
-      const rows = el('div', { className: 'cp-rows' }, ...meant.slice(0, ROWS).map(row));
-      if (meant.length > ROWS) {
-        const more = el('button', { type: 'button', className: 'cp-more small align-self-start mt-1' },
-          el('span', { 'data-vi': 'Xem tất cả', textContent: 'Show all' }), ` (${meant.length})`);
-        more.addEventListener('click', () => { more.remove(); rows.append(...meant.slice(ROWS).map(row)); });
-        rows.append(more);
-      }
-      parts.push(el('div', { className: 'small text-secondary mb-2' },
-        el('span', { 'data-vi': 'Từ ghép', textContent: 'Compound words' }), ` (${meant.length})`), rows);
+      let group = box.parentElement?.querySelector(':scope > .list-group');
+      if (!group) { group = el('div', { className: 'list-group list-group-flush border-top' }); box.before(group); }
+      group.querySelectorAll('.cp-entry').forEach(e => e.remove());
+      group.append(...meant.map(item));
     }
+    box.hidden = !rest.length;
     if (!rest.length) return box.replaceChildren(...parts);
     words.splice(0, words.length, ...rest);
     const FIRST = 24;
