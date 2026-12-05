@@ -108,7 +108,6 @@ const STYLE = `
 #detailModal .compounds .cp-w .n { font-family: var(--font-cjk, "Pen"), serif; font-size: 1.15em; margin-right: .35em; }
 #detailModal .compounds .cp-m { flex: 1 1 auto; min-width: 0; color: var(--bs-secondary-color); font-size: .875em; }
 #detailModal .compounds .cp-m .alt { opacity: .75; }
-#detailModal .compounds .cp-ai { font-size: .75rem; color: var(--bs-secondary-color); margin: -.25rem 0 .75rem; }
 #detailModal .compounds .cp-more { border: 0; background: none; padding: 0 .2rem; color: var(--bs-secondary-color); text-decoration: underline dotted; }
 #detailModal .bonet-box { display: flex; align-items: center; gap: .75rem; }
 #detailModal .bonet-box a:hover { color: var(--dm-cinnabar) !important; }
@@ -265,16 +264,6 @@ class ChunomDetail {
   /** The meanings of the compound words { "glyph|reading": { vi: [...], en: [...] } } (js/compounds.json, checked by AI, loaded once; {} when it cannot be loaded). */
   static loadCompounds() {
     return ChunomDetail.#compounds ??= fetch(new URL('compounds.json', BASE)).then(r => r.ok ? r.json() : {}).then(d => d.words || {}).catch(() => ({}));
-  }
-
-  /** The preview of the meanings of the compounds: ?cp=1 turns it on (kept in localStorage.chunomCp), ?cp=0 off. */
-  static get compoundPreview() {
-    try {
-      const q = new URLSearchParams(location.search).get('cp');
-      if (q === '1') localStorage.setItem('chunomCp', '1');
-      if (q === '0') localStorage.removeItem('chunomCp');
-      return localStorage.getItem('chunomCp') === '1';
-    } catch (e) { return false; }
   }
 
   static loadScript(src, ready) {
@@ -757,7 +746,7 @@ class ChunomDetail {
   // of dict.csv: the glyphs and the reading, a click opens their details; the first 24, the rest behind "Show all"
   async renderCompounds(box, mainNom, listed) {
     const seen = new Set(listed), words = [];
-    const meanings = ChunomDetail.compoundPreview ? await ChunomDetail.loadCompounds() : {};
+    const meanings = await ChunomDetail.loadCompounds();
     if (this.currentNom !== mainNom) return;
     for (const r of window.VietIme?.lookupGlyph?.(mainNom) || []) {
       if (r.source === 'legacy' || [...r.glyph].length < 2 || seen.has(r.glyph)) continue;
@@ -799,8 +788,7 @@ class ChunomDetail {
         rows.append(more);
       }
       parts.push(el('div', { className: 'small text-secondary mb-2' },
-        el('span', { 'data-vi': 'Từ ghép', textContent: 'Compound words' }), ` (${meant.length})`), rows,
-        el('div', { className: 'cp-ai' }, el('span', { 'data-vi': 'Nghĩa do AI kiểm tra theo chữ viết', textContent: 'Meanings checked against the characters by AI' })));
+        el('span', { 'data-vi': 'Từ ghép', textContent: 'Compound words' }), ` (${meant.length})`), rows);
     }
     if (!rest.length) return box.replaceChildren(...parts);
     words.splice(0, words.length, ...rest);
