@@ -206,13 +206,10 @@
     #results .result-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: .1rem .5rem; }
     #results .result-reading { font-weight: 700; }
     #results .result-also { font-size: .82rem; color: var(--muted); }
-    #results .result-forms { font-size: .82rem; color: var(--muted); }
-    .results-help { margin: .4rem 0 1rem; font-size: .9rem; color: var(--muted); }
-    .results-help summary { cursor: pointer; color: var(--ink); width: max-content; }
-    .results-help h3 { font-size: .95rem; font-weight: 600; color: var(--ink); margin: .9rem 0 .25rem; }
-    .results-help p, .results-help ol { margin-bottom: .4rem; }
-    .results-help p { font-family: var(--bs-body-font-family), var(--font-cjk, "Pen"), serif; }
-    #results .result-forms .nom-char { font-family: var(--font-cjk), serif; font-size: 1.05rem; color: var(--ink); cursor: pointer; }
+    #results .result-forms { display: flex; flex-wrap: wrap; gap: .3rem; margin: .2rem 0 .1rem; }
+    #results .result-forms .form { display: inline-flex; align-items: center; gap: .3rem; padding: 0 .55rem 0 .5rem; border-left: 3px solid var(--cinnabar); border-radius: .25rem;
+      background: color-mix(in srgb, var(--cinnabar) 8%, Canvas); font-size: .8rem; font-style: italic; color: var(--ink); }
+    #results .result-forms .nom-char { font-family: var(--font-cjk), serif; font-size: 1.25rem; font-style: normal; line-height: 1.3; cursor: pointer; }
     #results .result-forms .nom-char:hover { color: var(--cinnabar); }
     #results .result-meaning, #results .result-word { font-family: var(--bs-body-font-family), var(--font-cjk, "Pen"), serif; }
     #results .result-meaning { font-size: .9rem; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -319,25 +316,8 @@
 
     <div class="home-main">
     <div id="results" class="list-group w-100"></div>
-    <!-- how the results are found and ordered (shown below results) -->
-    <details id="results-help" class="results-help" hidden>
-      <summary><i class="bi bi-info-circle" aria-hidden="true"></i> <span data-vi="Về kết quả tìm kiếm">About the results</span></summary>
-      <h3 data-vi="Thứ tự">Order</h3>
-      <p>Characters whose reading is exactly what you typed come first, then those with a meaning, then the rest; within each group the common characters first, then the shorter readings. Besides the dictionary, the candidates of the input method are searched too, so characters without an entry of their own are found as well.</p>
-      <h3 data-vi="Một dòng">A row</h3>
-      <p>The character with the reading you searched and its other readings; the meaning of this reading, or, if it has none, the meaning of another reading, with that reading in italics before it; a few words with the character (a click searches them). The dots on the right tell how often the character occurs in the texts of the Bookshelf: one dot at least once, two dots 20 times or more, three dots 100 times or more.</p>
-      <h3 data-vi="Nhiều chữ">Several characters</h3>
-      <p>A word may be typed or written in syllables, characters or both (“trăm 𢆥”). If nothing fits as a whole, its parts are shown one by one, each under a heading.</p>
-      <h3 data-vi="Hai dạng, một dòng">Two forms, one row</h3>
-      <p>Many characters exist in two forms that differ only in a simplified part (讠 and 訁, 钅 and 釒, 变 and 變 …). If at least three quarters of the readings of one form are readings of the other too, both share one row, and the other form is shown as “also written” (a click opens it). Which form leads is decided by the Vietnamese texts, not by the Chinese tradition:</p>
-      <ol>
-        <li>the form that occurs more often in the texts of the Bookshelf;</li>
-        <li>if both are equally frequent: the form that is in the dictionary, not only among the candidates of the input method;</li>
-        <li>then the form with more readings;</li>
-        <li>only then the traditional form.</li>
-      </ol>
-      <p>A form that you searched for yourself always leads. For a reading that only one of the two forms has, that form is shown alone.</p>
-    </details>
+    <!-- how the results are found and ordered: search-help.html (shown below results) -->
+    <p id="results-help" class="results-help" hidden><a href="search-help"><i class="bi bi-info-circle" aria-hidden="true"></i> <span data-vi="Về kết quả tìm kiếm">About the results</span></a></p>
     
     <!-- Tabs nach Rang und Level, aufgebaut in renderDiscoveryLists() -->
     <div id="discovery" class="mt-4 mb-5"></div>
@@ -782,6 +762,8 @@ class ChunomDict {
     for (const r of ra) if (rb.has(r)) shared++;
     return shared / ra.size >= .75 || shared / rb.size >= .75;
   }
+  // whether a is the simplified form of b (a pair of js/form_pairs.json in this order)
+  simplifiedOf(a, b) { return (this.forms.get(a) || []).some(([o, t]) => o === b && t === b); }
   // the main form of a pair: the one that is more frequent in the texts; then the one in the dictionary (dict.csv); then the one with more
   // readings; only then the traditional one
   mainForm(a, b) {
@@ -923,8 +905,10 @@ class ChunomDict {
       el('div', { className: 'result-body' },
         el('div', { className: 'result-head' },
           el('span', { className: 'result-reading qn-text', lang: 'vi', textContent: quocNgu }),
-          others.length ? el('span', { className: 'result-also qn-text', lang: 'vi', textContent: '· ' + others.slice(0, 5).join(', ') }) : null,
-          row.also ? el('span', { className: 'result-forms' }, el('span', { 'data-vi': 'cũng viết', textContent: 'also written' }), ' ', this.nomChars(row.also.join(''))) : null),
+          others.length ? el('span', { className: 'result-also qn-text', lang: 'vi', textContent: '· ' + others.slice(0, 5).join(', ') }) : null),
+        row.also ? el('div', { className: 'result-forms' }, row.also.map(o => el('span', { className: 'form' },
+          this.simplifiedOf(nom, o) ? el('span', { 'data-vi': 'giản thể của chữ', textContent: 'simplified form of' }) : el('span', { 'data-vi': 'cũng như chữ', textContent: 'also written' }),
+          ' ', this.nomChars(o)))) : null,
         text ? el('div', { className: 'result-meaning' + (from ? ' other' : '') }, from ? el('i', { className: 'qn-text', lang: 'vi', textContent: from + ': ' }) : null, text) : null,
         words.length ? el('div', { className: 'result-words' }, words.map(w => {
           const chip = el('button', { type: 'button', className: 'result-word' }, el('span', { className: 'g', textContent: w[1] }), el('span', { className: 'qn-text', lang: 'vi', textContent: w[0] }));
