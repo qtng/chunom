@@ -261,7 +261,7 @@ class ChunomDetail {
     return ChunomDetail.#bonetReadings ??= sealedJson(new URL('../dict/data/bonet-readings.json.sealed', BASE));
   }
 
-  /** The meanings of the compound words { "glyph|reading": { vi: [...], en: [...] } } (js/compounds.json, checked by AI, loaded once; {} when it cannot be loaded). */
+  /** The meanings of the compound words { "glyph|reading": { vi: [...], en: [...] } } (js/compounds.json, checked by AI, all of them, loaded once; {} when it cannot be loaded). */
   static loadCompounds() {
     return ChunomDetail.#compounds ??= fetch(new URL('compounds.json', BASE)).then(r => r.ok ? r.json() : {}).then(d => d.words || {}).catch(() => ({}));
   }
