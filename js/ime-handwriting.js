@@ -9,7 +9,9 @@ again), a tap on another candidate takes that one. The candidates stay after tak
 on the pad takes at once, with the candidates of a character taken it keeps that one (both times the row shows the symbols again), else it
 writes an ideographic space. ⏸ stops the automatic taking (kept in this browser). While the pad is empty and no candidates are open, the row shows
 symbols (。 、 ？ ！ 𖿱 𖿰 〈 〉 「 」 【 】 and the IDS characters ⿰–⿻), a tap writes one. While the pad is open the
-field keeps the focus and the caret but asks for no keyboard (inputmode none), so that the keyboard of a phone stays closed.
+field keeps the focus and the caret but asks for no keyboard (inputmode none), so that the keyboard of a phone stays closed. A tap on the field
+switches to typing: what is written is taken, the pad is emptied, the field asks for its keyboard again (a phone or tablet opens it; a box over
+the page closes, a pad in the page stays); the first stroke on the pad switches back (the keyboard closes).
 
 The recognizer is the model of the app and of the keyboard NomKey (the sealed file js/handwriting-model.sealed, opened by sealed.js of qatt.org),
 computed in a worker (handwriting/worker.js, with handwriting/seqconv.wasm); the candidates are weighed with how often a character is in the
@@ -157,6 +159,7 @@ texts (handwriting/frequency.txt) and how often it was taken here, and put in th
     let isOpen = false, strokes = [], current = null, list = [], pending = null, taken = null, settle = false;   // settle: the space took it: the symbols come back
     let preview = null;   // { from, ch }: the first candidate written into the field, selected (no input event, no undo step)
     let asked = 0, answered = 0, busy = false, takeWhenAnswered = false, ours = false, savedMode = null;
+    let typing = false;   // a tap on the field: the pad stays (in the page) but the keyboard is used until the next stroke
 
     // ---- the field
     const caret = () => preview ? preview.from : field.selectionStart;
@@ -187,7 +190,26 @@ texts (handwriting/frequency.txt) and how often it was taken here, and put in th
     }
     const use = (cp, d) => { const n = (store.use[cp] || 0) + d; if (n > 0) store.use[cp] = n; else delete store.use[cp]; save(); };
     target.addEventListener('input', () => { if (!ours) { preview = null; taken = null; if (!strokes.length && list.length) { list = []; showCands(); } } });
-    target.addEventListener('pointerdown', () => { if (isOpen && strokes.length) take(); });
+    target.addEventListener('pointerdown', () => { if (isOpen && !typing) toTyping(); });
+    const noKeyboard = () => { if (field.tagName === 'INPUT' || field.tagName === 'TEXTAREA') field.setAttribute('inputmode', 'none'); };
+    const ownKeyboard = () => { if (field.tagName === 'INPUT' || field.tagName === 'TEXTAREA') { if (savedMode == null) field.removeAttribute('inputmode'); else field.setAttribute('inputmode', savedMode); } };
+    // to the keyboard: the character written is taken, the pad emptied; blur and focus in this tap open the keyboard of a phone
+    function toTyping() {
+      if (strokes.length) { settle = true; take(); } else clearPad();
+      list = []; taken = null; showCands();
+      if (!inline) { close(); return; }
+      typing = true; el.classList.add('typing');
+      ownKeyboard();
+      target.blur(); target.focus({ preventScroll: true });
+      ime.refresh();
+    }
+    // back to the pad (the first stroke): the keyboard closes
+    function toPad() {
+      typing = false; el.classList.remove('typing');
+      noKeyboard();
+      ime.hide();
+      target.blur(); target.focus({ preventScroll: true });
+    }
     target.addEventListener('keydown', e => {
       if (!isOpen) return;
       // Esc: the strokes go, then the pad closes (a pad in the page only where a pen opens it again)
@@ -321,6 +343,7 @@ texts (handwriting/frequency.txt) and how often it was taken here, and put in th
     canvas.addEventListener('pointerdown', e => {
       if (e.button > 0) return;
       e.preventDefault(); canvas.setPointerCapture(e.pointerId);
+      if (typing) toPad();
       engineFor();   // the model is read now if not yet (handwritingLazy)
       stopTimer();
       if (!strokes.length && taken) { list = []; taken = null; }   // a new character: the candidates of the one before go
@@ -391,6 +414,7 @@ texts (handwriting/frequency.txt) and how often it was taken here, and put in th
       if (openPad) openPad.close();
       isOpen = true; openPad = api;
       ime.hide();
+      typing = false; el.classList.remove('typing');
       if (field.tagName === 'INPUT' || field.tagName === 'TEXTAREA') { savedMode = field.getAttribute('inputmode'); field.setAttribute('inputmode', 'none'); }
       if (document.activeElement !== target) target.focus({ preventScroll: true });
       el.style.setProperty('--vietime-font', ime.list.style.getPropertyValue('--vietime-font'));
@@ -416,15 +440,15 @@ texts (handwriting/frequency.txt) and how often it was taken here, and put in th
       if (!isOpen) return;
       if (strokes.length && pending && !store.paused) take(); else clearPad();
       list = []; taken = null; showCands();
-      isOpen = false; el.hidden = true; if (openPad === api) openPad = null;
-      if (savedMode == null) field.removeAttribute('inputmode'); else field.setAttribute('inputmode', savedMode);
+      isOpen = false; typing = false; el.classList.remove('typing'); el.hidden = true; if (openPad === api) openPad = null;
+      ownKeyboard();
       if (!inline) {
         document.removeEventListener('pointerdown', onOutside, true);
         removeEventListener('resize', place); removeEventListener('scroll', place, true);
       }
       ime.handwritingChanged(false);
     }
-    const api = { open, close, get isOpen() { return isOpen; } };
+    const api = { open, close, get isOpen() { return isOpen; }, get typing() { return typing; } };
     return api;
   }
 

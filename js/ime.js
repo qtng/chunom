@@ -803,7 +803,7 @@
 
 		refresh() {
 			const { candidates, candidateHook, renderItem } = this.options;
-			if (!(candidates || renderItem) || document.activeElement != this.target || this.handwritingOpen) return this.hide();
+			if (!(candidates || renderItem) || document.activeElement != this.target || (this.handwritingOpen && !this.hw.typing)) return this.hide();
 			const current = this.currentWord();
 			// while a mobile keyboard composes, the word is still raw Telex
 			const word = current && (this.composing && this.options.telex ? telexWord(current.word, this.mode) : current.word);
