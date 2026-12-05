@@ -101,6 +101,14 @@ const STYLE = `
 #detailModal .compounds .cp { border: 1px solid var(--bs-border-color); background: none; border-radius: 999px; padding: .1rem .6rem; color: inherit; line-height: 1.5; }
 #detailModal .compounds .cp:hover { border-color: var(--dm-cinnabar); color: var(--dm-cinnabar); }
 #detailModal .compounds .cp .n { font-family: var(--font-cjk, "Pen"), serif; margin-right: .35em; }
+#detailModal .compounds .cp-rows { display: flex; flex-direction: column; margin-bottom: .75rem; }
+#detailModal .compounds .cp-row { display: flex; align-items: baseline; gap: .5rem; border: 0; border-bottom: 1px solid var(--bs-border-color); background: none; color: inherit; text-align: left; padding: .4rem 0; }
+#detailModal .compounds .cp-row:hover .cp-w { color: var(--dm-cinnabar); }
+#detailModal .compounds .cp-w { flex: 0 0 auto; white-space: nowrap; }
+#detailModal .compounds .cp-w .n { font-family: var(--font-cjk, "Pen"), serif; font-size: 1.15em; margin-right: .35em; }
+#detailModal .compounds .cp-m { flex: 1 1 auto; min-width: 0; color: var(--bs-secondary-color); font-size: .875em; }
+#detailModal .compounds .cp-m .alt { opacity: .75; }
+#detailModal .compounds .cp-ai { font-size: .75rem; color: var(--bs-secondary-color); margin: -.25rem 0 .75rem; }
 #detailModal .compounds .cp-more { border: 0; background: none; padding: 0 .2rem; color: var(--bs-secondary-color); text-decoration: underline dotted; }
 #detailModal .bonet-box { display: flex; align-items: center; gap: .75rem; }
 #detailModal .bonet-box a:hover { color: var(--dm-cinnabar) !important; }
@@ -162,6 +170,7 @@ class ChunomDetail {
   static #audio;
   static #bonet;
   static #bonetReadings;
+  static #compounds;
 
   static get() { return ChunomDetail.#instance ??= new ChunomDetail(); }
 
@@ -251,6 +260,21 @@ class ChunomDetail {
   /** The readings of a character in Bonet (dict/data/bonet-readings.json.sealed, loaded once): places: { char: [reading or "", …] } in the order of its places in bonet-chars.json (the popup uses these); read / derived: per page (the viewer). */
   static loadBonetReadings() {
     return ChunomDetail.#bonetReadings ??= sealedJson(new URL('../dict/data/bonet-readings.json.sealed', BASE));
+  }
+
+  /** The meanings of the compound words { "glyph|reading": { vi: [...], en: [...] } } (js/compounds.json, checked by AI, loaded once; {} when it cannot be loaded). */
+  static loadCompounds() {
+    return ChunomDetail.#compounds ??= fetch(new URL('compounds.json', BASE)).then(r => r.ok ? r.json() : {}).then(d => d.words || {}).catch(() => ({}));
+  }
+
+  /** The preview of the meanings of the compounds: ?cp=1 turns it on (kept in localStorage.chunomCp), ?cp=0 off. */
+  static get compoundPreview() {
+    try {
+      const q = new URLSearchParams(location.search).get('cp');
+      if (q === '1') localStorage.setItem('chunomCp', '1');
+      if (q === '0') localStorage.removeItem('chunomCp');
+      return localStorage.getItem('chunomCp') === '1';
+    } catch (e) { return false; }
   }
 
   static loadScript(src, ready) {
@@ -731,8 +755,10 @@ class ChunomDetail {
 
   // The compound words of the IME dictionaries (ime.js, not those without a known source) that contain the character and are not entries
   // of dict.csv: the glyphs and the reading, a click opens their details; the first 24, the rest behind "Show all"
-  renderCompounds(box, mainNom, listed) {
+  async renderCompounds(box, mainNom, listed) {
     const seen = new Set(listed), words = [];
+    const meanings = ChunomDetail.compoundPreview ? await ChunomDetail.loadCompounds() : {};
+    if (this.currentNom !== mainNom) return;
     for (const r of window.VietIme?.lookupGlyph?.(mainNom) || []) {
       if (r.source === 'legacy' || [...r.glyph].length < 2 || seen.has(r.glyph)) continue;
       seen.add(r.glyph);
@@ -740,6 +766,44 @@ class ChunomDetail {
     }
     box.hidden = !words.length;
     if (!words.length) return box.replaceChildren();
+    // the compounds with meanings (checked by AI) as rows, glyph, reading and the first senses in the language of the page (else the other)
+    const vi = (typeof Lang !== 'undefined' ? Lang.current : document.documentElement.lang) === 'vi';
+    const meant = words.filter(w => meanings[`${w.glyph}|${w.reading}`]);
+    const rest = words.filter(w => !meanings[`${w.glyph}|${w.reading}`]);
+    const ROWS = 12;
+    const row = w => {
+      const m = meanings[`${w.glyph}|${w.reading}`];
+      const [a, b] = vi ? [m.vi, m.en] : [m.en, m.vi];
+      // the parts of the senses, without a leading "(…)", each once (the sources often say the same), at most four
+      const seenPart = new Set(), partsOf = [];
+      const list = a || b, sep = list === m.en ? /[;,]\s*/ : /;\s*/;   // English lists synonyms with commas, Vietnamese writes sentences
+      for (const g of list) for (let t of g.replace(/^\([^)]*\)\s*/, '').split(sep)) {
+        t = t.trim().replace(/[.;]$/, '');
+        const k = t.toLowerCase().replace(/^to /, '').replace(/[\s,]+/g, ' ');
+        if (t && !seenPart.has(k)) { seenPart.add(k); partsOf.push(t); }
+      }
+      const senses = partsOf.slice(0, 4).join('; ');
+      const r = el('button', { type: 'button', className: 'cp-row' },
+        el('span', { className: 'cp-w', lang: 'vi' }, el('span', { className: 'n', textContent: w.glyph }), w.reading),
+        el('span', { className: 'cp-m', lang: a ? (vi ? 'vi' : 'en') : (vi ? 'en' : 'vi'), textContent: senses }));
+      r.addEventListener('click', () => this.showDetails(null, w.glyph, [w.reading, w.glyph, senses]));
+      return r;
+    };
+    const parts = [];
+    if (meant.length) {
+      const rows = el('div', { className: 'cp-rows' }, ...meant.slice(0, ROWS).map(row));
+      if (meant.length > ROWS) {
+        const more = el('button', { type: 'button', className: 'cp-more small align-self-start mt-1' },
+          el('span', { 'data-vi': 'Xem tất cả', textContent: 'Show all' }), ` (${meant.length})`);
+        more.addEventListener('click', () => { more.remove(); rows.append(...meant.slice(ROWS).map(row)); });
+        rows.append(more);
+      }
+      parts.push(el('div', { className: 'small text-secondary mb-2' },
+        el('span', { 'data-vi': 'Từ ghép', textContent: 'Compound words' }), ` (${meant.length})`), rows,
+        el('div', { className: 'cp-ai' }, el('span', { 'data-vi': 'Nghĩa do AI kiểm tra theo chữ viết', textContent: 'Meanings checked against the characters by AI' })));
+    }
+    if (!rest.length) return box.replaceChildren(...parts);
+    words.splice(0, words.length, ...rest);
     const FIRST = 24;
     const chip = w => {
       const b = el('button', { type: 'button', className: 'cp', lang: 'vi' }, el('span', { className: 'n', textContent: w.glyph }), w.reading);
@@ -753,8 +817,9 @@ class ChunomDetail {
       more.addEventListener('click', () => { more.remove(); list.append(...words.slice(FIRST).map(chip)); });
       list.append(more);
     }
-    box.replaceChildren(el('div', { className: 'small text-secondary mb-2' },
-      el('span', { 'data-vi': 'Từ ghép', textContent: 'Compound words' }), ` (${words.length})`), list);
+    box.replaceChildren(...parts, el('div', { className: 'small text-secondary mb-2' },
+      meant.length ? el('span', { 'data-vi': 'Từ ghép khác', textContent: 'Other compound words' }) : el('span', { 'data-vi': 'Từ ghép', textContent: 'Compound words' }),
+      ` (${words.length})`), list);
   }
 
   showDetails(clickedId, mainNom, row, wanted = null) {
