@@ -53,7 +53,11 @@
     .merging .concept { cursor: pointer; }
     .merging .concept > input { visibility: hidden; }
     .merging .concept.picked { background: color-mix(in srgb, var(--accent) 10%, transparent); border-color: var(--accent); border-style: dashed; }
-    .merging .concept .detach, .merging .concept .confirm { display: none; }
+    .merging .concept .detach, .merging .concept .confirm, .merging .concept .prop button { display: none; }
+    .concept .prop { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; margin-top: .3rem; font-size: .8rem; color: var(--muted); border-top: 1px dashed var(--line); padding-top: .3rem; }
+    .concept .prop .tg { color: var(--ink); font-style: italic; cursor: pointer; text-decoration: underline dotted; }
+    .concept .prop button { font-size: .72rem; padding: 0 .45rem; }
+    .concept.flash { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent); }
     .merge-bar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: .7rem; }
   </style>
 </head>
@@ -197,10 +201,28 @@
     if (!more.error) more.data.forEach(s => all.set(s.id, s));
     const groups = new Map();
     for (const s of [...all.values()].sort((a, b) => a.id - b.id)) { if (!groups.has(s.concept)) groups.set(s.concept, []); groups.get(s.concept).push(s); }
+    // the proposals (an automatic match: the same example, the same English words): shown in the box of the sense, Yes merges, No drops it
+    const pr = await db.client.from('dict_proposals').select('sense,concept,how').in('concept', [...groups.keys()]).is('status', null);
+    if (meaningsFor !== key) return;
+    const props = new Map();
+    if (!pr.error) for (const q of pr.data) {
+      const s = all.get(q.sense);
+      if (!s || s.concept === q.concept || !groups.has(q.concept)) continue;
+      if (!props.has(s.concept)) props.set(s.concept, []);
+      props.get(s.concept).push({ ...q, from: s.concept });
+    }
     const lang = pageLang();
     const items = [...groups.entries()].map(([concept, list]) => ({ concept, list: [...list].sort((a, b) => (a.lang !== lang) - (b.lang !== lang) || a.id - b.id) }));
     const named = it => it.list.some(s => s.nom.includes(row.nom));
     items.sort((a, b) => (named(b) - named(a)) || (Math.min(...a.list.map(s => s.id)) - Math.min(...b.list.map(s => s.id))));
+    // a box with a proposal comes right after the box it is proposed for
+    for (const [from, list] of props) {
+      const i = items.findIndex(x => x.concept === from), j = items.findIndex(x => x.concept === list[0].concept);
+      if (i < 0 || j < 0) continue;
+      const [it] = items.splice(i, 1);
+      items.splice(items.findIndex(x => x.concept === list[0].concept) + 1, 0, it);
+    }
+    const PROP = { example: ['the same example', 'cùng một ví dụ'], gloss: ['the same English words', 'cùng những từ tiếng Anh'], bridge: ['through Anh–Việt', 'qua từ điển Anh–Việt'] };
     const render1 = it => {
       const on = linked.has(it.concept), how = linked.get(it.concept);
       const box = mk('input', { type: 'checkbox', className: 'form-check-input', checked: on, title: t('Linked to this entry', 'Gắn với mục từ này') });
@@ -221,6 +243,17 @@
         }
         return line;
       }));
+      for (const q of props.get(it.concept) || []) {
+        const tg = groups.get(q.concept)[0];
+        const goTo = mk('span', { className: 'tg', lang: tg.lang, textContent: '“' + tg.gloss.slice(0, 80) + (tg.gloss.length > 80 ? '…' : '') + '”' });
+        goTo.onclick = () => { const d = $('concepts').querySelector(`[data-concept="${q.concept}"]`); if (d) { d.scrollIntoView({ block: 'center', behavior: 'smooth' }); d.classList.add('flash'); setTimeout(() => d.classList.remove('flash'), 1200); } };
+        const yes = mk('button', { type: 'button', className: 'btn btn-cinnabar btn-pill btn-sm', textContent: t('Yes', 'Đúng') });
+        const no = mk('button', { type: 'button', className: 'btn btn-quiet btn-pill btn-sm', textContent: t('No', 'Không') });
+        yes.onclick = async () => { yes.disabled = no.disabled = true; const r = await db.client.rpc('dict_merge_concepts', { a: q.concept, b: it.concept }); if (r.error) fail(r.error); loadMeanings(); };
+        no.onclick = async () => { yes.disabled = no.disabled = true; const r = await db.client.from('dict_proposals').update({ status: 'rejected' }).eq('sense', q.sense).eq('concept', q.concept); if (r.error) fail(r.error); loadMeanings(); };
+        body.append(mk('div', { className: 'prop' }, mk('span', { textContent: t('Proposal: the same as', 'Đề xuất: giống') }), goTo,
+          mk('span', { textContent: '(' + t(...(PROP[q.how] || [q.how, q.how])) + ')' }), yes, no));
+      }
       const ex = it.list.flatMap(s => s.examples.map(e => e[0])).filter((v, i, a) => a.indexOf(v) === i).slice(0, 4);
       if (ex.length) body.append(mk('div', { className: 'ex', lang: 'vi', textContent: ex.join(' · ') }));
       const syn = [...new Set(it.list.flatMap(s => s.synonyms))];
