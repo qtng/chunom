@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Suggest corrections | Chunom.org</title>
+  <meta name="description" content="The places of the scanned dictionaries that the helpers found wrong: suggest the right value or vote on the suggestions of others.">
+  <link rel="stylesheet" href="https://qatt.org/vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://qatt.org/css/site.css">
+  <link rel="stylesheet" href="https://qatt.org/vendor/bootstrap-icons/bootstrap-icons.min.css">
+  <script src="https://qatt.org/js/navigation.js"></script>
+  <style>
+    :root { --ink: #2b2118; --accent: #a8362a; --paper: #f7efdc; --line: #e4d9c0; --field: #cdbf9f; --muted: #7b6c58; }
+    body { margin: 0; background: var(--paper); color: var(--ink); }
+    .hero { background: radial-gradient(60rem 22rem at 50% -6rem, rgba(168, 54, 42, .10), transparent 70%), linear-gradient(180deg, var(--paper) 0%, #fffdf8 100%);
+      border-bottom: 1px solid #e8dcc0; color: var(--ink); }
+    .hero h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: clamp(1.8rem, 6vw, 2.6rem); }
+    .hero .lead { max-width: 36rem; color: #4a3d30; }
+    main { max-width: 44rem; margin: 0 auto; padding: 0 1rem 2rem; }
+    .card-box { padding: .9rem 1rem 1rem; background: #fffdf8; border: 1px solid var(--line); border-radius: .7rem; box-shadow: 0 .35rem 1rem rgba(60, 40, 20, .14); }
+    .how { color: var(--muted); font-size: .92rem; }
+    .tabs { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .8rem; }
+    .tabs { flex-direction: column; align-items: center; }
+    .tabs-p { display: flex; flex-wrap: wrap; gap: .4rem; justify-content: center; }
+    .segs { display: inline-flex; border: 1px solid var(--line); border-radius: 2rem; background: #fffdf8; padding: .15rem; }
+    .seg { border: 0; background: none; border-radius: 2rem; padding: .3rem .9rem; font-size: .92rem; color: var(--ink); }
+    .seg.on { background: var(--accent); color: #fff; }
+    .seg .n { margin-left: .35rem; opacity: .75; font-size: .85em; }
+    .result { margin: .55rem 0 .1rem; padding: .45rem .7rem; border-radius: .5rem; background: rgba(25, 135, 84, .08); color: #146c43; font-size: .95rem; }
+    .result .v { font-family: var(--font-cjk), serif; font-size: 1.5rem; margin-left: .4rem; vertical-align: -.15rem; }
+    .result .v svg { width: 1em; height: 1em; }
+    .place { margin-bottom: 1rem; }
+    /* the part of the page around the place, the box framed; the finger (or the mouse) moves the page in it */
+    .win { position: relative; overflow: hidden; border-radius: .45rem; background: #fff; box-shadow: inset 0 0 0 1px var(--line); touch-action: none; cursor: grab; user-select: none; max-width: 100%; }
+    .win.drag { cursor: grabbing; }
+    .win img { position: absolute; left: 0; top: 0; max-width: none; pointer-events: none; }
+    .win .frame { position: absolute; border: 2px solid var(--accent); border-radius: 3px; pointer-events: none; }
+    .win .hint { position: absolute; right: .35rem; bottom: .3rem; font-size: .72rem; color: var(--muted); background: rgba(255, 253, 248, .85); padding: 0 .35rem; border-radius: .25rem; pointer-events: none; }
+    .meta { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .3rem 1rem; margin: .55rem 0 .2rem; }
+    .claim { font-size: .95rem; }
+    .claim .v { font-family: var(--font-cjk), serif; font-size: 1.6rem; margin-left: .35rem; vertical-align: -.15rem; color: var(--accent); }
+    .orig { font-size: .9rem; color: var(--accent); text-decoration: none; white-space: nowrap; }
+    .orig:hover { text-decoration: underline; }
+    .sugg { list-style: none; padding: 0; margin: .4rem 0 0; }
+    .sugg li { display: flex; align-items: center; gap: .6rem; padding: .3rem 0; border-top: 1px dotted var(--line); }
+    .sugg .val { font-family: var(--font-cjk), serif; font-size: 1.5rem; min-width: 2.2rem; line-height: 1.1; }
+    .sugg .val svg { width: 1em; height: 1em; vertical-align: -.12em; }
+    .sugg .who { flex: 1; font-size: .78rem; color: var(--muted); }
+    .thumb { border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 2rem; padding: .15rem .6rem; font-size: .88rem; line-height: 1.3; white-space: nowrap; }
+    .thumb.on.up { background: #198754; border-color: #198754; color: #fff; }
+    .thumb.own { background: transparent; border-style: dashed; color: var(--muted); }
+    .own-acts { display: inline-flex; align-items: center; gap: .3rem; }
+    .rm { border: 0; background: none; color: var(--muted); padding: .15rem .3rem; border-radius: 50%; line-height: 1; }
+    .rm:hover { color: var(--accent); background: rgba(168, 54, 42, .08); }
+    .sugg .tick { width: 1.2rem; flex: none; color: #198754; font-size: 1.1rem; line-height: 1; }
+    .sugg li.best .val { color: #198754; }
+    .thumb:disabled { opacity: .6; }
+    .add { margin-top: .45rem; }
+    .add .link { border: 0; background: none; padding: 0; color: var(--accent); font-size: .92rem; text-decoration: underline; }
+    .add form { display: flex; gap: .5rem; align-items: center; margin-top: .4rem; }
+    .add input { flex: 1; min-width: 0; font-size: 1.1rem; }
+    .add .prev { font-family: var(--font-cjk), serif; font-size: 1.6rem; min-width: 1.6rem; }
+    .add .prev svg { width: 1em; height: 1em; }
+    .err { color: var(--accent); font-size: .85rem; }
+    .add .as { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2rem 1rem; margin-top: .35rem; font-size: .88rem; color: var(--muted); }
+    .add .as b { color: var(--ink); }
+    .add .as .links { display: flex; gap: .9rem; }
+    .add .as .link { font-size: .85rem; }
+  </style>
+</head>
+<body>
+<header class="hero pt-4 pt-sm-5 pb-4 mb-3">
+  <div class="container text-center">
+    <h1 class="mb-3" data-vi="Đề xuất sửa lỗi">Suggest corrections</h1>
+    <p class="lead mx-auto mb-0" data-vi="Những chỗ mà người giúp cho là máy đọc sai. Bạn biết chữ hay cách đọc đúng? Hãy đề xuất, hoặc đồng ý với đề xuất của người khác.">The places where the helpers found the computer wrong. Do you know the right character or reading? Suggest it, or agree with the suggestion of someone else.</p>
+  </div>
+</header>
+<main>
+  <div id="tabs" class="tabs"></div>
+  <div id="list"><p class="how" data-vi="Đang tải…">Loading…</p></div>
+  <p class="text-center"><button type="button" id="more" class="btn btn-quiet btn-pill" hidden data-vi="Xem thêm">More</button></p>
+</main>
+<script src="https://qatt.org/vendor/supabase/supabase.min.js"></script>
+<script src="https://qatt.org/js/supabase.js"></script>
+<script src="https://qatt.org/js/login.js"></script>
+<script src="/chunom/js/ime.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const T = (en, vi) => (window.Lang && Lang.t) ? Lang.t(en, vi) : en;
+  const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); for (const k of kids) if (k != null) e.append(k); return e; };
+  const num = n => n.toLocaleString(document.documentElement.lang === 'vi' ? 'vi' : 'en');
+  const PAGE = 20, BOOKS = { bonet: '/chunom/dict/bonet.html' };
+  let sp = null, projects = [], project = null, view = 'open', shown = 0, total = 0, myName = null;   // view: open (to correct) or done (decided by the editor)
+  let anon = false; try { anon = localStorage.getItem('chunomSuggestAnon') === '1'; } catch {}
+
+  async function rpc(name, args) {
+    const { data, error } = await sp.client.rpc(name, args);
+    if (error) throw Object.assign(new Error(error.message || String(error)), { code: error.code });
+    return data;
+  }
+
+  // a value: a character or reading as text, an IDS drawn by the IDS renderer of qatt.org
+  let idsScript = null;
+  async function drawValue(box, v) {
+    box.textContent = v;
+    if (!/^[⿰-⿿㇯]/.test(v)) return;
+    idsScript ||= new Promise((ok, fail) => document.head.append(el('script', { src: 'https://qatt.org/js/ids-render.js', onload: ok, onerror: fail })));
+    try { await idsScript; const r = await IdsRender.draw(v, { size: '1em' }); if (r && r.svg) { box.innerHTML = r.svg; box.title = v; } } catch { /* the IDS as text */ }
+  }
+
+  // the part of the page image around the place, the box framed; dragging moves the page inside the window (within the page)
+  function windowOf(d) {
+    const win = el('div', { className: 'win' }), img = el('img', { alt: '', draggable: false, src: d.image }), frame = el('div', { className: 'frame' });
+    const hint = el('span', { className: 'hint', textContent: T('drag to see more', 'kéo để xem thêm') });
+    let s = 1, tx = 0, ty = 0, H = 0;
+    const apply = () => { img.style.transform = `translate(${tx}px, ${ty}px)`; frame.style.transform = `translate(${tx}px, ${ty}px)`; };
+    const place = () => {
+      const [x0, y0, x1, y1] = d.view, width = win.parentElement ? win.parentElement.clientWidth : 500;
+      s = Math.min(1.5, width / (x1 - x0));
+      H = img.naturalHeight ? img.naturalHeight * d.w / img.naturalWidth : 0;   // the page in the units of the data (its width is d.w)
+      Object.assign(win.style, { width: `${Math.round((x1 - x0) * s)}px`, height: `${Math.round((y1 - y0) * s)}px` });
+      img.style.width = `${d.w * s}px`;
+      Object.assign(frame.style, { left: `${d.box[0] * s}px`, top: `${d.box[1] * s}px`, width: `${(d.box[2] - d.box[0]) * s}px`, height: `${(d.box[3] - d.box[1]) * s}px` });
+      tx = -x0 * s; ty = -y0 * s; apply();
+    };
+    const clamp = () => {
+      const w = win.clientWidth, h = win.clientHeight;
+      tx = Math.min(0, Math.max(w - d.w * s, tx));
+      if (H) ty = Math.min(0, Math.max(h - H * s, ty));
+    };
+    let start = null;
+    win.addEventListener('pointerdown', e => { start = { x: e.clientX, y: e.clientY, tx, ty }; win.setPointerCapture(e.pointerId); win.classList.add('drag'); hint.hidden = true; });
+    win.addEventListener('pointermove', e => { if (!start) return; tx = start.tx + e.clientX - start.x; ty = start.ty + e.clientY - start.y; clamp(); apply(); });
+    const end = () => { start = null; win.classList.remove('drag'); };
+    win.addEventListener('pointerup', end); win.addEventListener('pointercancel', end);
+    img.addEventListener('load', place);
+    win.append(img, frame, hint);
+    requestAnimationFrame(place);
+    addEventListener('resize', place);
+    return win;
+  }
+
+  // the suggestions of a place, each with a thumb up; a click on the thumb that is on takes it back
+  // the suggestion(s) with the most votes (thumbs up and corrections from the checks) get a check mark: probably taken; a tie, all of them
+  function suggList(row, ul) {
+    const score = sg => sg.up + sg.checks, top = Math.max(0, ...row.suggestions.map(score));
+    ul.replaceChildren(...row.suggestions.map(sg => {
+      const val = el('span', { className: 'val', lang: 'vi' }); drawValue(val, sg.value);
+      const who = [];
+      if (sg.own) who.push(T('your suggestion', 'đề xuất của bạn'));
+      else if (sg.by) who.push(T(`by ${sg.by}`, `của ${sg.by}`));
+      else if (!sg.checks || sg.up) who.push(T('anonymous', 'ẩn danh'));
+      if (sg.checks) who.push(T(`${sg.checks} from the checks`, `${sg.checks} từ phần kiểm tra`));
+      const up = el('button', { type: 'button', className: `thumb up${sg.mine === 1 ? ' on' : ''}`, title: T('I agree', 'Tôi đồng ý') }, el('i', { className: 'bi bi-hand-thumbs-up' }), ` ${num(sg.up)}`);
+      // only a thumb up: one chooses a suggestion, not against the others; a second click takes it back
+      const vote = async () => {
+        up.disabled = true;
+        try { row.suggestions = await rpc('review_suggest_vote', { p_project: project, p_item: row.item, p_value: sg.value, p_vote: sg.mine === 1 ? 0 : 1 }); suggList(row, ul); }
+        catch (e) { up.disabled = false; alert(T('Not saved: ', 'Chưa lưu: ') + e.message); }
+      };
+      up.addEventListener('click', vote);
+      if (row.fixed) {   // decided: the votes to be seen only; the suggestion taken gets a mark
+        const taken = row.fixed.status === 'fixed' && row.fixed.value === sg.value;
+        const n = el('span', { className: 'thumb own' }, el('i', { className: 'bi bi-hand-thumbs-up' }), ` ${num(sg.up)}`);
+        return el('li', { className: taken ? 'best' : '' }, el('span', { className: 'tick' + (taken ? ' on' : '') }, taken ? el('i', { className: 'bi bi-check-circle-fill' }) : null), val,
+          el('span', { className: 'who', textContent: who.concat(taken ? [T('taken', 'đã chọn')] : []).join(' · ') }), n);
+      }
+      // one's own suggestion: the author is its first vote, no thumb of one's own; it can be taken back while nobody else has voted for it
+      let act = up;
+      if (sg.own) {
+        act = el('span', { className: 'thumb own', title: T('Your suggestion counts as one vote', 'Đề xuất của bạn được tính là một phiếu') }, el('i', { className: 'bi bi-hand-thumbs-up' }), ` ${num(sg.up)}`);
+        if (sg.removable) {
+          const rm = el('button', { type: 'button', className: 'rm', title: T('Take back', 'Rút lại'), ariaLabel: T('Take back', 'Rút lại') }, el('i', { className: 'bi bi-x-lg' }));
+          rm.addEventListener('click', async () => {
+            rm.disabled = true;
+            try { row.suggestions = await rpc('review_suggest_remove', { p_project: project, p_item: row.item, p_value: sg.value }); suggList(row, ul); }
+            catch (e) { rm.disabled = false; alert(T('Not removed: ', 'Chưa rút được: ') + e.message); }
+          });
+          act = el('span', { className: 'own-acts' }, act, rm);
+        }
+      }
+      const best = top > 0 && score(sg) === top;
+      const mark = el('span', { className: 'tick' + (best ? ' on' : ''), title: best ? T('Most votes: probably taken', 'Nhiều phiếu nhất: có lẽ sẽ được chọn') : '' }, best ? el('i', { className: 'bi bi-check-circle-fill' }) : null);
+      return el('li', { className: best ? 'best' : '' }, mark, val, el('span', { className: 'who', textContent: who.join(' · ') }), act);
+    }));
+  }
+
+  function card(row) {
+    const d = row.data;
+    const ul = el('ul', { className: 'sugg' }); suggList(row, ul);
+    const book = BOOKS[project.split('-')[0]];
+    const orig = book && d.ref && d.ref.page != null ? el('a', { className: 'orig', href: `${book}#${d.ref.page}@${d.box.map(Math.round).join(',')}`, target: '_blank', rel: 'noopener' },
+      el('span', { textContent: T('See the original place', 'Xem chỗ gốc') }), ' ', el('i', { className: 'bi bi-box-arrow-up-right small' })) : null;
+    // a suggestion of one's own: a link opens the field (Telex and the Chữ Nôm candidates of ime.js) and its button
+    const add = el('div', { className: 'add' });
+    const link = el('button', { type: 'button', className: 'link', textContent: T('Suggest a correction', 'Đề xuất sửa') });
+    link.addEventListener('click', () => {
+      link.hidden = true;
+      const input = el('input', { className: 'form-control', autocomplete: 'off', spellcheck: false, autocapitalize: 'off', maxLength: 100,
+        placeholder: T('right character, reading or IDS', 'chữ, cách đọc hoặc IDS đúng') });
+      const prev = el('span', { className: 'prev' });
+      const send = el('button', { type: 'submit', className: 'btn btn-cinnabar btn-pill btn-sm', textContent: T('Send', 'Gửi'), disabled: true });
+      const err = el('div', { className: 'err' });
+      input.addEventListener('input', () => { const v = input.value.trim(); send.disabled = !v; if (/^[⿰-⿿㇯]/.test(v)) drawValue(prev, v); else prev.textContent = ''; });
+      const form = el('form', {}, input, prev, send);
+      // under the field: "Post as <name>", a link to change the user name of the account, a link to post anonymously (and back)
+      const as = el('div', { className: 'as' });
+      const drawAs = () => {
+        const link = (en, vi, f) => { const b = el('button', { type: 'button', className: 'link', textContent: T(en, vi) }); b.addEventListener('click', f); return b; };
+        const rename = link(myName ? 'Change user name' : 'Choose a user name', myName ? 'Đổi tên người dùng' : 'Chọn tên người dùng', async () => {
+          const n = await QattLogin.chooseName(sp, { current: myName || '' });
+          if (n) { myName = n; anon = false; try { localStorage.setItem('chunomSuggestAnon', '0'); } catch {} }
+          drawAs();
+        });
+        const toggle = link(anon ? 'Post with my name' : 'Post anonymously', anon ? 'Gửi với tên của tôi' : 'Gửi ẩn danh', () => {
+          anon = !anon; try { localStorage.setItem('chunomSuggestAnon', anon ? '1' : '0'); } catch {} drawAs();
+        });
+        const line = anon || !myName ? el('span', { textContent: T('Posted anonymously.', 'Gửi ẩn danh.') })
+          : el('span', {}, T('Post as ', 'Gửi với tên '), el('b', { textContent: myName }));
+        as.replaceChildren(line, el('span', { className: 'links' }, rename, myName ? toggle : null));
+      };
+      drawAs();
+      form.addEventListener('submit', async e => {
+        e.preventDefault();
+        if (document.querySelector('.vietime:not([hidden])')) return;   // Enter picks a candidate of the IME first
+        const v = input.value.trim(); if (!v) return;
+        send.disabled = true; err.textContent = '';
+        try { row.suggestions = await rpc('review_suggest', { p_project: project, p_item: row.item, p_value: v, p_anon: anon || !myName }); suggList(row, ul); form.remove(); as.remove(); err.remove(); link.hidden = false; }
+        catch (x) { send.disabled = false; err.textContent = T('Not saved: ', 'Chưa lưu: ') + x.message; }
+      });
+      add.append(form, as, err);
+      if (window.VietIme) new VietIme(input, { defer: true, ids: true });
+      input.focus();
+    });
+    add.append(link);
+    // decided by the editor: the result instead of the field
+    let result = null;
+    if (row.fixed) {
+      const f = row.fixed, v = el('span', { className: 'v', lang: 'vi' });
+      if (f.status === 'fixed') drawValue(v, f.value);
+      result = el('div', { className: 'result' }, el('i', { className: 'bi bi-check2-circle' }), ' ',
+        el('span', { textContent: { fixed: T('Corrected to', 'Đã sửa thành'), correct: T('The index was right', 'Chỉ mục đúng'), omit: T('Left out: nothing right or readable', 'Bỏ qua: không có gì đúng hoặc đọc được'), remove: T('Not a character: taken out of the index', 'Không phải chữ: đã bỏ khỏi chỉ mục') }[f.status] || f.status }),
+        f.status === 'fixed' ? v : null);
+    }
+    return el('section', { className: 'card-box place' }, windowOf(d),
+      el('div', { className: 'meta' }, el('span', { className: 'claim' }, el('span', { className: 'how', textContent: T('The index says', 'Chỉ mục ghi') }), el('span', { className: 'v', lang: 'vi', textContent: d.claim })), orig),
+      result, ul, row.fixed ? null : add);
+  }
+
+  async function load(append) {
+    if (!append) { shown = 0; $('list').replaceChildren(el('p', { className: 'how', textContent: T('Loading…', 'Đang tải…') })); }
+    let r;
+    try { r = await rpc('review_wrong_places', { p_project: project, p_limit: PAGE, p_offset: shown, p_done: view === 'done' }); }
+    catch (e) { $('list').replaceChildren(el('p', { className: 'how', textContent: T('The places could not be loaded.', 'Không tải được các chỗ.') })); return; }
+    if (!append) $('list').replaceChildren(el('p', { className: 'how', textContent: view === 'done' ? T(`${num(r.total)} places decided by the editor, the newest first.`, `${num(r.total)} chỗ đã được biên tập viên quyết, mới nhất trước.`)
+      : T(`${num(r.total)} places to correct, the clearest first.`, `${num(r.total)} chỗ cần sửa, rõ nhất trước.`) }));
+    total = r.total;
+    for (const row of r.rows) $('list').append(card(row));
+    shown += r.rows.length;
+    if (!r.total) $('list').replaceChildren(el('p', { className: 'how', textContent: view === 'done' ? T('Nothing decided yet.', 'Chưa có gì được quyết.') : T('Nothing to correct here. 🎉', 'Không có gì cần sửa. 🎉') }));
+    $('more').hidden = shown >= total;
+  }
+
+  // the projects (when more than one), then Open / Corrected of the project chosen; the address keeps both (#project or #project/done)
+  function tabs() {
+    const go = () => { try { history.replaceState(null, '', `#${project}${view === 'done' ? '/done' : ''}`); } catch {} tabs(); load(); };
+    const pb = projects.length > 1 ? projects.map(p => {
+      const b = el('button', { type: 'button', className: `btn btn-sm btn-pill ${p.id === project ? 'btn-cinnabar' : 'btn-quiet'}`, textContent: T(p.title.en, p.title.vi) });
+      b.addEventListener('click', () => { project = p.id; view = p.open ? 'open' : 'done'; go(); });
+      return b;
+    }) : [];
+    const cur = projects.find(p => p.id === project) || {};
+    const vb = [['open', T('Open', 'Còn mở'), cur.open], ['done', T('Corrected', 'Đã sửa'), cur.done]].map(([k, label, n]) => {
+      const b = el('button', { type: 'button', className: `seg${view === k ? ' on' : ''}` }, label, el('span', { className: 'n', textContent: num(n || 0) }));
+      b.addEventListener('click', () => { view = k; go(); });
+      return b;
+    });
+    $('tabs').replaceChildren(...(pb.length ? [el('div', { className: 'tabs-p' }, ...pb)] : []), el('div', { className: 'segs' }, ...vb));
+  }
+
+  window.addEventListener('DOMContentLoaded', async () => {
+    $('more').addEventListener('click', () => load(true));
+    sp = new SupabaseService();
+    await sp.init();
+    if (!sp.user) {
+      const b = el('button', { type: 'button', className: 'btn btn-cinnabar btn-pill', textContent: T('Sign in', 'Đăng nhập') });
+      b.addEventListener('click', () => QattLogin.open(sp, { en: 'Sign in to suggest corrections.', vi: 'Đăng nhập để đề xuất sửa lỗi.' }));
+      $('list').replaceChildren(el('div', { className: 'card-box text-center' }, el('p', { textContent: T('Please sign in to see the places and to suggest corrections.', 'Vui lòng đăng nhập để xem các chỗ và đề xuất sửa lỗi.') }), b));
+      return;
+    }
+    try { projects = (await rpc('review_projects', {})).map(p => ({ id: p.id, title: { en: p.title_en || (p.title && p.title.en) || p.id, vi: p.title_vi || (p.title && p.title.vi) || p.id } })); }
+    catch (e) { $('list').replaceChildren(el('p', { className: 'how', textContent: T('The projects could not be loaded.', 'Không tải được các dự án.') })); return; }
+    // only the projects with places to correct (a finished one has none); no tabs for a single one
+    // the projects with places to correct or decided ones (a finished project keeps its corrections)
+    await Promise.all(projects.map(async p => {
+      p.open = await rpc('review_wrong_places', { p_project: p.id, p_limit: 1, p_offset: 0 }).then(r => r.total).catch(() => 0);
+      p.done = await rpc('review_wrong_places', { p_project: p.id, p_limit: 1, p_offset: 0, p_done: true }).then(r => r.total).catch(() => 0);
+    }));
+    projects = projects.filter(p => p.open || p.done);
+    try { myName = (await sp.getProfile() || {}).name || null; } catch {}
+    const [want, wv] = decodeURIComponent(location.hash.slice(1)).split('/');
+    const pick = projects.find(p => p.id === want) || projects.find(p => p.open) || projects[0] || {};
+    project = pick.id; view = wv === 'done' || !pick.open ? 'done' : 'open';
+    if (!project) { $('list').replaceChildren(el('p', { className: 'how', textContent: T('Nothing to correct here. 🎉', 'Không có gì cần sửa. 🎉') })); return; }
+    tabs(); load();
+    document.addEventListener('langchange', () => { tabs(); load(); });
+  });
+})();
+</script>
+</body>
+</html>
