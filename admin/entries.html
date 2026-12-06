@@ -83,7 +83,8 @@
   </div>
 </main>
 <script>
-// All entries of dict.csv in the table dict_entries (tools/db/dict.sql of the private repository; admins only): filters, search, a click opens
+// All entries of dict.csv in the table dict_entries (tools/db/dict.sql of the private repository; admins only; the curated ones: the compounds
+// checked by AI are entries too, origin 'ai', their meanings come from the judgments): filters, search, a click opens
 // the edit page of the character (admin/entry.html). "Changed" = changed since the import or the last sync (updated_at set). The sync button is a placeholder.
 (async () => {
   const $ = id => document.getElementById(id), t = (en, vi) => QattLogin.t(en, vi);
@@ -99,7 +100,7 @@
   // all rows, 1000 at a time (the limit of a request)
   let all = [];
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await db.client.from('dict_entries').select('id,pos,reading,nom,meaning,meaning_vi,level,rank,updated_at').order('pos', { nullsFirst: false }).order('id').range(from, from + 999);
+    const { data, error } = await db.client.from('dict_entries').select('id,pos,reading,nom,meaning,meaning_vi,level,rank,updated_at').eq('origin', 'curated').order('pos', { nullsFirst: false }).order('id').range(from, from + 999);
     if (error) { $('count').textContent = error.message; return; }
     all = all.concat(data);
     if (data.length < 1000) break;
