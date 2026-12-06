@@ -104,12 +104,11 @@ const STYLE = `
 #detailModal .compounds .cp-more { border: 0; background: none; padding: 0 .2rem; color: var(--bs-secondary-color); text-decoration: underline dotted; }
 #detailModal .bonet-box { display: flex; align-items: center; gap: .75rem; }
 #detailModal .bonet-box a:hover { color: var(--dm-cinnabar) !important; }
-#detailModal .variants-box .v-list { display: flex; flex-wrap: wrap; gap: .4rem .6rem; }
-#detailModal .variants-box .v-item { display: inline-flex; flex-direction: column; align-items: center; min-width: 2.8rem; background: none; border: 0; padding: .1rem; color: inherit; }
+#detailModal .variants-box .v-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(4rem, 1fr)); gap: .4rem; }
+#detailModal .variants-box .v-item { display: flex; flex-direction: column; align-items: center; min-width: 0; background: none; border: 0; padding: .1rem; color: inherit; }
+#detailModal .variants-box .v-more { grid-column: 1 / -1; justify-self: start; }
 #detailModal .variants-box .v-item:hover .v-r { color: var(--dm-cinnabar); }
-#detailModal .variants-box .v-r { font-size: .75rem; line-height: 1.2; }
-#detailModal .variants-box .v-why { font-size: .65rem; line-height: 1.1; opacity: .65; }
-#detailModal .variants-box .v-item.possible { opacity: .72; }
+#detailModal .variants-box .v-r { font-size: .75rem; line-height: 1.2; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #detailModal .bonet-cut { display: block; flex: none; position: relative; width: 56px; height: 56px; overflow: hidden; border: 1px solid var(--dm-line); border-radius: .3rem; background: #fff; }
 #detailModal .bonet-cut:hover { border-color: var(--dm-cinnabar); }
 #detailModal .bonet-cut img { position: absolute; max-width: none; }
@@ -793,7 +792,6 @@ class ChunomDetail {
       return [...out].filter(Boolean);
     };
     const t = (en, vi) => window.Lang ? Lang.t(en, vi) : en;
-    const GRADE = { sure: t('variant', 'biến thể'), likely: t('likely', 'có lẽ'), possible: t('possible', 'có thể') };
     const items = [...found].map(([c, info]) => {
       // the reading shown: the one most like a reading of the character
       const rs = readingsOf(c).map(r => [r, ChunomVariants.readingScore(readings, [r])]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
@@ -803,10 +801,9 @@ class ChunomDetail {
     const similar = items.filter(x => x.grade !== 'sure')
       .sort((a, b) => b.score - a.score || ChunomVariants.RANK[a.grade] - ChunomVariants.RANK[b.grade] || a.c.codePointAt(0) - b.c.codePointAt(0));
     const item = x => {
-      const button = el('button', { type: 'button', className: `v-item ${x.grade}`, title: `${x.c} ${x.why ? x.why + ', ' : ''}${GRADE[x.grade]}` },
+      const button = el('button', { type: 'button', className: 'v-item', title: x.c },
         this.nomChars(x.c, 28),
-        el('span', { className: 'v-r', lang: 'vi', textContent: x.rs[0] || '—' }),
-        x.grade !== 'sure' && el('span', { className: 'v-why', textContent: `${x.why} · ${GRADE[x.grade]}` }));
+        el('span', { className: 'v-r', lang: 'vi', textContent: x.rs[0] || '—' }));
       button.addEventListener('click', () => this.showDetails(null, x.c));
       return button;
     };
@@ -815,7 +812,7 @@ class ChunomDetail {
       if (!xs.length) return null;
       const box = el('div', { className: 'v-list' }, xs.slice(0, MAX).map(item));
       if (xs.length > MAX) {
-        const more = el('button', { type: 'button', className: 'btn btn-link btn-sm p-0 align-self-center', textContent: `${t('All', 'Tất cả')} (${xs.length})` });
+        const more = el('button', { type: 'button', className: 'btn btn-link btn-sm p-0 v-more', textContent: `${t('All', 'Tất cả')} (${xs.length})` });
         more.addEventListener('click', () => box.replaceChildren(...xs.map(item)));
         box.append(more);
       }
