@@ -172,7 +172,7 @@ class ChunomDetail {
   static #bonetReadings;
   static #compounds;
   static #pointer;
-  static #csv;
+  static #dict;
   static #variants;
   // Whether the CJK font of the site has a glyph for ch: drawn on a canvas with two different fallbacks, the same picture (not empty, not the box of a missing glyph) means the
   // font drew it (the slices of fonts.js cover ranges, not every code point of them)
@@ -229,20 +229,23 @@ class ChunomDetail {
 
   static open(nom, clickedId = null, row = null, reading = null) { return ChunomDetail.get().open(nom, clickedId, row, reading); }
 
-  /** The pointer of the sync (cdn.qatt.org/dict/compounds.json: { file, entries, version, … }), loaded once. */
+  /** The pointer of the sync (cdn.qatt.org/dict/compounds.json: { file, version, … }), loaded once. */
   static pointer() {
     return ChunomDetail.#pointer ??= fetch(CDN_DICT + 'compounds.json')
       .then(r => r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`)))
       .catch(err => { ChunomDetail.#pointer = null; throw err; });
   }
 
-  /** The entries of the dictionary as CSV text (the format of the former dict.csv: reading, nom, meaning, level, strokes, rank, hex, standard),
-   *  from the sealed file of the sync (loaded once). */
+  /** The dictionary of the sync: the sealed file named by the pointer, { csv, words } (loaded once). */
+  static dict() {
+    return ChunomDetail.#dict ??= ChunomDetail.pointer()
+      .then(p => SEALED ? SEALED.json(CDN_DICT + p.file) : Promise.reject(new Error('sealed.js is missing')))
+      .catch(err => { ChunomDetail.#dict = null; throw err; });
+  }
+
+  /** The entries of the dictionary as CSV text (the format of the former dict.csv: reading, nom, meaning, level, strokes, rank, hex, standard). */
   static entriesCsv() {
-    return ChunomDetail.#csv ??= ChunomDetail.pointer()
-      .then(p => SEALED ? SEALED.json(CDN_DICT + p.entries) : Promise.reject(new Error('sealed.js is missing')))
-      .then(d => d.csv)
-      .catch(err => { ChunomDetail.#csv = null; throw err; });
+    return ChunomDetail.dict().then(d => typeof d.csv === 'string' ? d.csv : Promise.reject(new Error('the dictionary has no entries')));
   }
 
   /** The rows of the dictionary [reading, nom, meaning, …, rank] (loaded once; for an admin with the entries changed since the sync). */
@@ -316,9 +319,7 @@ class ChunomDetail {
   }
 
   static loadCompounds() {
-    return ChunomDetail.#compounds ??= ChunomDetail.pointer()
-      .then(p => sealedJson(CDN_DICT + p.file))
-      .then(d => d.words || {}).catch(() => ({}));
+    return ChunomDetail.#compounds ??= ChunomDetail.dict().then(d => d.words || {}).catch(() => ({}));
   }
 
   /** The meaning of a compound for a list (popup and search): its senses in the language of the page (else the other), without a leading "(…)",
