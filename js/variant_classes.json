@@ -1,0 +1,7 @@
+{
+  "about": "The classes of parts by which two characters may be forms of each other (js/variants.js). same: forms of one part (positional, simplified, Japanese): two characters that differ only in them are variants (sure). add: a part written before (left) or above a character, as Nom writers did to mark the sound or the meaning: likely or possible the same word. swap: parts that writers exchanged: possible. parts: forms that are only parts of characters, never shown as a candidate. The grades are the owner's to decide.",
+  "same": ["言訁讠", "金釒钅", "糸糹纟", "食飠饣", "手扌", "水氵", "心忄", "人亻", "犬犭", "示礻", "衣衤", "艸艹", "辵辶", "刀刂", "火灬", "爪爫", "攴攵", "网罒", "長镸长", "貝贝", "見见", "門门", "馬马", "鳥鸟", "魚鱼", "車车", "頁页", "風风", "韋韦", "麥麦", "黃黄", "齒齿", "龍龙", "龜龟", "對対", "單単", "會会", "學学", "與与", "經経", "參参"],
+  "parts": "訁釒糹飠扌氵忄亻犭礻衤艹辶刂灬爫攵罒镸⺗",
+  "add": { "likely": "口日", "possible": "亻扌氵木艹女忄足土石月虫𧘇衤礻" },
+  "swap": { "possible": ["扌忄", "扌亻", "忄亻", "氵冫", "木扌", "土石", "日月", "艹竹", "衤礻", "口言", "彳亻", "女亻", "口足", "口亻", "目日", "火日"] }
+}

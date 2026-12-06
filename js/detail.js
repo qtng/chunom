@@ -104,6 +104,13 @@ const STYLE = `
 #detailModal .compounds .cp-more { border: 0; background: none; padding: 0 .2rem; color: var(--bs-secondary-color); text-decoration: underline dotted; }
 #detailModal .bonet-box { display: flex; align-items: center; gap: .75rem; }
 #detailModal .bonet-box a:hover { color: var(--dm-cinnabar) !important; }
+#detailModal .variants-box .v-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(4rem, 1fr)); gap: .4rem; }
+#detailModal .variants-box .v-item { display: flex; flex-direction: column; align-items: center; min-width: 0; background: none; border: 0; padding: .1rem; color: inherit; }
+#detailModal .variants-box .v-more { grid-column: 1 / -1; justify-self: start; }
+#detailModal .variants-box .v-item:hover .v-r { color: var(--dm-cinnabar); }
+#detailModal .variants-box .v-ids { display: block; width: 28px; height: 28px; margin: 1.4px 0; font-size: 9px; line-height: 1; overflow: hidden; }
+#detailModal .variants-box .v-ids svg { width: 100%; height: 100%; display: block; }
+#detailModal .variants-box .v-r { font-size: .75rem; line-height: 1.2; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #detailModal .bonet-cut { display: block; flex: none; position: relative; width: 56px; height: 56px; overflow: hidden; border: 1px solid var(--dm-line); border-radius: .3rem; background: #fff; }
 #detailModal .bonet-cut:hover { border-color: var(--dm-cinnabar); }
 #detailModal .bonet-cut img { position: absolute; max-width: none; }
@@ -163,6 +170,20 @@ class ChunomDetail {
   static #bonet;
   static #bonetReadings;
   static #compounds;
+  static #variants;
+  // Whether the CJK font of the site has a glyph for ch: drawn on a canvas with two different fallbacks, the same picture (not empty, not the box of a missing glyph) means the
+  // font drew it (the slices of fonts.js cover ranges, not every code point of them)
+  static async hasGlyph(ch) {
+    const fam = getComputedStyle(document.documentElement).getPropertyValue('--font-cjk').trim() || '"Pen"';
+    try { await document.fonts.load(`32px ${fam}`, ch); } catch { return true; }
+    const pic = (fallback, c = ch) => {
+      const cv = document.createElement('canvas'); cv.width = cv.height = 40; const g = cv.getContext('2d', { willReadFrequently: true });
+      g.font = `32px ${fam}, ${fallback}`; g.textBaseline = 'top'; g.fillText(c, 2, 2);
+      return g.getImageData(0, 0, 40, 40).data.join();
+    };
+    const a = pic('monospace');
+    return a === pic('serif') && /[^0,]/.test(a) && a !== pic('monospace', '\u{10FFFD}');   // not the box of a missing glyph
+  }
 
   static get() { return ChunomDetail.#instance ??= new ChunomDetail(); }
 
@@ -256,6 +277,26 @@ class ChunomDetail {
 
   /** The meanings of the compound words { "glyph|reading": { vi: [...], en: [...] } } (checked by AI, all of them, loaded once; {} when it cannot be loaded). */
   // the meanings of the compounds: the sealed file on cdn.qatt.org named by its pointer (cdn.qatt.org/dict/compounds.json)
+  /** For the variants of the popup (admins): the IDS table (js/ids-resolve.js of qatt.org), js/variants.js, its classes and js/form_pairs.json; null when not available. */
+  static loadVariants() {
+    return ChunomDetail.#variants ??= Promise.all([
+      ChunomDetail.loadScript('https://qatt.org/js/ids-resolve.js', () => window.IdsResolve).then(() => IdsResolve.load()),
+      ChunomDetail.loadScript(new URL('variants.js', BASE).href, () => window.ChunomVariants),
+      fetch(new URL('variant_classes.json', BASE)).then(r => r.json()),
+      fetch(new URL('form_pairs.json', BASE)).then(r => r.ok ? r.json() : []).catch(() => []),
+      // the forms without a code point that the texts have (Bookshelf, Durand; the database, admins): { sequence: [uses, [[reading, n], …], [item, work, page, line]] }
+      fetch(`${SB_URL}/rest/v1/rpc/text_ids_forms`, { method: 'POST', body: '{}',
+        headers: { apikey: SB_KEY, Authorization: `Bearer ${adminSession()?.access_token}`, 'Content-Type': 'application/json' } })
+        .then(r => r.ok ? r.json() : {}).catch(() => ({}))])
+      .then(([, , classes, pairs, texts]) => {
+        const forms = new Map();   // the pairs of simplified and traditional forms: variants too (sure)
+        for (const pair of pairs) { const [a, b] = Array.from(pair); for (const [x, y] of [[a, b], [b, a]]) (forms.get(x) || forms.set(x, []).get(x)).push(y); }
+        const attested = new Map(Object.keys(texts || {}).map(seq => [ChunomVariants.key(seq), seq]));
+        return { classes, forms, texts: texts || {}, attested };
+      })
+      .catch(err => { console.error('Variants not available', err); return null; });
+  }
+
   static loadCompounds() {
     const CDN = 'https://cdn.qatt.org/dict/';
     return ChunomDetail.#compounds ??= fetch(CDN + 'compounds.json')
@@ -758,6 +799,68 @@ class ChunomDetail {
 
   // The compound words of the IME dictionaries (ime.js, not those without a known source) that contain the character and are not entries
   // of dict.csv: the glyphs and the reading, a click opens their details; the first 24, the rest behind "Show all"
+  // The variants of a character and similar characters (admins only for now): found from its IDS by js/variants.js. Sure ones are variants;
+  // the likely and possible ones are "similar characters", the readings most alike first (the readings of dict.csv and the IME).
+  async renderVariants(box, mainNom, readings) {
+    const v = await ChunomDetail.loadVariants();
+    if (!v || this.currentNom !== mainNom) return;
+    const found = ChunomVariants.find(mainNom, v.classes, window.IdsResolve, v.attested);
+    for (const c of v.forms.get(mainNom) || []) found.set(c, { grade: 'sure', why: '' });
+    const readingsOf = c => {
+      if (ChunomVariants.isIds(c)) return (v.texts[c]?.[1] || []).map(([r]) => r);   // a form of the texts: its readings there, the most frequent first
+      const out = new Set(this.data.filter(r => r[1] === c).map(r => r[0].trim().toLowerCase()));
+      for (const e of window.VietIme?.lookupGlyph?.(c) || []) if (e.glyph === c) out.add(e.reading.toLowerCase());
+      return [...out].filter(Boolean);
+    };
+    const t = (en, vi) => window.Lang ? Lang.t(en, vi) : en;
+    const items = [...found].map(([c, info]) => {
+      // the reading shown: the one most like a reading of the character
+      const rs = readingsOf(c).map(r => [r, ChunomVariants.readingScore(readings, [r])]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+      return { c, ...info, rs, score: ChunomVariants.readingScore(readings, rs) };
+    });
+    const sure = items.filter(x => x.grade === 'sure').sort((a, b) => b.score - a.score);
+    const similar = items.filter(x => x.grade !== 'sure')
+      .sort((a, b) => b.score - a.score || ChunomVariants.RANK[a.grade] - ChunomVariants.RANK[b.grade] || a.c.codePointAt(0) - b.c.codePointAt(0));
+    const item = x => {
+      if (ChunomVariants.isIds(x.c)) {   // a form without a code point: drawn from its IDS (js/ids-render.js of qatt.org), a link to its first place in the texts
+        const [item, work, page, line] = v.texts[x.c]?.[2] || [];
+        const href = !item ? null : item.startsWith('shelf-') ? `${SITE}chunom/shelf/?w=${item.slice(6)}#l${page}-${line}`
+          : `${SITE}chunom/reader/?work=${encodeURIComponent(work)}&item=${encodeURIComponent(item)}#p=${page}`;
+        const glyph = el('span', { className: 'v-ids', 'aria-hidden': 'true' });
+        ChunomDetail.loadScript('https://qatt.org/js/ids-render.js', () => window.IdsRender)
+          .then(() => IdsRender.draw(x.c)).then(r => { if (r?.svg) glyph.innerHTML = r.svg; else glyph.textContent = x.c; })
+          .catch(() => { glyph.textContent = x.c; });
+        return el('a', { className: 'v-item text-decoration-none', href, title: x.c }, glyph, el('span', { className: 'v-r', lang: 'vi', textContent: x.rs[0] || '—' }));
+      }
+      const glyph = this.nomChars(x.c, 28);
+      ChunomDetail.hasGlyph(x.c).then(ok => {   // a character that the CJK font lacks: drawn from its IDS
+        const ids = !ok && window.IdsResolve?.idsCached?.(x.c)?.[0];
+        if (!ids) return;
+        return ChunomDetail.loadScript('https://qatt.org/js/ids-render.js', () => window.IdsRender).then(() => IdsRender.draw(ids, { size: '100%', title: x.c }))
+          .then(r => { if (r?.svg) glyph[0].replaceWith(el('span', { className: 'v-ids', 'aria-hidden': 'true', innerHTML: r.svg })); });
+      }).catch(() => {});
+      const button = el('button', { type: 'button', className: 'v-item', title: x.c },
+        glyph,
+        el('span', { className: 'v-r', lang: 'vi', textContent: x.rs[0] || '—' }));
+      button.addEventListener('click', () => this.showDetails(null, x.c));
+      return button;
+    };
+    const MAX = 12;
+    const list = (title, vi, xs) => {
+      if (!xs.length) return null;
+      const box = el('div', { className: 'v-list' }, xs.slice(0, MAX).map(item));
+      if (xs.length > MAX) {
+        const more = el('button', { type: 'button', className: 'btn btn-link btn-sm p-0 v-more', textContent: `${t('All', 'Tất cả')} (${xs.length})` });
+        more.addEventListener('click', () => box.replaceChildren(...xs.map(item)));
+        box.append(more);
+      }
+      return el('div', {}, el('div', { className: 'small text-secondary mb-1' }, el('span', { 'data-vi': vi, textContent: title })), box);
+    };
+    const parts = [list('Variants', 'Biến thể', sure), list('Similar characters', 'Chữ tương tự', similar)].filter(Boolean);
+    box.hidden = !parts.length;
+    box.replaceChildren(...parts);
+  }
+
   async renderCompounds(box, mainNom, listed) {
     const seen = new Set(listed), words = [];
     const meanings = await ChunomDetail.loadCompounds();
@@ -924,6 +1027,7 @@ class ChunomDetail {
     // show the same printed glyph), beside it the readings of its places (places of bonet-readings.json, as they stand now), each once, a link to
     // the first place with it; a click opens the page with the glyph framed (#<page>@x0,y0,x1,y1)
     const bonetBox = el('div', { className: 'bonet-box', hidden: true });
+    const variantsBox = el('div', { className: 'variants-box d-flex flex-column gap-2', hidden: true });
     const bonet = hex ? Promise.all([ChunomDetail.loadBonet(), ChunomDetail.loadBonetReadings()]) : Promise.resolve([{}, {}]);
     bonet.then(([index, bonetReadings]) => {
       if (this.currentNom !== mainNom) return;
@@ -959,6 +1063,7 @@ class ChunomDetail {
       if (!main && readings.length) main = readings[0].reading;
       renderHead();
       this.renderCompounds(compounds, mainNom, new Set(entries.map(r => r[1])));
+      if (hex && adminSession()) this.renderVariants(variantsBox, mainNom, readings.map(r => r.reading));
     });
 
     // the entries of the dictionary: compounds and the entries with a meaning (an entry with no meaning is only its reading, which is above)
@@ -971,7 +1076,7 @@ class ChunomDetail {
           glyphBox,
           this.relatedBox),
         el('div', { className: 'flex-grow-1' }, head, meta)),
-      el('div', { className: 'px-2 mb-3 d-flex flex-column gap-3' }, others, bonetBox),
+      el('div', { className: 'px-2 mb-3 d-flex flex-column gap-3' }, others, bonetBox, variantsBox),
       !entries.length ? '' : el('div', { className: 'list-group list-group-flush border-top' }, entries.map(r => {
         const item = el('div', { className: `list-group-item ${r[1] !== mainNom ? 'list-group-item-action' : ''} py-3 px-0` },
           el('div', { className: 'd-flex align-items-center justify-content-between mb-1' },

@@ -97,3 +97,8 @@ main { max-width: 56rem; }
 .meta > summary { cursor: pointer; font-weight: 600; } .meta[open] > summary { margin-bottom: .5rem; }
 .card-title-en { display: block; color: var(--accent, currentColor); font-weight: 600; line-height: 1.3; margin-bottom: .25rem; }   /* the English title of a card, apart from the summary */
 html[lang="vi"] .title-en { display: none; }   /* the English title of a work: only on the English page */
+
+/* the table of the IDS sequences (?ids) */
+.ids-table .cjk { cursor: pointer; color: var(--accent, #8a2a1f); } .ids-table .cjk:hover { text-decoration: underline; } .ids-table .big { font-size: 1.8rem; }
+.ids-table td { vertical-align: middle; } .ids-table .kage svg { height: 1.8rem; width: 1.8rem; } .ids-table summary { cursor: pointer; }
+.ids-table .kage svg, .ids-table .kage svg * { fill: currentColor; stroke: none; }
