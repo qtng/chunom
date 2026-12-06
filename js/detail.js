@@ -13,7 +13,7 @@ The detail popup of a character (readings, glyphs, related characters, the pages
 (() => {
 const BASE = new URL('./', document.currentScript?.src || location.href); // the folder js/ of chunom
 const SITE = new URL('../../', BASE).href; // the root of the Chunom site, also when a page of another site loads this script
-// the dictionary (the former dict.csv): written by the sync from the database to cdn.qatt.org/dict/ (sealed), named by the pointer compounds.json
+// the dictionary: written by the sync from the database to cdn.qatt.org/dict/ (sealed): the entries (the former dict.csv) and the meanings, named by the pointer dict.json
 const CDN_DICT = 'https://cdn.qatt.org/dict/';
 // an admin (app_metadata.is_admin in the Supabase session of this browser) sees the entries changed in the table dict_entries at once (the
 // visitors after the next sync) and a pencil that opens /chunom/admin/entry.html
@@ -170,9 +170,9 @@ class ChunomDetail {
   static #audio;
   static #bonet;
   static #bonetReadings;
-  static #compounds;
+  static #meanings;
   static #pointer;
-  static #dict;
+  static #csv;
   static #variants;
   // Whether the CJK font of the site has a glyph for ch: drawn on a canvas with two different fallbacks, the same picture (not empty, not the box of a missing glyph) means the
   // font drew it (the slices of fonts.js cover ranges, not every code point of them)
@@ -229,23 +229,20 @@ class ChunomDetail {
 
   static open(nom, clickedId = null, row = null, reading = null) { return ChunomDetail.get().open(nom, clickedId, row, reading); }
 
-  /** The pointer of the sync (cdn.qatt.org/dict/compounds.json: { file, version, … }), loaded once. */
+  /** The pointer of the sync (cdn.qatt.org/dict/dict.json: { entries, meanings, version, … }), loaded once. */
   static pointer() {
-    return ChunomDetail.#pointer ??= fetch(CDN_DICT + 'compounds.json')
+    return ChunomDetail.#pointer ??= fetch(CDN_DICT + 'dict.json')
       .then(r => r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`)))
       .catch(err => { ChunomDetail.#pointer = null; throw err; });
   }
 
-  /** The dictionary of the sync: the sealed file named by the pointer, { csv, words } (loaded once). */
-  static dict() {
-    return ChunomDetail.#dict ??= ChunomDetail.pointer()
-      .then(p => SEALED ? SEALED.json(CDN_DICT + p.file) : Promise.reject(new Error('sealed.js is missing')))
-      .catch(err => { ChunomDetail.#dict = null; throw err; });
-  }
-
-  /** The entries of the dictionary as CSV text (the format of the former dict.csv: reading, nom, meaning, level, strokes, rank, hex, standard). */
+  /** The entries of the dictionary as CSV text (the format of the former dict.csv: reading, nom, meaning, level, strokes, rank, hex, standard):
+   *  the sealed file entries-<n>.json.sealed named by the pointer (loaded once). */
   static entriesCsv() {
-    return ChunomDetail.dict().then(d => typeof d.csv === 'string' ? d.csv : Promise.reject(new Error('the dictionary has no entries')));
+    return ChunomDetail.#csv ??= ChunomDetail.pointer()
+      .then(p => SEALED ? SEALED.json(CDN_DICT + p.entries) : Promise.reject(new Error('sealed.js is missing')))
+      .then(d => typeof d.csv === 'string' ? d.csv : Promise.reject(new Error('the file has no entries')))
+      .catch(err => { ChunomDetail.#csv = null; throw err; });
   }
 
   /** The rows of the dictionary [reading, nom, meaning, …, rank] (loaded once; for an admin with the entries changed since the sync). */
@@ -296,8 +293,6 @@ class ChunomDetail {
     return ChunomDetail.#bonetReadings ??= sealedJson(new URL('../dict/data/bonet-readings.json.sealed', BASE));
   }
 
-  /** The meanings of the compound words { "glyph|reading": { vi: [...], en: [...] } } (checked by AI, all of them, loaded once; {} when it cannot be loaded). */
-  // the meanings of the compounds: the sealed file on cdn.qatt.org named by its pointer (cdn.qatt.org/dict/compounds.json)
   /** For the variants of the popup (admins): the IDS table (js/ids-resolve.js of qatt.org), js/variants.js, its classes and js/form_pairs.json; null when not available. */
   static loadVariants() {
     return ChunomDetail.#variants ??= Promise.all([
@@ -318,8 +313,12 @@ class ChunomDetail {
       .catch(err => { console.error('Variants not available', err); return null; });
   }
 
-  static loadCompounds() {
-    return ChunomDetail.#compounds ??= ChunomDetail.dict().then(d => d.words || {}).catch(() => ({}));
+  /** The meanings of the dictionary { "glyph|reading": { vi: [...], en: [...] } } (the curated ones and the compounds checked by AI; loaded once; {} when it cannot be loaded). */
+  // the meanings: the sealed file meanings-<n>.json.sealed on cdn.qatt.org named by the pointer (cdn.qatt.org/dict/dict.json)
+  static loadMeanings() {
+    return ChunomDetail.#meanings ??= ChunomDetail.pointer()
+      .then(p => sealedJson(CDN_DICT + p.meanings))
+      .then(d => d.words || {}).catch(() => ({}));
   }
 
   /** The meaning of a compound for a list (popup and search): its senses in the language of the page (else the other), without a leading "(…)",
@@ -880,7 +879,7 @@ class ChunomDetail {
 
   async renderCompounds(box, mainNom, listed) {
     const seen = new Set(listed), words = [];
-    const meanings = await ChunomDetail.loadCompounds();
+    const meanings = await ChunomDetail.loadMeanings();
     if (this.currentNom !== mainNom) return;
     for (const r of window.VietIme?.lookupGlyph?.(mainNom) || []) {
       if (r.source === 'legacy' || [...r.glyph].length < 2 || seen.has(r.glyph)) continue;

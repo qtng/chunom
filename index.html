@@ -554,7 +554,7 @@ class ChunomDict {
   async init() {
     try {
       this.data = await ChunomDetail.loadData();
-      ChunomDetail.loadCompounds().then(m => { this.cpMeanings = m; });
+      ChunomDetail.loadMeanings().then(m => { this.cpMeanings = m; });
       this.finishLoading();
     } catch (err) {
       console.error("Fetch error", err);
