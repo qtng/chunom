@@ -671,7 +671,7 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 			// a finished project (no place in progress or open): a check mark instead of the start button, and a line of thanks under the bar
 			const finished = finished_(p);
 			let start;
-			if (finished) start = el('span', { className: 'go done-mark', title: T('Every place has been checked', 'Mọi chỗ đã được kiểm tra') }, el('i', { className: 'bi bi-check-circle-fill' }), el('span', { textContent: T('Done', 'Đã xong') }));
+			if (finished) start = el('span', { className: 'go done-mark', title: T('Every place has been checked', 'Mọi chỗ đã được kiểm tra') }, el('i', { className: 'bi bi-check-circle-fill' }), el('span', { textContent: T('Review done', 'Đã kiểm tra xong') }));
 			else {
 				start = el('button', { type: 'button', className: `btn btn-cinnabar btn-pill go${opts.compact ? '' : ' btn-lg px-4'}` }, el('i', { className: 'bi bi-play-fill me-1' }), T('Start', 'Bắt đầu'));
 				start.addEventListener('click', () => open({ project: p.id }));
