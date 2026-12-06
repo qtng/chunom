@@ -809,7 +809,7 @@ class ChunomDict {
     if (imeLookup) {
       const shown = new Set(rows.map(row => row[1]));
       for (const { glyph, reading, definition } of imeLookup(query)) {
-        // a compound without a meaning in the IME gets its meaning checked by AI (js/compounds.json), if it is loaded
+        // a compound without a meaning in the IME gets its meaning checked by AI (the sealed file of cdn.qatt.org/dict/), if it is loaded
         if (!shown.has(glyph)) rows.push([reading, glyph, definition || ChunomDetail.compoundBrief(this.cpMeanings?.[`${glyph}|${reading}`])]);
       }
     }
