@@ -28,6 +28,9 @@
 		                       pen or ime.handwriting(false)); the field gets the event vietime-preview when the first candidate is written
 		                       into it as a preview (no input event), e.g. for a search that follows it
 		handwritingLazy [false] an open pad reads the model only at the first stroke (else when it opens)
+		ids [false]            the IDS mode: the list is shown as soon as the field has the focus, also without input; while no word is typed
+		                       before the caret it holds the IDS characters ⿰–⿻ (a click writes one at the caret); the handwriting pad puts them
+		                       first in its row of symbols and its space key shows "⿱ ⿰" (the key does the same)
 
 	Without JavaScript of the page: <input data-vietime-handwriting> gets a VietIme (no Telex, no list) with the pen button; a button (or any
 	element) <button data-vietime-handwriting-for="id-of-a-field"> opens and closes the pad of that field (a VietIme the page made, else a new one).
@@ -55,6 +58,8 @@
 */
 (() => {
 	'use strict';
+
+	const IDS_CHARS = [...'⿰⿱⿲⿳⿴⿵⿶⿷⿸⿹⿺⿻'];   // the option ids: the list of an empty word
 
 	// ---------- Telex engine (VietUni) ----------
 
@@ -574,7 +579,7 @@
 			this.input = input;
 			this.target = input.imeTarget || input;   // a field, or the editable element of an adapter
 			this.options = { telex: true, candidates: true, defer: false, dictionaries: DICTIONARIES, fontList: [],
-				returnSelect: false, spaceSelect: false, showDefinitions: true, timeout: 0, ...options };
+				returnSelect: false, spaceSelect: false, showDefinitions: true, timeout: 0, ids: false, ...options };
 			this.dict = dictionaryFor(this.options.dictionaries);
 			this.items = [];
 			this.shown = [];
@@ -608,6 +613,7 @@
 			target.addEventListener('compositionend', e => this.onCompositionEnd(e));
 			target.addEventListener('keydown', e => this.onKeyDown(e));
 			target.addEventListener('click', () => this.refresh());
+			target.addEventListener('focus', () => { if (this.options.ids) this.refresh(); });   // the IDS mode: the list at once
 			target.addEventListener('blur', () => this.hide());
 			// a touch or click anywhere outside the list and the field closes it, e.g. to scroll the page
 			document.addEventListener('pointerdown', e => { if (!this.list.hidden && !this.target.contains(e.target) && !this.list.contains(e.target)) this.hide(); }, true);
@@ -815,6 +821,7 @@
 				items = done.concat(spread(joined.filter(c => c.rest).concat(items).sort(compare), done.length))
 					.filter(c => !seen.has(c.glyph) && seen.add(c.glyph));
 			} else items = spread(items);
+			if (this.options.ids && !word) items = IDS_CHARS.map(glyph => ({ glyph, head: '', remainder: '', key: null, ids: true }));   // nothing typed: the IDS characters
 			if (candidateHook) items = candidateHook(items, word || '') || [];
 			this.hide();
 			this.items = items;
@@ -1028,6 +1035,11 @@
 		select(index) {
 			index = Math.min(index, this.shown.length - 1);
 			const item = this.shown[index]?.item, current = this.currentWord();
+			if (item && item.ids && !current) {   // an IDS character: written at the caret, the list stays
+				const at = this.input.selectionStart, end = this.input.selectionEnd;
+				this.replace(at, end, item.glyph);
+				return this.refresh();
+			}
 			if (!item || !current) return;
 			const above = this.shown.slice(0, Math.min(index, 10)).map(s => s.item);   // the candidates it was chosen over
 			this.hide();

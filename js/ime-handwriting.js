@@ -8,7 +8,8 @@ field (a preview, no input event); 1.5 s after the last stroke it is taken (the 
 again), a tap on another candidate takes that one. The candidates stay after taking: a tap replaces the character taken. The space with strokes
 on the pad takes at once, with the candidates of a character taken it keeps that one (both times the row shows the symbols again), else it
 writes an ideographic space. ⏸ stops the automatic taking (kept in this browser). While the pad is empty and no candidates are open, the row shows
-symbols (。 、 ？ ！ 𖿱 𖿰 〈 〉 「 」 【 】 and the IDS characters ⿰–⿻), a tap writes one. While the pad is open the
+symbols (。 、 ？ ！ 𖿱 𖿰 〈 〉 「 」 【 】 and the IDS characters ⿰–⿻; with the option ids of ime.js the IDS characters first, and the space key shows
+"⿱ ⿰"), a tap writes one. While the pad is open the
 field keeps the focus and the caret but asks for no keyboard (inputmode none), so that the keyboard of a phone stays closed. A tap on the field
 switches to typing: what is written is taken, the pad is emptied, the field asks for its keyboard again (a phone or tablet opens it; a box over
 the page closes, a pad in the page stays); the first stroke on the pad switches back (the keyboard closes).
@@ -55,6 +56,7 @@ texts (handwriting/frequency.txt) and how often it was taken here, and put in th
 .vietime-hw-keys.top { top: .45em } .vietime-hw-keys.bottom { bottom: .45em }
 .vietime-hw-keys > span { display: flex; gap: .35em }
 .vietime-hw .vietime-key { pointer-events: auto; font-size: .92em; height: 2.3em; min-width: 2.45em }
+.vietime-hw .vietime-key.space.ids { font-family: var(--vietime-font, sans-serif); font-size: 1.05em; letter-spacing: .1em }   /* the option ids: the key shows ⿱ ⿰ */
 .vietime-hw .vietime-key.space { min-width: 4.5em } .vietime-hw .vietime-key.space i { display: inline-block; width: 1.5em; height: .4em; border: 1.5px solid currentColor; border-top: 0 }
 .vietime-hw .vietime-key.pause.on { color: #fff; background: var(--vietime-remainder, #0d6efd); border-color: transparent }
 .vietime-hw-status { position: absolute; inset: 3.1em 1em 3.1em; display: flex; align-items: center; justify-content: center; text-align: center; font-size: .82em; opacity: .7; pointer-events: none }`;
@@ -138,7 +140,7 @@ texts (handwriting/frequency.txt) and how often it was taken here, and put in th
         <div class="vietime-hw-status"></div>
         <div class="vietime-hw-keys top">
           <span><button type="button" class="vietime-key" data-k="left">←</button><button type="button" class="vietime-key" data-k="right">→</button></span>
-          <button type="button" class="vietime-key space" data-k="space"><i></i></button>
+          <button type="button" class="vietime-key space${ime.options.ids ? ' ids' : ''}" data-k="space">${ime.options.ids ? '⿱ ⿰' : '<i></i>'}</button>
           <button type="button" class="vietime-key" data-k="back">⌫</button>
         </div>
         <div class="vietime-hw-keys bottom">
@@ -308,7 +310,9 @@ texts (handwriting/frequency.txt) and how often it was taken here, and put in th
         });
         cands.append(b);
       });
-      if (!list.length && !strokes.length && !current) for (const ch of SYMBOLS) {
+      // the option ids of ime.js: the IDS characters first
+      const symbols = ime.options.ids ? SYMBOLS.filter(ch => /[⿰-⿻]/.test(ch)).concat(SYMBOLS.filter(ch => !/[⿰-⿻]/.test(ch))) : SYMBOLS;
+      if (!list.length && !strokes.length && !current) for (const ch of symbols) {
         const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'option'); b.className = 'vietime-option vietime-symbol';
         const r = document.createElement('span'); r.className = 'vietime-reading'; r.textContent = '\u00a0';
         const g = document.createElement('span'); g.className = 'vietime-glyph'; g.textContent = ch;
