@@ -399,7 +399,7 @@
     $("search-form").addEventListener("submit", e => { e.preventDefault(); runSearch(); });
     $("search-close").addEventListener("click", () => $("search").close());
     $("search").addEventListener("click", e => { if (e.target === $("search")) $("search").close(); });   // a click on the backdrop closes it
-    $("search-q").addEventListener("focus", e => loadScript("/chunom/js/ime.js").then(() => { if (typeof VietIme !== "undefined" && !e.target._ime) e.target._ime = new VietIme(e.target, { defer: true }); }).catch(() => {}), { once: true });
+    $("search-q").addEventListener("focus", e => loadScript("/chunom/js/ime.js").then(() => { if (typeof VietIme !== "undefined" && !e.target._ime) { e.target._ime = new VietIme(e.target, { defer: true, ids: true, idsResolve: true }); if (document.activeElement === e.target) e.target._ime.refresh(); } }).catch(() => {}), { once: true });
     document.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key === "z" && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); back(); } });
     cutAll();
   }
