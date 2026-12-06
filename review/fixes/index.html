@@ -30,13 +30,26 @@
     .result { margin: .55rem 0 .1rem; padding: .45rem .7rem; border-radius: .5rem; background: rgba(25, 135, 84, .08); color: #146c43; font-size: .95rem; }
     .result .v { font-family: var(--font-cjk), serif; font-size: 1.5rem; margin-left: .4rem; vertical-align: -.15rem; }
     .result .v svg { width: 1em; height: 1em; }
-    .place { margin-bottom: 1rem; }
+    .lines { background: #fffdf8; border: 1px solid var(--line); border-radius: .7rem; overflow: hidden; }
+    .entry + .entry { border-top: 1px solid var(--line); }
+    .line { display: flex; align-items: center; gap: .6rem; width: 100%; border: 0; background: none; padding: .35rem .8rem; text-align: left; color: var(--ink); min-height: 2.6rem; }
+    .line:hover, .line.open { background: rgba(168, 54, 42, .05); }
+    .line .no { width: 2.4rem; flex: none; font-size: .78rem; color: var(--muted); text-align: right; }
+    .line .claim-s { font-family: var(--font-cjk), serif; font-size: 1.45rem; line-height: 1; color: var(--accent); }
+    .line .arr { color: var(--muted); font-size: .85rem; }
+    .line .lead { flex: 1; display: flex; gap: .35rem; align-items: center; min-width: 0; }
+    .line .lead .val { font-family: var(--font-cjk), serif; font-size: 1.45rem; line-height: 1; }
+    .line .lead .val svg { width: 1em; height: 1em; vertical-align: -.12em; }
+    .line.has .lead .val { color: #198754; }
+    .line .lead .none { color: var(--muted); font-size: .85rem; }
+    .line .cnt { font-size: .76rem; color: var(--muted); white-space: nowrap; }
+    .line .chev { color: var(--muted); font-size: .8rem; transition: transform .15s; }
+    .line.open .chev { transform: rotate(180deg); }
+    .entry > .place { margin: 0 .5rem .6rem; box-shadow: none; }
     /* the part of the page around the place, the box framed; the finger (or the mouse) moves the page in it */
-    .win { position: relative; overflow: hidden; border-radius: .45rem; background: #fff; box-shadow: inset 0 0 0 1px var(--line); touch-action: none; cursor: grab; user-select: none; max-width: 100%; }
-    .win.drag { cursor: grabbing; }
+    .win { position: relative; overflow: hidden; border-radius: .45rem; background: #fff; box-shadow: inset 0 0 0 1px var(--line); max-width: 100%; }
     .win img { position: absolute; left: 0; top: 0; max-width: none; pointer-events: none; }
     .win .frame { position: absolute; border: 2px solid var(--accent); border-radius: 3px; pointer-events: none; }
-    .win .hint { position: absolute; right: .35rem; bottom: .3rem; font-size: .72rem; color: var(--muted); background: rgba(255, 253, 248, .85); padding: 0 .35rem; border-radius: .25rem; pointer-events: none; }
     .meta { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .3rem 1rem; margin: .55rem 0 .2rem; }
     .claim { font-size: .95rem; }
     .claim .v { font-family: var(--font-cjk), serif; font-size: 1.6rem; margin-left: .35rem; vertical-align: -.15rem; color: var(--accent); }
@@ -79,7 +92,6 @@
 <main>
   <div id="tabs" class="tabs"></div>
   <div id="list"><p class="how" data-vi="Đang tải…">Loading…</p></div>
-  <p class="text-center"><button type="button" id="more" class="btn btn-quiet btn-pill" hidden data-vi="Xem thêm">More</button></p>
 </main>
 <script src="https://qatt.org/vendor/supabase/supabase.min.js"></script>
 <script src="https://qatt.org/js/supabase.js"></script>
@@ -91,8 +103,8 @@
   const T = (en, vi) => (window.Lang && Lang.t) ? Lang.t(en, vi) : en;
   const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); for (const k of kids) if (k != null) e.append(k); return e; };
   const num = n => n.toLocaleString(document.documentElement.lang === 'vi' ? 'vi' : 'en');
-  const PAGE = 20, BOOKS = { bonet: '/chunom/dict/bonet.html' };
-  let sp = null, projects = [], project = null, view = 'open', shown = 0, total = 0, myName = null;   // view: open (to correct) or done (decided by the editor)
+  const BOOKS = { bonet: '/chunom/dict/bonet.html' };
+  let sp = null, projects = [], project = null, view = 'open', myName = null;   // view: open (to correct) or done (decided by the editor)
   let anon = false; try { anon = localStorage.getItem('chunomSuggestAnon') === '1'; } catch {}
 
   async function rpc(name, args) {
@@ -111,32 +123,15 @@
   }
 
   // the part of the page image around the place, the box framed; dragging moves the page inside the window (within the page)
-  function windowOf(d) {
+  function windowOf(d) {   // fixed (no dragging: it got in the way of scrolling, the owner)
     const win = el('div', { className: 'win' }), img = el('img', { alt: '', draggable: false, src: d.image }), frame = el('div', { className: 'frame' });
-    const hint = el('span', { className: 'hint', textContent: T('drag to see more', 'kéo để xem thêm') });
-    let s = 1, tx = 0, ty = 0, H = 0;
-    const apply = () => { img.style.transform = `translate(${tx}px, ${ty}px)`; frame.style.transform = `translate(${tx}px, ${ty}px)`; };
     const place = () => {
-      const [x0, y0, x1, y1] = d.view, width = win.parentElement ? win.parentElement.clientWidth : 500;
-      s = Math.min(1.5, width / (x1 - x0));
-      H = img.naturalHeight ? img.naturalHeight * d.w / img.naturalWidth : 0;   // the page in the units of the data (its width is d.w)
+      const [x0, y0, x1, y1] = d.view, width = win.parentElement ? win.parentElement.clientWidth : 500, s = Math.min(1.5, width / (x1 - x0));
       Object.assign(win.style, { width: `${Math.round((x1 - x0) * s)}px`, height: `${Math.round((y1 - y0) * s)}px` });
-      img.style.width = `${d.w * s}px`;
-      Object.assign(frame.style, { left: `${d.box[0] * s}px`, top: `${d.box[1] * s}px`, width: `${(d.box[2] - d.box[0]) * s}px`, height: `${(d.box[3] - d.box[1]) * s}px` });
-      tx = -x0 * s; ty = -y0 * s; apply();
+      Object.assign(img.style, { width: `${d.w * s}px`, transform: `translate(${-x0 * s}px, ${-y0 * s}px)` });
+      Object.assign(frame.style, { left: `${(d.box[0] - x0) * s}px`, top: `${(d.box[1] - y0) * s}px`, width: `${(d.box[2] - d.box[0]) * s}px`, height: `${(d.box[3] - d.box[1]) * s}px` });
     };
-    const clamp = () => {
-      const w = win.clientWidth, h = win.clientHeight;
-      tx = Math.min(0, Math.max(w - d.w * s, tx));
-      if (H) ty = Math.min(0, Math.max(h - H * s, ty));
-    };
-    let start = null;
-    win.addEventListener('pointerdown', e => { start = { x: e.clientX, y: e.clientY, tx, ty }; win.setPointerCapture(e.pointerId); win.classList.add('drag'); hint.hidden = true; });
-    win.addEventListener('pointermove', e => { if (!start) return; tx = start.tx + e.clientX - start.x; ty = start.ty + e.clientY - start.y; clamp(); apply(); });
-    const end = () => { start = null; win.classList.remove('drag'); };
-    win.addEventListener('pointerup', end); win.addEventListener('pointercancel', end);
-    img.addEventListener('load', place);
-    win.append(img, frame, hint);
+    win.append(img, frame);
     requestAnimationFrame(place);
     addEventListener('resize', place);
     return win;
@@ -145,6 +140,7 @@
   // the suggestions of a place, each with a thumb up; a click on the thumb that is on takes it back
   // the suggestion(s) with the most votes (thumbs up and corrections from the checks) get a check mark: probably taken; a tie, all of them
   function suggList(row, ul) {
+    if (row.line) summary(row);   // the line of the list follows
     const score = sg => sg.up + sg.checks, top = Math.max(0, ...row.suggestions.map(score));
     ul.replaceChildren(...row.suggestions.map(sg => {
       const val = el('span', { className: 'val', lang: 'vi' }); drawValue(val, sg.value);
@@ -249,18 +245,47 @@
       result, ul, row.fixed ? null : add);
   }
 
-  async function load(append) {
-    if (!append) { shown = 0; $('list').replaceChildren(el('p', { className: 'how', textContent: T('Loading…', 'Đang tải…') })); }
+  // the list: one line per place (number, the value of the index, the leading suggestion or the editor's result, how many suggestions);
+  // a tap opens the card of the place under it (built then), a second one closes it
+  function summary(row) {
+    const score = sg => sg.up + sg.checks, top = Math.max(0, ...row.suggestions.map(score));
+    const lead = row.fixed ? (row.fixed.status === 'fixed' ? [row.fixed.value] : []) : top ? row.suggestions.filter(sg => score(sg) === top).map(sg => sg.value) : [];
+    const what = el('span', { className: 'lead' });
+    if (lead.length) for (const v of lead.slice(0, 3)) { const x = el('span', { className: 'val', lang: 'vi' }); drawValue(x, v); what.append(x); }
+    else what.append(el('span', { className: 'none', textContent: row.fixed ? { correct: T('index right', 'chỉ mục đúng'), omit: T('left out', 'bỏ qua'), remove: T('no character', 'không phải chữ') }[row.fixed.status] || '' : '—' }));
+    const n = row.suggestions.length;
+    row.line.querySelector('.lead').replaceWith(what);
+    row.line.querySelector('.cnt').textContent = n ? T(`${n} ${n === 1 ? 'suggestion' : 'suggestions'}`, `${n} đề xuất`) : '';
+    row.line.classList.toggle('has', !!lead.length);
+  }
+  function line(row, i) {
+    const b = el('button', { type: 'button', className: 'line' },
+      el('span', { className: 'no', textContent: num(i + 1) }),
+      el('span', { className: 'claim-s', lang: 'vi', textContent: row.data.claim }),
+      el('i', { className: 'bi bi-arrow-right arr' }),
+      el('span', { className: `lead${row.fixed ? ' done' : ''}` }),
+      el('span', { className: 'cnt' }),
+      el('i', { className: 'bi bi-chevron-down chev' }));
+    if (row.fixed) b.classList.add('fixed');
+    row.line = b; summary(row);
+    const wrap = el('div', { className: 'entry' }, b);
+    b.addEventListener('click', () => {
+      const open = wrap.querySelector('.place');
+      if (open) { open.remove(); b.classList.remove('open'); return; }
+      wrap.append(card(row)); b.classList.add('open');
+    });
+    return wrap;
+  }
+
+  async function load() {
+    $('list').replaceChildren(el('p', { className: 'how', textContent: T('Loading…', 'Đang tải…') }));
     let r;
-    try { r = await rpc('review_wrong_places', { p_project: project, p_limit: PAGE, p_offset: shown, p_done: view === 'done' }); }
+    try { r = await rpc('review_wrong_places', { p_project: project, p_limit: 2000, p_offset: 0, p_done: view === 'done' }); }
     catch (e) { $('list').replaceChildren(el('p', { className: 'how', textContent: T('The places could not be loaded.', 'Không tải được các chỗ.') })); return; }
-    if (!append) $('list').replaceChildren(el('p', { className: 'how', textContent: view === 'done' ? T(`${num(r.total)} places decided by the editor, the newest first.`, `${num(r.total)} chỗ đã được biên tập viên quyết, mới nhất trước.`)
-      : T(`${num(r.total)} places to correct, the clearest first.`, `${num(r.total)} chỗ cần sửa, rõ nhất trước.`) }));
-    total = r.total;
-    for (const row of r.rows) $('list').append(card(row));
-    shown += r.rows.length;
-    if (!r.total) $('list').replaceChildren(el('p', { className: 'how', textContent: view === 'done' ? T('Nothing decided yet.', 'Chưa có gì được quyết.') : T('Nothing to correct here. 🎉', 'Không có gì cần sửa. 🎉') }));
-    $('more').hidden = shown >= total;
+    if (!r.total) { $('list').replaceChildren(el('p', { className: 'how', textContent: view === 'done' ? T('Nothing decided yet.', 'Chưa có gì được quyết.') : T('Nothing to correct here. 🎉', 'Không có gì cần sửa. 🎉') })); return; }
+    $('list').replaceChildren(el('p', { className: 'how', textContent: view === 'done' ? T(`${num(r.total)} places decided by the editor, the newest first. Tap a line to see it.`, `${num(r.total)} chỗ đã được biên tập viên quyết, mới nhất trước. Chạm vào một dòng để xem.`)
+      : T(`${num(r.total)} places to correct, the clearest first. Tap a line to see it.`, `${num(r.total)} chỗ cần sửa, rõ nhất trước. Chạm vào một dòng để xem.`) }),
+      el('div', { className: 'lines' }, ...r.rows.map(line)));
   }
 
   // the projects (when more than one), then Open / Corrected of the project chosen; the address keeps both (#project or #project/done)
@@ -281,7 +306,6 @@
   }
 
   window.addEventListener('DOMContentLoaded', async () => {
-    $('more').addEventListener('click', () => load(true));
     sp = new SupabaseService();
     await sp.init();
     if (!sp.user) {
