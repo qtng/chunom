@@ -32,7 +32,10 @@
 		                       before the caret it holds the IDS characters ⿰ ⿱ ⿺ ⿸ ⿹ ⿵ ⿶ ⿷ ⿴ ⿻ ⿲ ⿳ (a click writes one at the caret); the handwriting pad puts them
 		                       first in its row of symbols (in this order) and its space key shows "⿰⿱⿺…" (the key does the same)
 		idsResolve [false]     a complete IDS before the caret (⿰弓畺) offers the Unicode character it describes (彊) as the first candidate; a click
-		                       replaces the sequence with it. Loads js/ids-resolve.js of qatt.org and its table (about 0.6 MB) only when first needed
+		                       replaces the sequence with it. Loads js/ids-resolve.js of qatt.org and its table (about 0.6 MB) only when first needed.
+		                       The other way: two spaces right after a CJK character replace it with its IDS (彊 → ⿰弓畺; again after the last
+		                       part: ⿰弓⿱一畕…); also ". " that a phone keyboard makes of two spaces, but only when it turns the space just typed
+		                       after the character into it (a period typed by hand never does). Backspace right after it gives the character back
 
 	Without JavaScript of the page: <input data-vietime-handwriting> gets a VietIme (no Telex, no list) with the pen button; a button (or any
 	element) <button data-vietime-handwriting-for="id-of-a-field"> opens and closes the pad of that field (a VietIme the page made, else a new one).
@@ -611,7 +614,7 @@
 
 			const target = this.target;
 			target.addEventListener('beforeinput', e => this.onBeforeInput(e));
-			target.addEventListener('input', () => this.refresh());
+			target.addEventListener('input', () => { if (this.options.idsResolve) this.splitIds(); this.refresh(); });
 			target.addEventListener('compositionstart', () => this.composing = true);
 			target.addEventListener('compositionend', e => this.onCompositionEnd(e));
 			target.addEventListener('keydown', e => this.onKeyDown(e));
@@ -878,6 +881,40 @@
 			const r = IdsResolve.cached(c.ids);
 			if (r === undefined) { IdsResolve.load().then(() => { if (document.activeElement == this.target) this.refresh(); }).catch(() => {}); return []; }
 			return r.map(glyph => ({ glyph, head: '=', remainder: '', key: null, resolved: true, from: c.from }));
+		}
+
+		// the option idsResolve the other way: two spaces after a CJK character (or the ". " of a phone keyboard made of the second space)
+		// replace it with its IDS; a backspace right after it gives the character back. Called after every input.
+		splitIds() {
+			if (this.busy || this.composing) return;
+			const input = this.input, value = input.value, caret = input.selectionEnd;
+			const last = this.idsLast, split = this.idsSplit;
+			this.idsLast = this.idsSplit = null;
+			if (input.selectionStart != caret) return;
+			const before = value.slice(0, caret), after = value.slice(caret);
+			if (split && after == split.after && before == split.before.slice(0, -[...split.before].pop().length)) {   // undo with backspace
+				return this.replace(split.from, caret, split.char + ' ');
+			}
+			const han = s => /^\p{Script=Han}$/u.test(s);
+			const chars = [...before];
+			if (chars.length >= 2 && chars[chars.length - 1] == ' ' && han(chars[chars.length - 2])) { this.idsLast = { before, after }; }
+			if (!last || after != last.after) return;
+			const head = last.before.slice(0, -1);   // the text up to the character
+			if (before == head || before == head + '.' || before == last.before) { this.idsLast = last; return; }   // a keyboard on the way to ". " in steps
+			if (before != head + '  ' && before != head + '. ') return;
+			const ch = [...head].pop(), from = head.length - ch.length;
+			const go = () => {
+				if (input.value != value || input.selectionEnd != caret) return;
+				const ids = (IdsResolve.idsCached(ch) || [])[0];
+				if (!ids) return;
+				this.replace(from, caret, ids);
+				const b = input.value.slice(0, input.selectionEnd);
+				this.idsSplit = { from, char: ch, before: b, after: input.value.slice(input.selectionEnd) };
+				this.refresh();
+			};
+			if (window.IdsResolve && IdsResolve.idsCached(ch) !== undefined) return go();
+			if (!idsResolveScript) idsResolveScript = loadScript('https://qatt.org/js/ids-resolve.js').catch(() => { idsResolveScript = null; });
+			idsResolveScript.then(() => window.IdsResolve && IdsResolve.load()).then(go, () => {});
 		}
 
 		// renders candidates until n are shown (renderItem may leave some out)
