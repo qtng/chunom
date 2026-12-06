@@ -560,6 +560,9 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 .crb .project > .fix-foot { grid-area: foot; display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; margin: .8rem -1rem -1rem; padding: .6rem 1rem; border-top: 1px solid var(--crb-line, rgba(0, 0, 0, .1)); border-radius: 0 0 .7rem .7rem; background: rgba(0, 0, 0, .025) }
 .crb .project > .fix-foot .note { font-size: .82rem; color: var(--crb-muted) }
 .crb .project > .fix-foot.locked { opacity: .55 }   /* not opened yet: below 90 % decided */
+.crb .project > .fix-foot.all-done { flex-direction: column; justify-content: center; text-align: center; gap: .2rem; padding: .9rem 1rem .8rem; color: var(--bs-success, #198754) }
+.crb .project > .fix-foot.all-done .bi { font-size: 2.6rem; line-height: 1 }
+.crb .project > .fix-foot.all-done p { margin: 0; font-size: .95rem }
 .crb .project .done-mark { display: inline-flex; align-items: center; gap: .4rem; color: var(--bs-success, #198754); font-weight: 600; font-size: 1.05rem; padding: .35rem .2rem }
 .crb .project .done-mark .bi { font-size: 1.6rem; line-height: 1 }
 .crb.compact .project .done-mark { font-size: .95rem } .crb.compact .project .done-mark .bi { font-size: 1.25rem }
@@ -703,13 +706,15 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 				start,
 				el('div', { className: 'stack', role: 'img', ariaLabel: shown.map(([k, , en, vi]) => `${T(en, vi)} ${num(g[k])}`).join(', ') },
 					...shown.map(([k, c, en, vi, den, dvi]) => segment(k === 'in_progress' ? 'progress' : k === 'open' ? 'open' : '', c, g[k], total, `${T(en, vi)} (${T(den, dvi)})`))),
-				finished && !opts.compact ? el('p', { className: 'done-line', textContent: T('Finished. Thank you to everyone who helped!', 'Đã xong. Cảm ơn mọi người đã giúp!') }) : null,
-				details, opts.compact ? null : fixFoot(p, total ? decided / total : 0));
+				details, opts.compact ? null : fixFoot(p, total ? decided / total : 0, finished && !g.wrong && !g.disputed));
 		}
 
 		// the foot of a card: "Enter corrections" leads to the page of suggestions (/chunom/review/fixes/); locked (greyed out, the button off)
 		// until 90 % of the places are decided
-		function fixFoot(p, share) {
+		function fixFoot(p, share, done) {
+			// all decided and nothing left to correct: no button, a large check mark in the middle and the thanks under it
+			if (done) return el('div', { className: 'fix-foot all-done' }, el('i', { className: 'bi bi-check-circle-fill' }),
+				el('p', { textContent: T('Finished. Thank you to everyone who helped!', 'Đã xong. Cảm ơn mọi người đã giúp!') }));
 			const open = share >= .9;
 			const label = [el('i', { className: 'bi bi-pencil-square me-1' }), T('Enter corrections', 'Nhập sửa lỗi')];
 			const go = open ? el('a', { className: 'btn btn-sm btn-pill btn-quiet', href: `/chunom/review/fixes/#${encodeURIComponent(p.id)}` }, ...label)
