@@ -824,7 +824,7 @@ class ChunomDetail {
     const item = x => {
       if (ChunomVariants.isIds(x.c)) {   // a form without a code point: drawn from its IDS (js/ids-render.js of qatt.org), a link to its first place in the texts
         const [item, work, page, line] = v.texts[x.c]?.[2] || [];
-        const href = !item ? null : item.startsWith('shelf-') ? `${SITE}chunom/shelf/${item.slice(6)}/#l${page}-${line}`
+        const href = !item ? null : item.startsWith('shelf-') ? `${SITE}chunom/shelf/?w=${item.slice(6)}#l${page}-${line}`
           : `${SITE}chunom/reader/?work=${encodeURIComponent(work)}&item=${encodeURIComponent(item)}#p=${page}`;
         const glyph = el('span', { className: 'v-ids', 'aria-hidden': 'true' });
         ChunomDetail.loadScript('https://qatt.org/js/ids-render.js', () => window.IdsRender)
