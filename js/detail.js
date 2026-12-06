@@ -104,6 +104,12 @@ const STYLE = `
 #detailModal .compounds .cp-more { border: 0; background: none; padding: 0 .2rem; color: var(--bs-secondary-color); text-decoration: underline dotted; }
 #detailModal .bonet-box { display: flex; align-items: center; gap: .75rem; }
 #detailModal .bonet-box a:hover { color: var(--dm-cinnabar) !important; }
+#detailModal .variants-box .v-list { display: flex; flex-wrap: wrap; gap: .4rem .6rem; }
+#detailModal .variants-box .v-item { display: inline-flex; flex-direction: column; align-items: center; min-width: 2.8rem; background: none; border: 0; padding: .1rem; color: inherit; }
+#detailModal .variants-box .v-item:hover .v-r { color: var(--dm-cinnabar); }
+#detailModal .variants-box .v-r { font-size: .75rem; line-height: 1.2; }
+#detailModal .variants-box .v-why { font-size: .65rem; line-height: 1.1; opacity: .65; }
+#detailModal .variants-box .v-item.possible { opacity: .72; }
 #detailModal .bonet-cut { display: block; flex: none; position: relative; width: 56px; height: 56px; overflow: hidden; border: 1px solid var(--dm-line); border-radius: .3rem; background: #fff; }
 #detailModal .bonet-cut:hover { border-color: var(--dm-cinnabar); }
 #detailModal .bonet-cut img { position: absolute; max-width: none; }
@@ -163,6 +169,7 @@ class ChunomDetail {
   static #bonet;
   static #bonetReadings;
   static #compounds;
+  static #variants;
 
   static get() { return ChunomDetail.#instance ??= new ChunomDetail(); }
 
@@ -256,6 +263,21 @@ class ChunomDetail {
 
   /** The meanings of the compound words { "glyph|reading": { vi: [...], en: [...] } } (checked by AI, all of them, loaded once; {} when it cannot be loaded). */
   // the meanings of the compounds: the sealed file on cdn.qatt.org named by its pointer (cdn.qatt.org/dict/compounds.json)
+  /** For the variants of the popup (admins): the IDS table (js/ids-resolve.js of qatt.org), js/variants.js, its classes and js/form_pairs.json; null when not available. */
+  static loadVariants() {
+    return ChunomDetail.#variants ??= Promise.all([
+      ChunomDetail.loadScript('https://qatt.org/js/ids-resolve.js', () => window.IdsResolve).then(() => IdsResolve.load()),
+      ChunomDetail.loadScript(new URL('variants.js', BASE).href, () => window.ChunomVariants),
+      fetch(new URL('variant_classes.json', BASE)).then(r => r.json()),
+      fetch(new URL('form_pairs.json', BASE)).then(r => r.ok ? r.json() : []).catch(() => [])])
+      .then(([, , classes, pairs]) => {
+        const forms = new Map();   // the pairs of simplified and traditional forms: variants too (sure)
+        for (const pair of pairs) { const [a, b] = Array.from(pair); for (const [x, y] of [[a, b], [b, a]]) (forms.get(x) || forms.set(x, []).get(x)).push(y); }
+        return { classes, forms };
+      })
+      .catch(err => { console.error('Variants not available', err); return null; });
+  }
+
   static loadCompounds() {
     const CDN = 'https://cdn.qatt.org/dict/';
     return ChunomDetail.#compounds ??= fetch(CDN + 'compounds.json')
@@ -758,6 +780,52 @@ class ChunomDetail {
 
   // The compound words of the IME dictionaries (ime.js, not those without a known source) that contain the character and are not entries
   // of dict.csv: the glyphs and the reading, a click opens their details; the first 24, the rest behind "Show all"
+  // The variants of a character and similar characters (admins only for now): found from its IDS by js/variants.js. Sure ones are variants;
+  // the likely and possible ones are "similar characters", the readings most alike first (the readings of dict.csv and the IME).
+  async renderVariants(box, mainNom, readings) {
+    const v = await ChunomDetail.loadVariants();
+    if (!v || this.currentNom !== mainNom) return;
+    const found = ChunomVariants.find(mainNom, v.classes);
+    for (const c of v.forms.get(mainNom) || []) found.set(c, { grade: 'sure', why: '' });
+    const readingsOf = c => {
+      const out = new Set(this.data.filter(r => r[1] === c).map(r => r[0].trim().toLowerCase()));
+      for (const e of window.VietIme?.lookupGlyph?.(c) || []) if (e.glyph === c) out.add(e.reading.toLowerCase());
+      return [...out].filter(Boolean);
+    };
+    const t = (en, vi) => window.Lang ? Lang.t(en, vi) : en;
+    const GRADE = { sure: t('variant', 'biến thể'), likely: t('likely', 'có lẽ'), possible: t('possible', 'có thể') };
+    const items = [...found].map(([c, info]) => {
+      // the reading shown: the one most like a reading of the character
+      const rs = readingsOf(c).map(r => [r, ChunomVariants.readingScore(readings, [r])]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+      return { c, ...info, rs, score: ChunomVariants.readingScore(readings, rs) };
+    });
+    const sure = items.filter(x => x.grade === 'sure').sort((a, b) => b.score - a.score);
+    const similar = items.filter(x => x.grade !== 'sure')
+      .sort((a, b) => b.score - a.score || ChunomVariants.RANK[a.grade] - ChunomVariants.RANK[b.grade] || a.c.codePointAt(0) - b.c.codePointAt(0));
+    const item = x => {
+      const button = el('button', { type: 'button', className: `v-item ${x.grade}`, title: `${x.c} ${x.why ? x.why + ', ' : ''}${GRADE[x.grade]}` },
+        this.nomChars(x.c, 28),
+        el('span', { className: 'v-r', lang: 'vi', textContent: x.rs[0] || '—' }),
+        x.grade !== 'sure' && el('span', { className: 'v-why', textContent: `${x.why} · ${GRADE[x.grade]}` }));
+      button.addEventListener('click', () => this.showDetails(null, x.c));
+      return button;
+    };
+    const MAX = 12;
+    const list = (title, vi, xs) => {
+      if (!xs.length) return null;
+      const box = el('div', { className: 'v-list' }, xs.slice(0, MAX).map(item));
+      if (xs.length > MAX) {
+        const more = el('button', { type: 'button', className: 'btn btn-link btn-sm p-0 align-self-center', textContent: `${t('All', 'Tất cả')} (${xs.length})` });
+        more.addEventListener('click', () => box.replaceChildren(...xs.map(item)));
+        box.append(more);
+      }
+      return el('div', {}, el('div', { className: 'small text-secondary mb-1' }, el('span', { 'data-vi': vi, textContent: title })), box);
+    };
+    const parts = [list('Variants', 'Biến thể', sure), list('Similar characters', 'Chữ tương tự', similar)].filter(Boolean);
+    box.hidden = !parts.length;
+    box.replaceChildren(...parts);
+  }
+
   async renderCompounds(box, mainNom, listed) {
     const seen = new Set(listed), words = [];
     const meanings = await ChunomDetail.loadCompounds();
@@ -924,6 +992,7 @@ class ChunomDetail {
     // show the same printed glyph), beside it the readings of its places (places of bonet-readings.json, as they stand now), each once, a link to
     // the first place with it; a click opens the page with the glyph framed (#<page>@x0,y0,x1,y1)
     const bonetBox = el('div', { className: 'bonet-box', hidden: true });
+    const variantsBox = el('div', { className: 'variants-box d-flex flex-column gap-2', hidden: true });
     const bonet = hex ? Promise.all([ChunomDetail.loadBonet(), ChunomDetail.loadBonetReadings()]) : Promise.resolve([{}, {}]);
     bonet.then(([index, bonetReadings]) => {
       if (this.currentNom !== mainNom) return;
@@ -959,6 +1028,7 @@ class ChunomDetail {
       if (!main && readings.length) main = readings[0].reading;
       renderHead();
       this.renderCompounds(compounds, mainNom, new Set(entries.map(r => r[1])));
+      if (hex && adminSession()) this.renderVariants(variantsBox, mainNom, readings.map(r => r.reading));
     });
 
     // the entries of the dictionary: compounds and the entries with a meaning (an entry with no meaning is only its reading, which is above)
@@ -971,7 +1041,7 @@ class ChunomDetail {
           glyphBox,
           this.relatedBox),
         el('div', { className: 'flex-grow-1' }, head, meta)),
-      el('div', { className: 'px-2 mb-3 d-flex flex-column gap-3' }, others, bonetBox),
+      el('div', { className: 'px-2 mb-3 d-flex flex-column gap-3' }, others, bonetBox, variantsBox),
       !entries.length ? '' : el('div', { className: 'list-group list-group-flush border-top' }, entries.map(r => {
         const item = el('div', { className: `list-group-item ${r[1] !== mainNom ? 'list-group-item-action' : ''} py-3 px-0` },
           el('div', { className: 'd-flex align-items-center justify-content-between mb-1' },
