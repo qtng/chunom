@@ -552,11 +552,15 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 .crb .legend .l { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .crb .legend .n { font-variant-numeric: tabular-nums; color: var(--crb-muted) }
 /* the card: the title with its line and the button side by side, the bar and the folded details below */
-.crb .project { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "head go" "bar bar" "more more"; column-gap: 1rem; align-items: center }
+.crb .project { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "head go" "bar bar" "thanks thanks" "more more"; column-gap: 1rem; align-items: center }
 .crb .project .head { grid-area: head; margin-bottom: .6rem; min-width: 0 }
 .crb .project .go { grid-area: go; align-self: start }
 .crb .project > .stack { grid-area: bar; margin-top: .2rem }
 .crb .project > .more { grid-area: more }
+.crb .project .done-mark { display: inline-flex; align-items: center; gap: .4rem; color: var(--bs-success, #198754); font-weight: 600; font-size: 1.05rem; padding: .35rem .2rem }
+.crb .project .done-mark .bi { font-size: 1.6rem; line-height: 1 }
+.crb.compact .project .done-mark { font-size: .95rem } .crb.compact .project .done-mark .bi { font-size: 1.25rem }
+.crb .project > .done-line { grid-area: thanks; margin: .55rem 0 0; color: var(--bs-success, #198754); font-size: .92rem }
 .crb .project .line .nw { white-space: nowrap }   /* each number with its word: wrapped as a whole */
 /* compact (inside a box of another page): rows without a card of their own, no details, a smaller button */
 .crb.compact .project { padding: .7rem 0; border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent) }
@@ -568,7 +572,7 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 @media (max-width: 575.98px) {   /* the button beside the text as on the desktop, smaller */
 	.crb .project { column-gap: .6rem }
 	.crb .project .go { font-size: .9rem !important; padding: .35rem .9rem !important }
-	.crb .project .go .bi { display: none }
+	.crb .project .go:not(.done-mark) .bi { display: none }
 }
 .crb .more { margin-top: .6rem }
 /* the numbers on the left, "▸ Details" on the right (the marker drawn before the word, not before the numbers) */
@@ -660,11 +664,18 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 		const byId = new Map(prog.map(x => [x.id, x]));
 		const opened = new Set();   // the projects whose details are open (kept when the language is switched)
 
+		const finished_ = p => { const g = byId.get(p.id); return !!g && g.items > 0 && !g.in_progress && !g.open; };
 		function project(p) {
 			const g = byId.get(p.id) || { items: p.items, open: p.items, depth: [p.items, 0, 0, 0, 0, 0], answers: 0, helpers: 0 };
 			const total = g.items;
-			const start = el('button', { type: 'button', className: `btn btn-cinnabar btn-pill go${opts.compact ? '' : ' btn-lg px-4'}` }, el('i', { className: 'bi bi-play-fill me-1' }), T('Start', 'Bắt đầu'));
-			start.addEventListener('click', () => open({ project: p.id }));
+			// a finished project (no place in progress or open): a check mark instead of the start button, and a line of thanks under the bar
+			const finished = finished_(p);
+			let start;
+			if (finished) start = el('span', { className: 'go done-mark', title: T('Every place has been checked', 'Mọi chỗ đã được kiểm tra') }, el('i', { className: 'bi bi-check-circle-fill' }), el('span', { textContent: T('Done', 'Đã xong') }));
+			else {
+				start = el('button', { type: 'button', className: `btn btn-cinnabar btn-pill go${opts.compact ? '' : ' btn-lg px-4'}` }, el('i', { className: 'bi bi-play-fill me-1' }), T('Start', 'Bắt đầu'));
+				start.addEventListener('click', () => open({ project: p.id }));
+			}
 			const shown = STATES.filter(([k]) => g[k]);
 			const decided = (g.confirmed || 0) + (g.wrong || 0) + (g.unreadable || 0) + (g.disputed || 0) + (g.fixed || 0), answered = total - (g.open || 0);
 			const pct = n => !total || !n ? '0 %' : n / total < .001 ? '< 0.1 %' : `${(n / total * 100).toFixed(n / total < .01 ? 1 : 0)} %`;
@@ -689,6 +700,7 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 				start,
 				el('div', { className: 'stack', role: 'img', ariaLabel: shown.map(([k, , en, vi]) => `${T(en, vi)} ${num(g[k])}`).join(', ') },
 					...shown.map(([k, c, en, vi, den, dvi]) => segment(k === 'in_progress' ? 'progress' : k === 'open' ? 'open' : '', c, g[k], total, `${T(en, vi)} (${T(den, dvi)})`))),
+				finished && !opts.compact ? el('p', { className: 'done-line', textContent: T('Finished. Thank you to everyone who helped!', 'Đã xong. Cảm ơn mọi người đã giúp!') }) : null,
 				details);
 		}
 
@@ -761,11 +773,12 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 
 		const draw = () => {
 			const out = [];
-			list.forEach((p, i) => {
+			const order = list.filter(p => !finished_(p)).concat(list.filter(finished_));   // the finished projects after the open ones
+			order.forEach((p, i) => {
 				out.push(project(p));
 				// the card of a page after the last project that links it
 				const url = p.info && p.info.url;
-				if (url && opts.info !== false && !list.slice(i + 1).some(q => q.info && q.info.url === url)) out.push(story(p.info));
+				if (url && opts.info !== false && !order.slice(i + 1).some(q => q.info && q.info.url === url)) out.push(story(p.info));
 			});
 			if (!opts.compact && opts.thanks !== false) out.push(thanks());
 			box.replaceChildren(...out.filter(Boolean));
