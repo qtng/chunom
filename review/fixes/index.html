@@ -217,7 +217,7 @@
         catch (x) { send.disabled = false; err.textContent = T('Not saved: ', 'Chưa lưu: ') + x.message; }
       });
       add.append(form, as, err);
-      if (window.VietIme) new VietIme(input, { defer: true });
+      if (window.VietIme) new VietIme(input, { defer: true, ids: true });
       input.focus();
     });
     add.append(link);
