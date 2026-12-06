@@ -552,11 +552,14 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 .crb .legend .l { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .crb .legend .n { font-variant-numeric: tabular-nums; color: var(--crb-muted) }
 /* the card: the title with its line and the button side by side, the bar and the folded details below */
-.crb .project { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "head go" "bar bar" "thanks thanks" "more more"; column-gap: 1rem; align-items: center }
+.crb .project { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "head go" "bar bar" "thanks thanks" "more more" "foot foot"; column-gap: 1rem; align-items: center }
 .crb .project .head { grid-area: head; margin-bottom: .6rem; min-width: 0 }
 .crb .project .go { grid-area: go; align-self: start }
 .crb .project > .stack { grid-area: bar; margin-top: .2rem }
 .crb .project > .more { grid-area: more }
+.crb .project > .fix-foot { grid-area: foot; display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; margin: .8rem -1rem -1rem; padding: .6rem 1rem; border-top: 1px solid var(--crb-line, rgba(0, 0, 0, .1)); border-radius: 0 0 .7rem .7rem; background: rgba(0, 0, 0, .025) }
+.crb .project > .fix-foot .note { font-size: .82rem; color: var(--crb-muted) }
+.crb .project > .fix-foot.locked { opacity: .55 }   /* not opened yet: below 90 % decided */
 .crb .project .done-mark { display: inline-flex; align-items: center; gap: .4rem; color: var(--bs-success, #198754); font-weight: 600; font-size: 1.05rem; padding: .35rem .2rem }
 .crb .project .done-mark .bi { font-size: 1.6rem; line-height: 1 }
 .crb.compact .project .done-mark { font-size: .95rem } .crb.compact .project .done-mark .bi { font-size: 1.25rem }
@@ -701,7 +704,19 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 				el('div', { className: 'stack', role: 'img', ariaLabel: shown.map(([k, , en, vi]) => `${T(en, vi)} ${num(g[k])}`).join(', ') },
 					...shown.map(([k, c, en, vi, den, dvi]) => segment(k === 'in_progress' ? 'progress' : k === 'open' ? 'open' : '', c, g[k], total, `${T(en, vi)} (${T(den, dvi)})`))),
 				finished && !opts.compact ? el('p', { className: 'done-line', textContent: T('Finished. Thank you to everyone who helped!', 'Đã xong. Cảm ơn mọi người đã giúp!') }) : null,
-				details);
+				details, opts.compact ? null : fixFoot(p, total ? decided / total : 0));
+		}
+
+		// the foot of a card: "Enter corrections" leads to the page of suggestions (/chunom/review/fixes/); locked (greyed out, the button off)
+		// until 90 % of the places are decided
+		function fixFoot(p, share) {
+			const open = share >= .9;
+			const label = [el('i', { className: 'bi bi-pencil-square me-1' }), T('Enter corrections', 'Nhập sửa lỗi')];
+			const go = open ? el('a', { className: 'btn btn-sm btn-pill btn-quiet', href: `/chunom/review/fixes/#${encodeURIComponent(p.id)}` }, ...label)
+				: el('button', { type: 'button', className: 'btn btn-sm btn-pill btn-quiet', disabled: true }, ...label);
+			return el('div', { className: `fix-foot${open ? '' : ' locked'}` }, go,
+				el('span', { className: 'note', textContent: open ? T('Suggest the right value of the wrong places.', 'Đề xuất giá trị đúng cho những chỗ sai.')
+					: T(`Opens when 90 % are decided (now ${Math.floor(share * 100)} %).`, `Mở khi đã quyết 90 % (hiện ${Math.floor(share * 100)} %).`) }));
 		}
 
 		// the card of a project's page: info = { url, image, size: [w, h], focus: [x0, y0, x1, y1], box: [x0, y0, x1, y1], badge, kicker, title, text, link }
