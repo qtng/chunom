@@ -98,7 +98,7 @@
 // All entries of the dictionary entries in the table dict_entries (tools/db/dict.sql of the private repository; admins only; the curated ones: the compounds
 // checked by AI are entries too, origin 'ai', their meanings come from the judgments): filters, search, a click opens
 // the edit page of the character (admin/entry.html). "Changed" = changed since the import (updated_at set); not yet online = changed after the last sync
-// (the time `at` of cdn.qatt.org/dict/dict.json). The sync button opens the sync page of the owner (qatt.org/admin, feature compounds).
+// (the time the sync wrote cdn.qatt.org/dict/dict-entries.json.sealed, its Last-Modified). The sync button opens the sync page of the owner (qatt.org/admin, feature compounds).
 (async () => {
   const $ = id => document.getElementById(id), t = (en, vi) => QattLogin.t(en, vi);
   const mk = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(k => k != null)); return n; };
@@ -129,7 +129,7 @@
   let filter = 'all', limit = 200;
   try { const f = sessionStorage.getItem('chunom_entries_filter'); if (FILTERS.some(x => x[0] === f)) filter = f; } catch { /* storage blocked */ }
 
-  const synced = await fetch('https://cdn.qatt.org/dict/dict.json', { cache: 'no-store' }).then(r => r.json()).then(p => Date.parse(p.at) || 0).catch(() => 0);
+  const synced = await fetch('https://cdn.qatt.org/dict/dict-entries.json.sealed', { method: 'HEAD', cache: 'no-store' }).then(r => Date.parse(r.headers.get('last-modified')) || 0).catch(() => 0);
   const pending = all.filter(r => r.updated_at && Date.parse(r.updated_at) > synced).length;
   $('count').replaceChildren(...(pending
     ? [mk('b', { textContent: pending }), ' ', mk('span', { textContent: t('changes not yet online (after the last sync)', 'thay đổi chưa lên trang (sau lần đồng bộ cuối)') })]

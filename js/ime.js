@@ -14,7 +14,7 @@
 		                       the list closes. With the list off (candidates false) ime.js places nothing: the page puts the elements
 		                       where it wants, ime.js still inserts the candidate on a click (no keys, all candidates, not paged)
 		defer [false]          true: load dictionaries on first focus; 'wait': also read-only while loading
-		dictionaries           JSON dictionaries ({order, sources: {key: {items, defs}}} (cdn.qatt.org/dict/ime_dict.json), or the old {dict: "|reading:glyph,glyph|…", defs: {readingGlyph: definition}})
+		dictionaries           JSON dictionaries ({order, sources: {key: {items, defs}}} (cdn.qatt.org/dict/dict-ime.json), or the old {dict: "|reading:glyph,glyph|…", defs: {readingGlyph: definition}})
 		fontList [[]]          fonts for Nôm glyphs, also applied to the field while ime.js shows its list (candidates; not with renderItem alone)
 		returnSelect [false]   Enter selects the first candidate
 		spaceSelect [false]    Space selects the first candidate
@@ -240,7 +240,7 @@
 	// ---------- Dictionaries ----------
 
 	const BASE = new URL('./', document.currentScript?.src || location.href); // the folder js/ of chunom
-	const DICTIONARIES = ['https://cdn.qatt.org/dict/ime_dict.json'];   // written by the sync of the dictionary (admin), from the database
+	const DICTIONARIES = ['https://cdn.qatt.org/dict/dict-ime.json'];   // written by the sync of the dictionary (admin), from the database
 	// typed punctuation → ideographic forms, plus a few symbols
 	const BUILTIN = "|-_ideographicHyphen:－|&_ideographicAmpersand:＆|\"_ideographicQuoteEnd:」|\"_ideographicQuoteStart:「|\"_ideographicDoubleQuote:＂|<_ideographicBracket:〈|>_ideographicBracket:〉|<_ideographicBracket:《|>_ideographicBracket:》|[_ideographicBracket:【|]_ideographicBracket:】|(_ideographicBracket:（|)_ideographicBracket:）|__ideographicSpace:　|._ideographicDot:。|,_ideographicList:、|?_ideographicQuestionMark:？|!_ideographicExclamationMark:！|=_unknownCharacterSymbol:〓|;_ideographicSemicolon:；|*_ideographicAsterisk:＊|/_ideographicSlash:／|:_ideographicColon:：|__backslash:\\|__iterationMark:ヌ,ㇶ,〻,ゝ,々|__unknownSymbol:〓|__nhayMark:𡿨|\\_plus:+|\\_iterationMark:ヌ,ㇶ,〻,ゝ,々|\\_unknownSymbol:〓|\\_nhayMark:𡿨|\\_idsSymbol:⿰,⿱,⿻,⿴,⿺,⿸,⿹,⿵,⿷,⿶,⿳,⿲|__idsSymbol:⿰,⿱,⿻,⿴,⿺,⿸,⿹,⿵,⿷,⿶,⿳,⿲|%_idsSymbol:⿰,⿱,⿻,⿴,⿺,⿸,⿹,⿵,⿷,⿶,⿳,⿲|idsSymbol:⿰,⿱,⿻,⿴,⿺,⿸,⿹,⿵,⿷,⿶,⿳,⿲|nháy:𡿨,口,亇,厶|nhayMark:𡿨,口,亇,厶|geta:〓|iteration:ヌ,ㇶ,〻,ゝ,々|nôm:喃";
 
@@ -327,7 +327,7 @@
 			this.addDefs(defs);
 		}
 
-		// Adds up to `count` entries from `from` (of the source `source`, the key of ime_dict.json); returns the index of the next one
+		// Adds up to `count` entries from `from` (of the source `source`, the key of dict-ime.json); returns the index of the next one
 		addEntries(entries, from, count, source) {
 			const end = Math.min(entries.length, from + count);
 			for (let i = from; i < end; i++) {
@@ -568,7 +568,7 @@
 		static load = (urls = DICTIONARIES) => dictionaryFor(urls).load();
 		static lookup = word => dictionaryFor(DICTIONARIES).lookup(word);
 		static lookupGlyph = text => dictionaryFor(DICTIONARIES).lookupGlyph(text);
-		// the sources of ime_dict.json whose characters are in common use (the basic vocabulary, the dictionaries, the texts of the Bookshelf);
+		// the sources of dict-ime.json whose characters are in common use (the basic vocabulary, the dictionaries, the texts of the Bookshelf);
 		// a candidate of another source is a little paler (.vietime-rare); without a source (an old dictionary) it counts as common
 		static COMMON = new Set(['chunom.org', 'chunomdb', 'bookshelf']);
 		static rare = source => !!source && !VietIme.COMMON.has(source);

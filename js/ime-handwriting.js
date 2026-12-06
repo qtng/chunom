@@ -16,7 +16,7 @@ the page closes, a pad in the page stays); the first stroke on the pad switches 
 
 The recognizer is the model of the app and of the keyboard NomKey (the sealed file js/handwriting-model.sealed, opened by sealed.js of qatt.org),
 computed in a worker (handwriting/worker.js, with handwriting/seqconv.wasm); the candidates are weighed with how often a character is in the
-texts (handwriting/frequency.txt) and how often it was taken here, and put in their context with the dictionary of ime.js (ime_dict.json).
+texts (handwriting/frequency.txt) and how often it was taken here, and put in their context with the dictionary of ime.js (dict-ime.json).
 */
 (() => {
   'use strict';
@@ -25,7 +25,7 @@ texts (handwriting/frequency.txt) and how often it was taken here, and put in th
 
   const HERE = new URL('./', document.currentScript.src);   // js/ of chunom.org
   const MODEL = new URL('handwriting-model.sealed', HERE).href;
-  const DICT = 'https://cdn.qatt.org/dict/ime_dict.json';
+  const DICT = 'https://cdn.qatt.org/dict/dict-ime.json';
   const WORKER = new URL('handwriting/worker.js', HERE).href, WASM = new URL('handwriting/seqconv.wasm', HERE).href;
   const FREQ = new URL('handwriting/frequency.txt', HERE).href;
   const TAKE_MS = 1500, FADE_MS = 1000;
