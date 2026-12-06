@@ -615,12 +615,12 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 .crb .thanks .mine .dot.anon { background: color-mix(in srgb, currentColor 22%, transparent); color: inherit }`;
 	// the states of a place, in the order of the bar (red and green apart; the colours of the answers of the popup, Bootstrap's where it has them)
 	const STATES = [
-		['confirmed', 'var(--bs-success, #198754)', 'Confirmed', 'Đã xác nhận', 'decided: at least 75 % "correct"', 'đã quyết: ít nhất 75 % "đúng"'],
+		['confirmed', 'var(--bs-success, #198754)', 'Confirmed', 'Đã xác nhận', 'decided: "correct" given most', 'đã quyết: "đúng" được chọn nhiều nhất'],
 		['fixed', '#1c7ed6', 'Done (editor)', 'Đã biên tập', 'checked and corrected by the editor', 'biên tập viên đã kiểm tra và sửa'],
-		['wrong', 'var(--bs-danger, #dc3545)', 'Wrong', 'Sai', 'decided: at least 75 % "wrong"', 'đã quyết: ít nhất 75 % "sai"'],
-		['disputed', '#8f8679', 'Disputed', 'Còn tranh cãi', 'many answers without a clear majority', 'nhiều câu trả lời nhưng không có đa số rõ ràng'],
-		['unreadable', '#e67700', 'Unreadable', 'Không đọc được', 'decided: at least 75 % "unreadable"', 'đã quyết: ít nhất 75 % "không đọc được"'],
-		['in_progress', '', 'In progress', 'Đang kiểm tra', 'answered, not decided yet', 'đã có câu trả lời, chưa quyết'],
+		['wrong', 'var(--bs-danger, #dc3545)', 'Wrong', 'Sai', 'decided: "wrong" given most', 'đã quyết: "sai" được chọn nhiều nhất'],
+		['disputed', '#8f8679', 'Disputed', 'Còn tranh cãi', 'enough answers, but a tie', 'đủ câu trả lời nhưng bằng nhau'],
+		['unreadable', '#e67700', 'Unreadable', 'Không đọc được', 'decided: "unreadable" given most', 'đã quyết: "không đọc được" được chọn nhiều nhất'],
+		['in_progress', '', 'In progress', 'Đang kiểm tra', 'answered, too few answers yet', 'đã có câu trả lời, chưa đủ số câu'],
 		['open', '', 'Open', 'Chưa kiểm tra', 'no answer yet', 'chưa có câu trả lời']];
 	// how many answers the places have: one hue, light to dark
 	const DEPTH = ['0', '1', '2', '3', '4', '5+'];
