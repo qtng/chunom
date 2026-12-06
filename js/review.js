@@ -563,6 +563,7 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 .crb .project > .fix-foot.all-done { flex-direction: column; justify-content: center; text-align: center; gap: .2rem; padding: .9rem 1rem .8rem; color: var(--bs-success, #198754) }
 .crb .project > .fix-foot.all-done .bi { font-size: 2.6rem; line-height: 1 }
 .crb .project > .fix-foot.all-done p { margin: 0; font-size: .95rem }
+@media (max-width: 575.98px) { .crb .project > .fix-foot { flex-direction: column; justify-content: center; text-align: center } }   /* the phone: everything in the foot centred */
 .crb .project .done-mark { display: inline-flex; align-items: center; gap: .4rem; color: var(--bs-success, #198754); font-weight: 600; font-size: 1.05rem; padding: .35rem .2rem }
 .crb .project .done-mark .bi { font-size: 1.6rem; line-height: 1 }
 .crb.compact .project .done-mark { font-size: .95rem } .crb.compact .project .done-mark .bi { font-size: 1.25rem }
@@ -677,7 +678,7 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 			// a finished project (no place in progress or open): a check mark instead of the start button, and a line of thanks under the bar
 			const finished = finished_(p);
 			let start;
-			if (finished) start = el('span', { className: 'go done-mark', title: T('Every place has been checked', 'Mọi chỗ đã được kiểm tra') }, el('i', { className: 'bi bi-check-circle-fill' }), el('span', { textContent: T('Review done', 'Đã kiểm tra xong') }));
+			if (finished) start = el('span', { className: 'go done-mark', title: T('Every place has been checked', 'Mọi chỗ đã được kiểm tra') }, el('span', { textContent: T('Review done', 'Đã kiểm tra xong') }));   // the check mark is in the foot
 			else {
 				start = el('button', { type: 'button', className: `btn btn-cinnabar btn-pill go${opts.compact ? '' : ' btn-lg px-4'}` }, el('i', { className: 'bi bi-play-fill me-1' }), T('Start', 'Bắt đầu'));
 				start.addEventListener('click', () => open({ project: p.id }));
@@ -713,8 +714,8 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 		// until 90 % of the places are decided
 		function fixFoot(p, share, done) {
 			// all decided and nothing left to correct: no button, a large check mark in the middle and the thanks under it
-			if (done) return el('div', { className: 'fix-foot all-done' }, el('i', { className: 'bi bi-check-circle-fill' }),
-				el('p', { textContent: T('Finished. Thank you to everyone who helped!', 'Đã xong. Cảm ơn mọi người đã giúp!') }));
+			if (done) return el('div', { className: 'fix-foot all-done' },
+				el('p', { textContent: T('Finished. Thank you to everyone who helped!', 'Đã xong. Cảm ơn mọi người đã giúp!') }), el('i', { className: 'bi bi-check-circle-fill' }));
 			const open = share >= .9;
 			const label = [el('i', { className: 'bi bi-pencil-square me-1' }), T('Enter corrections', 'Nhập sửa lỗi')];
 			const go = open ? el('a', { className: 'btn btn-sm btn-pill btn-quiet', href: `/chunom/review/fixes/#${encodeURIComponent(p.id)}` }, ...label)
