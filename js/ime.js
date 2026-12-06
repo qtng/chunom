@@ -31,6 +31,8 @@
 		ids [false]            the IDS mode: the list is shown as soon as the field has the focus, also without input; while no word is typed
 		                       before the caret it holds the IDS characters ⿰ ⿱ ⿺ ⿸ ⿹ ⿵ ⿶ ⿷ ⿴ ⿻ ⿲ ⿳ (a click writes one at the caret); the handwriting pad puts them
 		                       first in its row of symbols (in this order) and its space key shows "⿰⿱⿺…" (the key does the same)
+		idsResolve [false]     a complete IDS before the caret (⿰弓畺) offers the Unicode character it describes (彊) as the first candidate; a click
+		                       replaces the sequence with it. Loads js/ids-resolve.js of qatt.org and its table (about 0.6 MB) only when first needed
 
 	Without JavaScript of the page: <input data-vietime-handwriting> gets a VietIme (no Telex, no list) with the pen button; a button (or any
 	element) <button data-vietime-handwriting-for="id-of-a-field"> opens and closes the pad of that field (a VietIme the page made, else a new one).
@@ -59,6 +61,7 @@
 (() => {
 	'use strict';
 
+	let idsResolveScript = null;   // the option idsResolve: js/ids-resolve.js of qatt.org, loaded once
 	const IDS_CHARS = [...'⿰⿱⿺⿸⿹⿵⿶⿷⿴⿻⿲⿳'];   // the option ids: the list of an empty word, the common ones first (the owner)
 
 	// ---------- Telex engine (VietUni) ----------
@@ -822,6 +825,7 @@
 					.filter(c => !seen.has(c.glyph) && seen.add(c.glyph));
 			} else items = spread(items);
 			if (this.options.ids && !word) items = IDS_CHARS.map(glyph => ({ glyph, head: '', remainder: '', key: null, ids: true }));   // nothing typed: the IDS characters
+			if (this.options.idsResolve && !word) items = this.resolved().concat(items);   // a complete IDS before the caret: its character first
 			if (candidateHook) items = candidateHook(items, word || '') || [];
 			this.hide();
 			this.items = items;
@@ -859,6 +863,21 @@
 				}
 			}
 			return list;
+		}
+
+		// the option idsResolve: the characters of the complete IDS that ends at the caret, as candidates ({ resolved, from }); the library and its
+		// table are loaded on the first need, then the list is drawn again
+		resolved() {
+			if (!window.IdsResolve) {
+				if (!idsResolveScript) idsResolveScript = loadScript('https://qatt.org/js/ids-resolve.js').catch(() => { idsResolveScript = null; });
+				idsResolveScript.then(() => window.IdsResolve && IdsResolve.load().then(() => { if (document.activeElement == this.target) this.refresh(); }));
+				return [];
+			}
+			const c = IdsResolve.complete(this.input.value, this.input.selectionEnd);
+			if (!c) return [];
+			const r = IdsResolve.cached(c.ids);
+			if (r === undefined) { IdsResolve.load().then(() => { if (document.activeElement == this.target) this.refresh(); }).catch(() => {}); return []; }
+			return r.map(glyph => ({ glyph, head: '=', remainder: '', key: null, resolved: true, from: c.from }));
 		}
 
 		// renders candidates until n are shown (renderItem may leave some out)
@@ -1035,6 +1054,10 @@
 		select(index) {
 			index = Math.min(index, this.shown.length - 1);
 			const item = this.shown[index]?.item, current = this.currentWord();
+			if (item && item.resolved) {   // the character of the IDS before the caret replaces the sequence
+				this.replace(item.from, this.input.selectionEnd, item.glyph);
+				return this.refresh();
+			}
 			if (item && item.ids && !current) {   // an IDS character: written at the caret, the list stays
 				const at = this.input.selectionStart, end = this.input.selectionEnd;
 				this.replace(at, end, item.glyph);
