@@ -259,6 +259,22 @@ class ChunomDetail {
     return ChunomDetail.#compounds ??= fetch(new URL('compounds.json', BASE)).then(r => r.ok ? r.json() : {}).then(d => d.words || {}).catch(() => ({}));
   }
 
+  /** The meaning of a compound for a list (popup and search): its senses in the language of the page (else the other), without a leading "(…)",
+   *  each part once (the sources often say the same), at most four; '' without meanings. */
+  static compoundBrief(m) {
+    if (!m) return '';
+    const vi = (typeof Lang !== 'undefined' ? Lang.current : document.documentElement.lang) === 'vi';
+    const list = (vi ? m.vi || m.en : m.en || m.vi) || [];
+    const sep = list === m.en ? /[;,]\s*/ : /;\s*/;   // English lists synonyms with commas, Vietnamese writes sentences
+    const seen = new Set(), parts = [];
+    for (const g of list) for (let t of g.replace(/^\([^)]*\)\s*/, '').split(sep)) {
+      t = t.trim().replace(/[.;]$/, '');
+      const k = t.toLowerCase().replace(/^to /, '').replace(/[\s,]+/g, ' ');
+      if (t && !seen.has(k)) { seen.add(k); parts.push(t); }
+    }
+    return parts.slice(0, 4).join('; ');
+  }
+
   static loadScript(src, ready) {
     if (ready()) return Promise.resolve();
     return new Promise((resolve, reject) => {
@@ -754,17 +770,7 @@ class ChunomDetail {
     const rest = words.filter(w => !meanings[`${w.glyph}|${w.reading}`]);
     // they go into the list of the entries of dict.csv, in the same look (after them: they have no rank)
     const item = w => {
-      const m = meanings[`${w.glyph}|${w.reading}`];
-      const [a, b] = vi ? [m.vi, m.en] : [m.en, m.vi];
-      // the parts of the senses, without a leading "(…)", each once (the sources often say the same), at most four
-      const seenPart = new Set(), partsOf = [];
-      const list = a || b, sep = list === m.en ? /[;,]\s*/ : /;\s*/;   // English lists synonyms with commas, Vietnamese writes sentences
-      for (const g of list) for (let t of g.replace(/^\([^)]*\)\s*/, '').split(sep)) {
-        t = t.trim().replace(/[.;]$/, '');
-        const k = t.toLowerCase().replace(/^to /, '').replace(/[\s,]+/g, ' ');
-        if (t && !seenPart.has(k)) { seenPart.add(k); partsOf.push(t); }
-      }
-      const senses = partsOf.slice(0, 4).join('; ');
+      const senses = ChunomDetail.compoundBrief(meanings[`${w.glyph}|${w.reading}`]);
       const it = el('div', { className: 'list-group-item list-group-item-action py-3 px-0 cp-entry' },
         el('div', { className: 'd-flex align-items-center justify-content-between mb-1' },
           el('div', { className: 'd-flex align-items-center flex-wrap' }, this.entryNom(w.glyph, w.reading), this.reading(w.reading))),

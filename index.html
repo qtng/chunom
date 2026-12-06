@@ -553,6 +553,7 @@ class ChunomDict {
   async init() {
     try {
       this.data = await ChunomDetail.loadData(this.apiUrl);
+      ChunomDetail.loadCompounds().then(m => { this.cpMeanings = m; });
       this.finishLoading();
     } catch (err) {
       console.error("Fetch error", err);
@@ -808,7 +809,8 @@ class ChunomDict {
     if (imeLookup) {
       const shown = new Set(rows.map(row => row[1]));
       for (const { glyph, reading, definition } of imeLookup(query)) {
-        if (!shown.has(glyph)) rows.push([reading, glyph, definition]);
+        // a compound without a meaning in the IME gets its meaning checked by AI (js/compounds.json), if it is loaded
+        if (!shown.has(glyph)) rows.push([reading, glyph, definition || ChunomDetail.compoundBrief(this.cpMeanings?.[`${glyph}|${reading}`])]);
       }
     }
     // Exakte Aussprache zuerst, dann mit Beschreibung, dann der Rest – jeweils nach Rang (ohne Rang zuletzt), dann kürzere Aussprache
