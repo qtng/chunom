@@ -255,8 +255,14 @@ class ChunomDetail {
   }
 
   /** The meanings of the compound words { "glyph|reading": { vi: [...], en: [...] } } (js/compounds.json, checked by AI, all of them, loaded once; {} when it cannot be loaded). */
+  // the meanings of the compounds: the sealed file on cdn.qatt.org named by its pointer (cdn.qatt.org/dict/compounds.json), else js/compounds.json
   static loadCompounds() {
-    return ChunomDetail.#compounds ??= fetch(new URL('compounds.json', BASE)).then(r => r.ok ? r.json() : {}).then(d => d.words || {}).catch(() => ({}));
+    const CDN = 'https://cdn.qatt.org/dict/';
+    const local = () => fetch(new URL('compounds.json', BASE)).then(r => r.ok ? r.json() : {});
+    return ChunomDetail.#compounds ??= fetch(CDN + 'compounds.json')
+      .then(r => r.ok ? r.json() : Promise.reject())
+      .then(p => SEALED ? SEALED.json(CDN + p.file) : Promise.reject())
+      .catch(local).then(d => d.words || {}).catch(() => ({}));
   }
 
   /** The meaning of a compound for a list (popup and search): its senses in the language of the page (else the other), without a leading "(…)",
