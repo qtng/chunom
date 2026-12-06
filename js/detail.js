@@ -220,7 +220,7 @@ class ChunomDetail {
     const session = adminSession();
     if (!session || session.expires_at * 1000 < Date.now()) return rows;
     try {
-      const res = await fetch(`${SB_URL}/rest/v1/dict_entries?select=pos,reading,nom,meaning,level,strokes,rank,hex,standard,n_fields&updated_at=not.is.null`,
+      const res = await fetch(`${SB_URL}/rest/v1/dict_entries?select=pos,reading,nom,meaning,level,strokes,rank,hex,standard,n_fields&updated_at=not.is.null&origin=eq.curated`,
         { headers: { apikey: SB_KEY, Authorization: `Bearer ${session.access_token}` }, cache: 'no-store' });
       if (!res.ok) return rows;
       for (const e of await res.json()) {
@@ -771,7 +771,9 @@ class ChunomDetail {
     if (!words.length) return box.replaceChildren();
     // the compounds with meanings (checked by AI) as rows, glyph, reading and the first senses in the language of the page (else the other)
     const vi = (typeof Lang !== 'undefined' ? Lang.current : document.documentElement.lang) === 'vi';
-    const meant = words.filter(w => meanings[`${w.glyph}|${w.reading}`]);
+    // the order (the owner, 2026-12-06): the entries of dict.csv above (by rank), then these by the alphabet
+    const abc = new Intl.Collator('vi');
+    const meant = words.filter(w => meanings[`${w.glyph}|${w.reading}`]).sort((a, b) => abc.compare(a.reading, b.reading) || abc.compare(a.glyph, b.glyph));
     const rest = words.filter(w => !meanings[`${w.glyph}|${w.reading}`]);
     // they go into the list of the entries of dict.csv, in the same look (after them: they have no rank)
     const item = w => {

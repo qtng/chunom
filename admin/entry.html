@@ -155,7 +155,7 @@
   $('meaning').addEventListener('input', showHint);
 
   const load = async () => {
-    const { data, error } = await db.client.from('dict_entries').select('*').eq('nom', nom).order('pos', { nullsFirst: false });
+    const { data, error } = await db.client.from('dict_entries').select('*').eq('nom', nom).eq('origin', 'curated').order('pos', { nullsFirst: false });
     if (error) { $('status').textContent = error.message; return; }
     rows = data;
   };
