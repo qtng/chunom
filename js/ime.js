@@ -29,8 +29,8 @@
 		                       into it as a preview (no input event), e.g. for a search that follows it
 		handwritingLazy [false] an open pad reads the model only at the first stroke (else when it opens)
 		ids [false]            the IDS mode: the list is shown as soon as the field has the focus, also without input; while no word is typed
-		                       before the caret it holds the IDS characters ⿰–⿻ (a click writes one at the caret); the handwriting pad puts them
-		                       first in its row of symbols and its space key shows "⿱ ⿰" (the key does the same)
+		                       before the caret it holds the IDS characters ⿰ ⿱ ⿺ ⿸ ⿹ ⿵ ⿶ ⿷ ⿴ ⿻ ⿲ ⿳ (a click writes one at the caret); the handwriting pad puts them
+		                       first in its row of symbols (in this order) and its space key shows "⿰⿱⿺…" (the key does the same)
 
 	Without JavaScript of the page: <input data-vietime-handwriting> gets a VietIme (no Telex, no list) with the pen button; a button (or any
 	element) <button data-vietime-handwriting-for="id-of-a-field"> opens and closes the pad of that field (a VietIme the page made, else a new one).
@@ -59,7 +59,7 @@
 (() => {
 	'use strict';
 
-	const IDS_CHARS = [...'⿰⿱⿲⿳⿴⿵⿶⿷⿸⿹⿺⿻'];   // the option ids: the list of an empty word
+	const IDS_CHARS = [...'⿰⿱⿺⿸⿹⿵⿶⿷⿴⿻⿲⿳'];   // the option ids: the list of an empty word, the common ones first (the owner)
 
 	// ---------- Telex engine (VietUni) ----------
 
