@@ -563,6 +563,7 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 .crb .project > .fix-foot.all-done { flex-direction: column; justify-content: center; text-align: center; gap: .2rem; padding: .9rem 1rem .8rem; color: var(--bs-success, #198754) }
 .crb .project > .fix-foot.all-done .bi { font-size: 2.6rem; line-height: 1 }
 .crb .project > .fix-foot.all-done p { margin: 0; font-size: .95rem }
+.crb .project > .fix-foot.all-done .see { font-size: .88rem; color: inherit; margin-bottom: .35rem }
 @media (max-width: 575.98px) { .crb .project > .fix-foot { flex-direction: column; justify-content: center; text-align: center } }   /* the phone: everything in the foot centred */
 .crb .project .done-mark { display: inline-flex; align-items: center; gap: .4rem; color: var(--bs-success, #198754); font-weight: 600; font-size: 1.05rem; padding: .35rem .2rem }
 .crb .project .done-mark .bi { font-size: 1.6rem; line-height: 1 }
@@ -715,7 +716,9 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 		function fixFoot(p, share, done) {
 			// all decided and nothing left to correct: no button, a large check mark in the middle and the thanks under it
 			if (done) return el('div', { className: 'fix-foot all-done' },
-				el('p', { textContent: T('Finished. Thank you to everyone who helped!', 'Đã xong. Cảm ơn mọi người đã giúp!') }), el('i', { className: 'bi bi-check-circle-fill' }));
+				el('p', { textContent: T('Finished. Thank you to everyone who helped!', 'Đã xong. Cảm ơn mọi người đã giúp!') }),
+				el('a', { className: 'see', href: `/chunom/review/fixes/#${encodeURIComponent(p.id)}/done`, textContent: T('See the corrections', 'Xem các sửa lỗi') }),
+				el('i', { className: 'bi bi-check-circle-fill' }));
 			const open = share >= .9;
 			const label = [el('i', { className: 'bi bi-pencil-square me-1' }), T('Enter corrections', 'Nhập sửa lỗi')];
 			const go = open ? el('a', { className: 'btn btn-sm btn-pill btn-quiet', href: `/chunom/review/fixes/#${encodeURIComponent(p.id)}` }, ...label)

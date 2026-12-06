@@ -21,7 +21,15 @@
     .card-box { padding: .9rem 1rem 1rem; background: #fffdf8; border: 1px solid var(--line); border-radius: .7rem; box-shadow: 0 .35rem 1rem rgba(60, 40, 20, .14); }
     .how { color: var(--muted); font-size: .92rem; }
     .tabs { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .8rem; }
-    .tabs .btn .n { opacity: .7; margin-left: .3rem; font-weight: 400; }
+    .tabs { flex-direction: column; align-items: center; }
+    .tabs-p { display: flex; flex-wrap: wrap; gap: .4rem; justify-content: center; }
+    .segs { display: inline-flex; border: 1px solid var(--line); border-radius: 2rem; background: #fffdf8; padding: .15rem; }
+    .seg { border: 0; background: none; border-radius: 2rem; padding: .3rem .9rem; font-size: .92rem; color: var(--ink); }
+    .seg.on { background: var(--accent); color: #fff; }
+    .seg .n { margin-left: .35rem; opacity: .75; font-size: .85em; }
+    .result { margin: .55rem 0 .1rem; padding: .45rem .7rem; border-radius: .5rem; background: rgba(25, 135, 84, .08); color: #146c43; font-size: .95rem; }
+    .result .v { font-family: var(--font-cjk), serif; font-size: 1.5rem; margin-left: .4rem; vertical-align: -.15rem; }
+    .result .v svg { width: 1em; height: 1em; }
     .place { margin-bottom: 1rem; }
     /* the part of the page around the place, the box framed; the finger (or the mouse) moves the page in it */
     .win { position: relative; overflow: hidden; border-radius: .45rem; background: #fff; box-shadow: inset 0 0 0 1px var(--line); touch-action: none; cursor: grab; user-select: none; max-width: 100%; }
@@ -84,7 +92,7 @@
   const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); for (const k of kids) if (k != null) e.append(k); return e; };
   const num = n => n.toLocaleString(document.documentElement.lang === 'vi' ? 'vi' : 'en');
   const PAGE = 20, BOOKS = { bonet: '/chunom/dict/bonet.html' };
-  let sp = null, projects = [], project = null, shown = 0, total = 0, myName = null;
+  let sp = null, projects = [], project = null, view = 'open', shown = 0, total = 0, myName = null;   // view: open (to correct) or done (decided by the editor)
   let anon = false; try { anon = localStorage.getItem('chunomSuggestAnon') === '1'; } catch {}
 
   async function rpc(name, args) {
@@ -153,6 +161,12 @@
         catch (e) { up.disabled = false; alert(T('Not saved: ', 'Chưa lưu: ') + e.message); }
       };
       up.addEventListener('click', vote);
+      if (row.fixed) {   // decided: the votes to be seen only; the suggestion taken gets a mark
+        const taken = row.fixed.status === 'fixed' && row.fixed.value === sg.value;
+        const n = el('span', { className: 'thumb own' }, el('i', { className: 'bi bi-hand-thumbs-up' }), ` ${num(sg.up)}`);
+        return el('li', { className: taken ? 'best' : '' }, el('span', { className: 'tick' + (taken ? ' on' : '') }, taken ? el('i', { className: 'bi bi-check-circle-fill' }) : null), val,
+          el('span', { className: 'who', textContent: who.concat(taken ? [T('taken', 'đã chọn')] : []).join(' · ') }), n);
+      }
       // one's own suggestion: the author is its first vote, no thumb of one's own; it can be taken back while nobody else has voted for it
       let act = up;
       if (sg.own) {
@@ -221,31 +235,49 @@
       input.focus();
     });
     add.append(link);
+    // decided by the editor: the result instead of the field
+    let result = null;
+    if (row.fixed) {
+      const f = row.fixed, v = el('span', { className: 'v', lang: 'vi' });
+      if (f.status === 'fixed') drawValue(v, f.value);
+      result = el('div', { className: 'result' }, el('i', { className: 'bi bi-check2-circle' }), ' ',
+        el('span', { textContent: { fixed: T('Corrected to', 'Đã sửa thành'), correct: T('The index was right', 'Chỉ mục đúng'), omit: T('Left out: nothing right or readable', 'Bỏ qua: không có gì đúng hoặc đọc được'), remove: T('Not a character: taken out of the index', 'Không phải chữ: đã bỏ khỏi chỉ mục') }[f.status] || f.status }),
+        f.status === 'fixed' ? v : null);
+    }
     return el('section', { className: 'card-box place' }, windowOf(d),
       el('div', { className: 'meta' }, el('span', { className: 'claim' }, el('span', { className: 'how', textContent: T('The index says', 'Chỉ mục ghi') }), el('span', { className: 'v', lang: 'vi', textContent: d.claim })), orig),
-      ul, add);
+      result, ul, row.fixed ? null : add);
   }
 
   async function load(append) {
     if (!append) { shown = 0; $('list').replaceChildren(el('p', { className: 'how', textContent: T('Loading…', 'Đang tải…') })); }
     let r;
-    try { r = await rpc('review_wrong_places', { p_project: project, p_limit: PAGE, p_offset: shown }); }
+    try { r = await rpc('review_wrong_places', { p_project: project, p_limit: PAGE, p_offset: shown, p_done: view === 'done' }); }
     catch (e) { $('list').replaceChildren(el('p', { className: 'how', textContent: T('The places could not be loaded.', 'Không tải được các chỗ.') })); return; }
-    if (!append) $('list').replaceChildren(el('p', { className: 'how', textContent: T(`${num(r.total)} places to correct, the clearest first.`, `${num(r.total)} chỗ cần sửa, rõ nhất trước.`) }));
+    if (!append) $('list').replaceChildren(el('p', { className: 'how', textContent: view === 'done' ? T(`${num(r.total)} places decided by the editor, the newest first.`, `${num(r.total)} chỗ đã được biên tập viên quyết, mới nhất trước.`)
+      : T(`${num(r.total)} places to correct, the clearest first.`, `${num(r.total)} chỗ cần sửa, rõ nhất trước.`) }));
     total = r.total;
     for (const row of r.rows) $('list').append(card(row));
     shown += r.rows.length;
-    if (!r.total) $('list').replaceChildren(el('p', { className: 'how', textContent: T('Nothing to correct here. 🎉', 'Không có gì cần sửa. 🎉') }));
+    if (!r.total) $('list').replaceChildren(el('p', { className: 'how', textContent: view === 'done' ? T('Nothing decided yet.', 'Chưa có gì được quyết.') : T('Nothing to correct here. 🎉', 'Không có gì cần sửa. 🎉') }));
     $('more').hidden = shown >= total;
   }
 
+  // the projects (when more than one), then Open / Corrected of the project chosen; the address keeps both (#project or #project/done)
   function tabs() {
-    $('tabs').hidden = projects.length < 2;
-    $('tabs').replaceChildren(...projects.map(p => {
+    const go = () => { try { history.replaceState(null, '', `#${project}${view === 'done' ? '/done' : ''}`); } catch {} tabs(); load(); };
+    const pb = projects.length > 1 ? projects.map(p => {
       const b = el('button', { type: 'button', className: `btn btn-sm btn-pill ${p.id === project ? 'btn-cinnabar' : 'btn-quiet'}`, textContent: T(p.title.en, p.title.vi) });
-      b.addEventListener('click', () => { project = p.id; try { history.replaceState(null, '', `#${p.id}`); } catch {} tabs(); load(); });
+      b.addEventListener('click', () => { project = p.id; view = p.open ? 'open' : 'done'; go(); });
       return b;
-    }));
+    }) : [];
+    const cur = projects.find(p => p.id === project) || {};
+    const vb = [['open', T('Open', 'Còn mở'), cur.open], ['done', T('Corrected', 'Đã sửa'), cur.done]].map(([k, label, n]) => {
+      const b = el('button', { type: 'button', className: `seg${view === k ? ' on' : ''}` }, label, el('span', { className: 'n', textContent: num(n || 0) }));
+      b.addEventListener('click', () => { view = k; go(); });
+      return b;
+    });
+    $('tabs').replaceChildren(...(pb.length ? [el('div', { className: 'tabs-p' }, ...pb)] : []), el('div', { className: 'segs' }, ...vb));
   }
 
   window.addEventListener('DOMContentLoaded', async () => {
@@ -261,11 +293,16 @@
     try { projects = (await rpc('review_projects', {})).map(p => ({ id: p.id, title: { en: p.title_en || (p.title && p.title.en) || p.id, vi: p.title_vi || (p.title && p.title.vi) || p.id } })); }
     catch (e) { $('list').replaceChildren(el('p', { className: 'how', textContent: T('The projects could not be loaded.', 'Không tải được các dự án.') })); return; }
     // only the projects with places to correct (a finished one has none); no tabs for a single one
-    const totals = await Promise.all(projects.map(p => rpc('review_wrong_places', { p_project: p.id, p_limit: 1, p_offset: 0 }).then(r => r.total).catch(() => 0)));
-    projects = projects.filter((p, i) => totals[i] > 0);
+    // the projects with places to correct or decided ones (a finished project keeps its corrections)
+    await Promise.all(projects.map(async p => {
+      p.open = await rpc('review_wrong_places', { p_project: p.id, p_limit: 1, p_offset: 0 }).then(r => r.total).catch(() => 0);
+      p.done = await rpc('review_wrong_places', { p_project: p.id, p_limit: 1, p_offset: 0, p_done: true }).then(r => r.total).catch(() => 0);
+    }));
+    projects = projects.filter(p => p.open || p.done);
     try { myName = (await sp.getProfile() || {}).name || null; } catch {}
-    const want = location.hash.slice(1);
-    project = (projects.find(p => p.id === want) || projects[0] || {}).id;
+    const [want, wv] = decodeURIComponent(location.hash.slice(1)).split('/');
+    const pick = projects.find(p => p.id === want) || projects.find(p => p.open) || projects[0] || {};
+    project = pick.id; view = wv === 'done' || !pick.open ? 'done' : 'open';
     if (!project) { $('list').replaceChildren(el('p', { className: 'how', textContent: T('Nothing to correct here. 🎉', 'Không có gì cần sửa. 🎉') })); return; }
     tabs(); load();
     document.addEventListener('langchange', () => { tabs(); load(); });
