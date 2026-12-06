@@ -41,6 +41,10 @@
     .sugg .who { flex: 1; font-size: .78rem; color: var(--muted); }
     .thumb { border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 2rem; padding: .15rem .6rem; font-size: .88rem; line-height: 1.3; white-space: nowrap; }
     .thumb.on.up { background: #198754; border-color: #198754; color: #fff; }
+    .thumb.own { background: transparent; border-style: dashed; color: var(--muted); }
+    .own-acts { display: inline-flex; align-items: center; gap: .3rem; }
+    .rm { border: 0; background: none; color: var(--muted); padding: .15rem .3rem; border-radius: 50%; line-height: 1; }
+    .rm:hover { color: var(--accent); background: rgba(168, 54, 42, .08); }
     .sugg .tick { width: 1.2rem; flex: none; color: #198754; font-size: 1.1rem; line-height: 1; }
     .sugg li.best .val { color: #198754; }
     .thumb:disabled { opacity: .6; }
@@ -149,9 +153,23 @@
         catch (e) { up.disabled = false; alert(T('Not saved: ', 'Chưa lưu: ') + e.message); }
       };
       up.addEventListener('click', vote);
+      // one's own suggestion: the author is its first vote, no thumb of one's own; it can be taken back while nobody else has voted for it
+      let act = up;
+      if (sg.own) {
+        act = el('span', { className: 'thumb own', title: T('Your suggestion counts as one vote', 'Đề xuất của bạn được tính là một phiếu') }, el('i', { className: 'bi bi-hand-thumbs-up' }), ` ${num(sg.up)}`);
+        if (sg.removable) {
+          const rm = el('button', { type: 'button', className: 'rm', title: T('Take back', 'Rút lại'), ariaLabel: T('Take back', 'Rút lại') }, el('i', { className: 'bi bi-x-lg' }));
+          rm.addEventListener('click', async () => {
+            rm.disabled = true;
+            try { row.suggestions = await rpc('review_suggest_remove', { p_project: project, p_item: row.item, p_value: sg.value }); suggList(row, ul); }
+            catch (e) { rm.disabled = false; alert(T('Not removed: ', 'Chưa rút được: ') + e.message); }
+          });
+          act = el('span', { className: 'own-acts' }, act, rm);
+        }
+      }
       const best = top > 0 && score(sg) === top;
       const mark = el('span', { className: 'tick' + (best ? ' on' : ''), title: best ? T('Most votes: probably taken', 'Nhiều phiếu nhất: có lẽ sẽ được chọn') : '' }, best ? el('i', { className: 'bi bi-check-circle-fill' }) : null);
-      return el('li', { className: best ? 'best' : '' }, mark, val, el('span', { className: 'who', textContent: who.join(' · ') }), up);
+      return el('li', { className: best ? 'best' : '' }, mark, val, el('span', { className: 'who', textContent: who.join(' · ') }), act);
     }));
   }
 
