@@ -553,6 +553,7 @@ class ChunomDict {
   async init() {
     try {
       this.data = await ChunomDetail.loadData(this.apiUrl);
+      ChunomDetail.loadCompounds().then(m => { this.cpMeanings = m; });
       this.finishLoading();
     } catch (err) {
       console.error("Fetch error", err);
@@ -808,7 +809,8 @@ class ChunomDict {
     if (imeLookup) {
       const shown = new Set(rows.map(row => row[1]));
       for (const { glyph, reading, definition } of imeLookup(query)) {
-        if (!shown.has(glyph)) rows.push([reading, glyph, definition]);
+        // a compound without a meaning in the IME gets its meaning checked by AI (js/compounds.json), if it is loaded
+        if (!shown.has(glyph)) rows.push([reading, glyph, definition || ChunomDetail.compoundBrief(this.cpMeanings?.[`${glyph}|${reading}`])]);
       }
     }
     // Exakte Aussprache zuerst, dann mit Beschreibung, dann der Rest – jeweils nach Rang (ohne Rang zuletzt), dann kürzere Aussprache
@@ -901,7 +903,7 @@ class ChunomDict {
     const words = single ? own.length || ime.length ? this.wordsWith(nom).slice(0, matchMedia('(max-width: 575.98px)').matches ? 3 : 5) : [] : [];
     const n = single ? this.freq.get(nom) : undefined, level = n >= 100 ? 3 : n >= 20 ? 2 : n > 0 ? 1 : 0;
     const item = el('div', { className: 'list-group-item list-group-item-action result-row' },
-      el('span', { className: 'result-glyph' }, this.nomChars(nom)),
+      el('span', { className: 'result-glyph' }, this.nomChars(nom, [...nom].length > 1 ? 25 : 32)),   // a compound a little smaller
       el('div', { className: 'result-body' },
         el('div', { className: 'result-head' },
           el('span', { className: 'result-reading qn-text', lang: 'vi', textContent: quocNgu }),
