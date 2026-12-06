@@ -56,7 +56,7 @@
 <header class="hero pt-4 pt-sm-5 pb-4 mb-4">
   <div class="container text-center">
     <h1 class="mb-2" data-vi="Các mục từ điển">Dictionary entries</h1>
-    <p class="mb-0 text-secondary" data-vi="Các mục của dict.csv trong cơ sở dữ liệu.">The entries of dict.csv in the database.</p>
+    <p class="mb-0 text-secondary" data-vi="Các mục của từ điển trong cơ sở dữ liệu.">The entries of the dictionary in the database.</p>
   </div>
 </header>
 <main>
@@ -65,8 +65,8 @@
   <div id="board" hidden>
     <section class="card-box sync">
       <div class="count" id="count"></div>
-      <button type="button" class="btn btn-cinnabar btn-pill" id="sync" disabled title="Coming soon" data-vi-title="Sắp có"><i class="bi bi-arrow-repeat" aria-hidden="true"></i> <span data-vi="Đồng bộ vào dict.csv">Sync into dict.csv</span></button>
-      <div class="hint w-100" data-vi="Đồng bộ sẽ ghi các thay đổi vào dict.csv (và từ điển của bộ gõ); sau đó mọi khách truy cập đều thấy chúng. Nút này sắp hoạt động.">The sync will write the changes into dict.csv (and the dictionary of the input method); then every visitor sees them. The button is coming soon.</div>
+      <a class="btn btn-cinnabar btn-pill" id="sync" href="https://qatt.org/admin/view.html?f=compounds&amp;p=admin/sync.html" title="Owner only" data-vi-title="Chỉ chủ sở hữu"><i class="bi bi-arrow-repeat" aria-hidden="true"></i> <span data-vi="Đồng bộ">Sync</span></a>
+      <div class="hint w-100" data-vi="Đồng bộ ghi từ điển (các mục, nghĩa và từ điển của bộ gõ) từ cơ sở dữ liệu lên trang; sau đó mọi khách truy cập đều thấy các thay đổi.">The sync writes the dictionary (the entries, the meanings and the dictionary of the input method) from the database to the site; then every visitor sees the changes.</div>
     </section>
     <section class="card-box">
       <div class="tools">
@@ -95,9 +95,10 @@
   </div>
 </main>
 <script>
-// All entries of dict.csv in the table dict_entries (tools/db/dict.sql of the private repository; admins only; the curated ones: the compounds
+// All entries of the dictionary entries in the table dict_entries (tools/db/dict.sql of the private repository; admins only; the curated ones: the compounds
 // checked by AI are entries too, origin 'ai', their meanings come from the judgments): filters, search, a click opens
-// the edit page of the character (admin/entry.html). "Changed" = changed since the import or the last sync (updated_at set). The sync button is a placeholder.
+// the edit page of the character (admin/entry.html). "Changed" = changed since the import (updated_at set); not yet online = changed after the last sync
+// (the time `at` of cdn.qatt.org/dict/compounds.json). The sync button opens the sync page of the owner (qatt.org/admin, feature compounds).
 (async () => {
   const $ = id => document.getElementById(id), t = (en, vi) => QattLogin.t(en, vi);
   const mk = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(k => k != null)); return n; };
@@ -128,10 +129,11 @@
   let filter = 'all', limit = 200;
   try { const f = sessionStorage.getItem('chunom_entries_filter'); if (FILTERS.some(x => x[0] === f)) filter = f; } catch { /* storage blocked */ }
 
-  const pending = all.filter(r => r.updated_at).length;
+  const synced = await fetch('https://cdn.qatt.org/dict/compounds.json', { cache: 'no-store' }).then(r => r.json()).then(p => Date.parse(p.at) || 0).catch(() => 0);
+  const pending = all.filter(r => r.updated_at && Date.parse(r.updated_at) > synced).length;
   $('count').replaceChildren(...(pending
-    ? [mk('b', { textContent: pending }), ' ', mk('span', { textContent: t('changes not yet in dict.csv', 'thay đổi chưa có trong dict.csv') })]
-    : [mk('span', { textContent: t('No changes: the table is the same as dict.csv.', 'Không có thay đổi: bảng giống dict.csv.') })]));
+    ? [mk('b', { textContent: pending }), ' ', mk('span', { textContent: t('changes not yet online (after the last sync)', 'thay đổi chưa lên trang (sau lần đồng bộ cuối)') })]
+    : [mk('span', { textContent: t('No changes since the last sync.', 'Không có thay đổi kể từ lần đồng bộ cuối.') })]));
 
   const plain = s => s.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd').toLowerCase();
   const editUrl = r => `entry.html?c=${encodeURIComponent(r.nom)}&r=${encodeURIComponent(r.reading)}`;

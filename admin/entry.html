@@ -113,11 +113,11 @@
       <div class="concepts" id="concepts"></div>
       <p class="hint mt-2 mb-0" id="concepts-src">Senses: Wiktionary (CC BY-SA 4.0), Hồ Ngọc Đức, Free Vietnamese Dictionary Project (GPL).</p>
     </section>
-    <p class="hint" data-vi="Thay đổi được lưu trong cơ sở dữ liệu; bạn thấy chúng ngay trên trang. Khách truy cập chỉ thấy sau khi đồng bộ vào dict.csv.">Changes are saved in the database; you see them at once on the site. Visitors see them only after the sync into dict.csv.</p>
+    <p class="hint" data-vi="Thay đổi được lưu trong cơ sở dữ liệu; bạn thấy chúng ngay trên trang. Khách truy cập chỉ thấy sau lần đồng bộ tiếp theo.">Changes are saved in the database; you see them at once on the site. Visitors see them after the next sync.</p>
   </div>
 </main>
 <script>
-// The admin edits the entries of one character of dict.csv (table dict_entries, tools/db/dict.sql of the private repository; only admins
+// The admin edits the entries of one character of the dictionary entries (table dict_entries, tools/db/dict.sql of the private repository; only admins
 // may read or write it): /chunom/admin/entry.html?c=<character>&r=<reading>, opened by the pencil of the popup (js/detail.js).
 (async () => {
   const $ = id => document.getElementById(id), t = (en, vi) => QattLogin.t(en, vi);
@@ -170,7 +170,7 @@
       b.onclick = () => edit(row);
       return b;
     }));
-    if (!rows.length) $('entries').append(Object.assign(document.createElement('div'), { className: 'hint', textContent: t('This character has no entry in dict.csv yet.', 'Chữ này chưa có mục nào trong dict.csv.') }));
+    if (!rows.length) $('entries').append(Object.assign(document.createElement('div'), { className: 'hint', textContent: t('This character has no entry in the dictionary yet.', 'Chữ này chưa có mục nào trong từ điển.') }));
   };
   // the meanings: the concepts of the reading (dict_senses, dict_concepts), ticked = linked to this entry (dict_entry_concepts);
   // a concept holds senses of any language and source, none leads: merge concepts that mean the same (dict_merge_concepts), detach a sense (dict_split_sense)
@@ -317,7 +317,7 @@
     $('meaning').value = row ? row.meaning : '';
     $('meaning-vi').value = row ? row.meaning_vi : '';
     $('delete').hidden = !row || row.pos !== null;
-    $('info').textContent = !row ? '' : row.updated_at ? t('Changed ', 'Đã sửa ') + new Date(row.updated_at).toLocaleString() : t('As in dict.csv.', 'Như trong dict.csv.');
+    $('info').textContent = !row ? '' : row.updated_at ? t('Changed ', 'Đã sửa ') + new Date(row.updated_at).toLocaleString() : t('Unchanged since the import.', 'Chưa sửa từ khi nhập.');
     $('status').textContent = '';
     render();
     showHint();

@@ -553,7 +553,7 @@ class ChunomDict {
   }
   async init() {
     try {
-      this.data = await ChunomDetail.loadData(this.apiUrl);
+      this.data = await ChunomDetail.loadData();
       ChunomDetail.loadCompounds().then(m => { this.cpMeanings = m; });
       this.finishLoading();
     } catch (err) {
@@ -750,7 +750,7 @@ class ChunomDict {
     this.resultsHelp.hidden = !rows.length;
   }
 
-  // the readings of a character (dict.csv and the IME), lower case
+  // the readings of a character (the dictionary entries and the IME), lower case
   readingsOf(ch) {
     const own = (this.byGlyph().get(ch) || []).map(r => r[0].trim().toLowerCase());
     const ime = window.VietIme ? VietIme.lookupGlyph(ch).filter(e => e.glyph === ch).map(e => e.reading.toLowerCase()) : [];
@@ -766,7 +766,7 @@ class ChunomDict {
   }
   // whether a is the simplified form of b (a pair of js/form_pairs.json in this order)
   simplifiedOf(a, b) { return (this.forms.get(a) || []).some(([o, t]) => o === b && t === b); }
-  // the main form of a pair: the one that is more frequent in the texts; then the one in the dictionary (dict.csv); then the one with more
+  // the main form of a pair: the one that is more frequent in the texts; then the one in the dictionary (the dictionary entries); then the one with more
   // readings; only then the traditional one
   mainForm(a, b) {
     const fa = this.freq.get(a) || 0, fb = this.freq.get(b) || 0;
@@ -831,7 +831,7 @@ class ChunomDict {
   }
 
   // the words whose syllables fit the tokens place by place: a character the glyph there, a syllable the reading there (with its marks first,
-  // then without); the entries come from dict.csv and the IME (the words that contain one of the characters typed)
+  // then without); the entries come from the dictionary entries and the IME (the words that contain one of the characters typed)
   mixedRows(tokens) {
     const plain = x => x.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd');
     const han = tokens.find(t => t.han);
@@ -923,12 +923,12 @@ class ChunomDict {
     this.makeActivatable(item, () => this.showDetails(id, nom, row));
     return item;
   }
-  // the entries of dict.csv by glyph (built once)
+  // the entries of the dictionary entries by glyph (built once)
   byGlyph() {
     if (!this.glyphIndex) { this.glyphIndex = new Map(); for (const r of this.data) { const a = this.glyphIndex.get(r[1]); if (a) a.push(r); else this.glyphIndex.set(r[1], [r]); } }
     return this.glyphIndex;
   }
-  // the words of dict.csv (2 to 4 characters) with the character, the common ones first
+  // the words of the dictionary entries (2 to 4 characters) with the character, the common ones first
   wordsWith(ch) {
     const rank = r => parseInt(r[5]) || Infinity, seen = new Set();
     return this.data.filter(r => r[1] !== ch && r[1].includes(ch) && Array.from(r[1]).length <= 4 && !seen.has(r[1]) && seen.add(r[1])).sort((a, b) => rank(a) - rank(b));
@@ -938,7 +938,7 @@ let dict;
 
 window.addEventListener("load", () => {
   try {
-    dict = new ChunomDict('/chunom/dict.csv', 'search', 'results', 'dict-status');
+    dict = new ChunomDict(null, 'search', 'results', 'dict-status');
     dict.loadPublicDecks().catch(e => console.error('Public decks failed', e));
   } catch (e) {
     console.error("Initialization error", e);
