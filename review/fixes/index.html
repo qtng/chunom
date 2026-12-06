@@ -35,6 +35,11 @@
     .line { display: flex; align-items: center; gap: .6rem; width: 100%; border: 0; background: none; padding: .35rem .8rem; text-align: left; color: var(--ink); min-height: 2.6rem; }
     .line:hover, .line.open { background: rgba(168, 54, 42, .05); }
     .line .no { width: 2.4rem; flex: none; font-size: .78rem; color: var(--muted); text-align: right; }
+    .line .no .me { display: none; color: var(--accent); font-size: .95rem; }
+    .line.mine .no .me { display: inline; } .line.mine .no span { display: none; }   /* a place I worked on: a mark instead of the number */
+    .line.mine { box-shadow: inset 3px 0 0 var(--accent); }
+    .lines.hide-mine .entry:has(.line.mine:not(.open)) { display: none; }
+    .hide-sw { margin: 0 0 .6rem; font-size: .92rem; }
     .line .claim-s { font-family: var(--font-cjk), serif; font-size: 1.45rem; line-height: 1; color: var(--accent); }
     .line .arr { color: var(--muted); font-size: .85rem; }
     .line .lead { flex: 1; display: flex; gap: .35rem; align-items: center; min-width: 0; }
@@ -258,10 +263,12 @@
     row.line.querySelector('.lead').replaceWith(what);
     row.line.querySelector('.cnt').textContent = n ? T(`${n} ${n === 1 ? 'suggestion' : 'suggestions'}`, `${n} đề xuất`) : '';
     row.line.classList.toggle('has', !!lead.length);
+    row.mine = row.suggestions.some(sg => sg.own || sg.mine === 1);   // the places I worked on: marked in the list
+    row.line.classList.toggle('mine', row.mine);
   }
   function line(row, i) {
     const b = el('button', { type: 'button', className: 'line' },
-      el('span', { className: 'no', textContent: num(i + 1) }),
+      el('span', { className: 'no' }, el('i', { className: 'bi bi-person-check-fill me', title: T('You worked on this place', 'Bạn đã làm chỗ này') }), el('span', { textContent: num(i + 1) })),
       el('span', { className: 'claim-s', lang: 'vi', textContent: row.data.claim }),
       el('i', { className: 'bi bi-arrow-right arr' }),
       el('span', { className: `lead${row.fixed ? ' done' : ''}` }),
@@ -284,9 +291,16 @@
     try { r = await rpc('review_wrong_places', { p_project: project, p_limit: 2000, p_offset: 0, p_done: view === 'done' }); }
     catch (e) { $('list').replaceChildren(el('p', { className: 'how', textContent: T('The places could not be loaded.', 'Không tải được các chỗ.') })); return; }
     if (!r.total) { $('list').replaceChildren(el('p', { className: 'how', textContent: view === 'done' ? T('Nothing decided yet.', 'Chưa có gì được quyết.') : T('Nothing to correct here. 🎉', 'Không có gì cần sửa. 🎉') })); return; }
+    const box = el('div', { className: 'lines' }, ...r.rows.map(line));
+    // open places: a switch hides the places I worked on (kept in this browser)
+    let hide = false; try { hide = localStorage.getItem('chunomSuggestHideMine') === '1'; } catch {}
+    const sw = el('input', { type: 'checkbox', className: 'form-check-input', id: 'hide-mine', checked: hide });
+    const apply = () => { box.classList.toggle('hide-mine', sw.checked); try { localStorage.setItem('chunomSuggestHideMine', sw.checked ? '1' : '0'); } catch {} };
+    sw.addEventListener('change', apply); apply();
     $('list').replaceChildren(el('p', { className: 'how', textContent: view === 'done' ? T(`${num(r.total)} places decided by the editor, the newest first. Tap a line to see it.`, `${num(r.total)} chỗ đã được biên tập viên quyết, mới nhất trước. Chạm vào một dòng để xem.`)
       : T(`${num(r.total)} places to correct, the clearest first. Tap a line to see it.`, `${num(r.total)} chỗ cần sửa, rõ nhất trước. Chạm vào một dòng để xem.`) }),
-      el('div', { className: 'lines' }, ...r.rows.map(line)));
+      view === 'done' ? null : el('div', { className: 'form-check form-switch hide-sw' }, sw, el('label', { className: 'form-check-label', htmlFor: 'hide-mine', textContent: T('Hide the places I worked on', 'Ẩn những chỗ tôi đã làm') })),
+      box);
   }
 
   // the projects (when more than one), then Open / Corrected of the project chosen; the address keeps both (#project or #project/done)
