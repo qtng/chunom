@@ -50,6 +50,10 @@
     .add .prev { font-family: var(--font-cjk), serif; font-size: 1.6rem; min-width: 1.6rem; }
     .add .prev svg { width: 1em; height: 1em; }
     .err { color: var(--accent); font-size: .85rem; }
+    .add .as { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2rem 1rem; margin-top: .35rem; font-size: .88rem; color: var(--muted); }
+    .add .as b { color: var(--ink); }
+    .add .as .links { display: flex; gap: .9rem; }
+    .add .as .link { font-size: .85rem; }
   </style>
 </head>
 <body>
@@ -75,7 +79,8 @@
   const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); for (const k of kids) if (k != null) e.append(k); return e; };
   const num = n => n.toLocaleString(document.documentElement.lang === 'vi' ? 'vi' : 'en');
   const PAGE = 20, BOOKS = { bonet: '/chunom/dict/bonet.html' };
-  let sp = null, projects = [], project = null, shown = 0, total = 0;
+  let sp = null, projects = [], project = null, shown = 0, total = 0, myName = null;
+  let anon = false; try { anon = localStorage.getItem('chunomSuggestAnon') === '1'; } catch {}
 
   async function rpc(name, args) {
     const { data, error } = await sp.client.rpc(name, args);
@@ -130,6 +135,8 @@
       const val = el('span', { className: 'val', lang: 'vi' }); drawValue(val, sg.value);
       const who = [];
       if (sg.own) who.push(T('your suggestion', 'đề xuất của bạn'));
+      else if (sg.by) who.push(T(`by ${sg.by}`, `của ${sg.by}`));
+      else if (!sg.checks || sg.up + sg.down) who.push(T('anonymous', 'ẩn danh'));
       if (sg.checks) who.push(T(`${sg.checks} from the checks`, `${sg.checks} từ phần kiểm tra`));
       const up = el('button', { type: 'button', className: `thumb up${sg.mine === 1 ? ' on' : ''}`, title: T('I agree', 'Tôi đồng ý') }, el('i', { className: 'bi bi-hand-thumbs-up' }), ` ${num(sg.up)}`);
       const down = el('button', { type: 'button', className: `thumb down${sg.mine === -1 ? ' on' : ''}`, title: T('I disagree', 'Tôi không đồng ý') }, el('i', { className: 'bi bi-hand-thumbs-down' }), ` ${num(sg.down)}`);
@@ -161,15 +168,32 @@
       const err = el('div', { className: 'err' });
       input.addEventListener('input', () => { const v = input.value.trim(); send.disabled = !v; if (/^[⿰-⿿㇯]/.test(v)) drawValue(prev, v); else prev.textContent = ''; });
       const form = el('form', {}, input, prev, send);
+      // under the field: "Post as <name>", a link to change the user name of the account, a link to post anonymously (and back)
+      const as = el('div', { className: 'as' });
+      const drawAs = () => {
+        const link = (en, vi, f) => { const b = el('button', { type: 'button', className: 'link', textContent: T(en, vi) }); b.addEventListener('click', f); return b; };
+        const rename = link(myName ? 'Change user name' : 'Choose a user name', myName ? 'Đổi tên người dùng' : 'Chọn tên người dùng', async () => {
+          const n = await QattLogin.chooseName(sp, { current: myName || '' });
+          if (n) { myName = n; anon = false; try { localStorage.setItem('chunomSuggestAnon', '0'); } catch {} }
+          drawAs();
+        });
+        const toggle = link(anon ? 'Post with my name' : 'Post anonymously', anon ? 'Gửi với tên của tôi' : 'Gửi ẩn danh', () => {
+          anon = !anon; try { localStorage.setItem('chunomSuggestAnon', anon ? '1' : '0'); } catch {} drawAs();
+        });
+        const line = anon || !myName ? el('span', { textContent: T('Posted anonymously.', 'Gửi ẩn danh.') })
+          : el('span', {}, T('Post as ', 'Gửi với tên '), el('b', { textContent: myName }));
+        as.replaceChildren(line, el('span', { className: 'links' }, rename, myName ? toggle : null));
+      };
+      drawAs();
       form.addEventListener('submit', async e => {
         e.preventDefault();
         if (document.querySelector('.vietime:not([hidden])')) return;   // Enter picks a candidate of the IME first
         const v = input.value.trim(); if (!v) return;
         send.disabled = true; err.textContent = '';
-        try { row.suggestions = await rpc('review_suggest', { p_project: project, p_item: row.item, p_value: v }); suggList(row, ul); form.remove(); err.remove(); link.hidden = false; }
+        try { row.suggestions = await rpc('review_suggest', { p_project: project, p_item: row.item, p_value: v, p_anon: anon || !myName }); suggList(row, ul); form.remove(); as.remove(); err.remove(); link.hidden = false; }
         catch (x) { send.disabled = false; err.textContent = T('Not saved: ', 'Chưa lưu: ') + x.message; }
       });
-      add.append(form, err);
+      add.append(form, as, err);
       if (window.VietIme) new VietIme(input, { defer: true });
       input.focus();
     });
@@ -193,6 +217,7 @@
   }
 
   function tabs() {
+    $('tabs').hidden = projects.length < 2;
     $('tabs').replaceChildren(...projects.map(p => {
       const b = el('button', { type: 'button', className: `btn btn-sm btn-pill ${p.id === project ? 'btn-cinnabar' : 'btn-quiet'}`, textContent: T(p.title.en, p.title.vi) });
       b.addEventListener('click', () => { project = p.id; try { history.replaceState(null, '', `#${p.id}`); } catch {} tabs(); load(); });
@@ -212,9 +237,13 @@
     }
     try { projects = (await rpc('review_projects', {})).map(p => ({ id: p.id, title: { en: p.title_en || (p.title && p.title.en) || p.id, vi: p.title_vi || (p.title && p.title.vi) || p.id } })); }
     catch (e) { $('list').replaceChildren(el('p', { className: 'how', textContent: T('The projects could not be loaded.', 'Không tải được các dự án.') })); return; }
+    // only the projects with places to correct (a finished one has none); no tabs for a single one
+    const totals = await Promise.all(projects.map(p => rpc('review_wrong_places', { p_project: p.id, p_limit: 1, p_offset: 0 }).then(r => r.total).catch(() => 0)));
+    projects = projects.filter((p, i) => totals[i] > 0);
+    try { myName = (await sp.getProfile() || {}).name || null; } catch {}
     const want = location.hash.slice(1);
     project = (projects.find(p => p.id === want) || projects[0] || {}).id;
-    if (!project) { $('list').replaceChildren(); return; }
+    if (!project) { $('list').replaceChildren(el('p', { className: 'how', textContent: T('Nothing to correct here. 🎉', 'Không có gì cần sửa. 🎉') })); return; }
     tabs(); load();
     document.addEventListener('langchange', () => { tabs(); load(); });
   });
