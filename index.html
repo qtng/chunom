@@ -203,6 +203,7 @@
     #results .search-none { margin-bottom: .6rem; }
     #results .result-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: .9rem; align-items: start; padding: .55rem .85rem; margin-bottom: .45rem !important; }
     #results .result-glyph { font-family: var(--font-cjk), serif; font-size: 2.3rem; line-height: 1.1; }
+    #results .result-glyph.multi { font-size: 1.7rem; }   /* a compound: its characters a little smaller */
     #results .result-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: .1rem .5rem; }
     #results .result-reading { font-weight: 700; }
     #results .result-also { font-size: .82rem; color: var(--muted); }
@@ -903,7 +904,7 @@ class ChunomDict {
     const words = single ? own.length || ime.length ? this.wordsWith(nom).slice(0, matchMedia('(max-width: 575.98px)').matches ? 3 : 5) : [] : [];
     const n = single ? this.freq.get(nom) : undefined, level = n >= 100 ? 3 : n >= 20 ? 2 : n > 0 ? 1 : 0;
     const item = el('div', { className: 'list-group-item list-group-item-action result-row' },
-      el('span', { className: 'result-glyph' }, this.nomChars(nom)),
+      el('span', { className: [...nom].length > 1 ? 'result-glyph multi' : 'result-glyph' }, this.nomChars(nom)),
       el('div', { className: 'result-body' },
         el('div', { className: 'result-head' },
           el('span', { className: 'result-reading qn-text', lang: 'vi', textContent: quocNgu }),
