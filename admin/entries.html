@@ -12,6 +12,7 @@
   <script src="https://qatt.org/vendor/supabase/supabase.min.js"></script>
   <script src="https://qatt.org/js/supabase.js"></script>
   <script src="https://qatt.org/js/login.js"></script>
+  <script src="/chunom/js/ime.js"></script>
   <style>
     :root { --ink: #2b2118; --accent: #a8362a; --paper: #f7efdc; --line: #e4d9c0; --field: #cdbf9f; --muted: #7b6c58; }
     body { margin: 0; background: var(--paper); color: var(--ink); }
@@ -42,6 +43,10 @@
     .st { font-size: .72rem; border-radius: .6rem; padding: 0 .4rem; white-space: nowrap; }
     .st.changed { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
     .st.new { background: var(--accent); color: #fff; }
+    .tools .add { margin-left: auto; }
+    .add-form { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 0 0 .9rem; padding: .7rem .8rem; border: 1px dashed var(--field); border-radius: .6rem; }
+    .add-form input { max-width: 14rem; font-family: var(--font-cjk), serif; font-size: 1.3rem; }
+    .add-form .hint { flex-basis: 100%; }
     .more { text-align: center; margin-top: .8rem; }
     .hint { font-size: .85rem; color: var(--muted); }
     @media (max-width: 767.98px) { th.lv, td.lv, th.rk, td.rk { display: none; } td.m { max-width: 12rem; } }
@@ -67,7 +72,14 @@
       <div class="tools">
         <input type="search" id="q" class="form-control form-control-sm" placeholder="Character, reading or meaning" data-vi-placeholder="Chữ, cách đọc hoặc nghĩa" autocomplete="off">
         <div class="filters" id="filters"></div>
+        <button type="button" class="btn btn-cinnabar btn-pill btn-sm add" id="add"><i class="bi bi-plus-lg" aria-hidden="true"></i> <span data-vi="Thêm chữ">Add character</span></button>
       </div>
+      <form class="add-form" id="add-form" hidden>
+        <input id="add-nom" class="form-control" autocomplete="off" placeholder="Character" data-vi-placeholder="Chữ" aria-label="Character" data-vi-aria-label="Chữ">
+        <button type="submit" class="btn btn-cinnabar btn-pill btn-sm"><span data-vi="Mở">Open</span></button>
+        <button type="button" class="btn btn-quiet btn-pill btn-sm" id="add-cancel"><span data-vi="Huỷ">Cancel</span></button>
+        <div class="hint" data-vi="Dán chữ vào, hoặc gõ cách đọc (Telex) rồi chọn chữ. Nếu chữ đã có mục từ, các mục đó sẽ mở ra; nếu chưa, bạn tạo mục đầu tiên.">Paste the character, or type its reading (Telex) and choose it. If it has entries already, they open; else you create its first entry.</div>
+      </form>
       <div class="table-responsive">
         <table>
           <thead><tr>
@@ -123,6 +135,20 @@
 
   const plain = s => s.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd').toLowerCase();
   const editUrl = r => `entry.html?c=${encodeURIComponent(r.nom)}&r=${encodeURIComponent(r.reading)}`;
+
+  // a character that is not in the list yet (or any): its edit page, which opens the form of a new entry when it has none
+  let ime = null;
+  $('add').onclick = () => {
+    $('add-form').hidden = false;
+    if (!ime && window.VietIme) ime = new VietIme($('add-nom'), { candidates: true, defer: true, returnSelect: true });
+    $('add-nom').focus();
+  };
+  $('add-cancel').onclick = () => { $('add-form').hidden = true; $('add-nom').value = ''; };
+  $('add-form').onsubmit = e => {
+    e.preventDefault();
+    const nom = $('add-nom').value.trim();
+    if (nom) location.href = `entry.html?c=${encodeURIComponent(nom)}`;
+  };
 
   const render = () => {
     const test = FILTERS.find(f => f[0] === filter)[3], q = $('q').value.trim(), pq = plain(q);
