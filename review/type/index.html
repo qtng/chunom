@@ -12,23 +12,26 @@
   <style>
     :root { --ink: #2b2118; --accent: #a8362a; --paper: #f7efdc; --line: #e4d9c0; --muted: #7b6c58; }
     body { margin: 0; background: var(--paper); color: var(--ink); }
-    main { max-width: 52rem; margin: 0 auto; padding: 1rem 1rem 2rem; }
+    main { max-width: 52rem; margin: 0 auto; padding: .6rem .5rem 2rem; }
     h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: 1.6rem; margin: .3rem 0 .2rem; }
     .how { color: var(--muted); font-size: .9rem; }
-    .sheet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; margin: .8rem 0; }
-    @media (min-width: 700px) { .sheet { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+    .sheet { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .3rem; margin: .6rem 0; }
     .tile { background: #fff; border: 1px solid var(--line); border-radius: .5rem; overflow: hidden; display: flex; flex-direction: column; }
     .tile.cur { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
-    .tile .win { position: relative; overflow: hidden; width: 100%; height: 4.2rem; }
+    .tile .win { position: relative; overflow: hidden; width: 100%; height: 5.5rem; cursor: zoom-in; background: #fff; }
+    .tile .win canvas { display: block; width: 100%; height: 100%; }
     .tile .win img { position: absolute; left: 0; top: 0; transform-origin: 0 0; max-width: none; }
-    .tile .lab { display: flex; align-items: baseline; gap: .35rem; padding: .25rem .45rem; border-top: 1px solid var(--line); min-height: 2.1rem; }
+    .tile .lab { display: flex; align-items: baseline; gap: .3rem; padding: .2rem .35rem; border-top: 1px solid var(--line); min-height: 2.4rem; }
     .tile .no { font-size: .72rem; color: var(--muted); }
-    .tile .w { font-size: 1.15rem; font-weight: 600; color: var(--accent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tile .w { font-size: 1.45rem; font-weight: 600; color: var(--accent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .tile .w.unsure { color: var(--muted); font-weight: 400; }
-    .tile .cands { font-size: .72rem; color: var(--muted); padding: 0 .45rem .25rem; }
-    textarea { width: 100%; font-size: 1.25rem; padding: .5rem .7rem; border-radius: .6rem; border: 1px solid #cdbf9f; background: #fffdf8; color: var(--ink); }
+    .tile .cands { font-size: .85rem; color: var(--muted); padding: 0 .45rem .25rem; }
+    textarea { width: 100%; font-size: 2rem; line-height: 1.3; padding: .5rem .7rem; border-radius: .6rem; border: 1px solid #cdbf9f; background: #fffdf8; color: var(--ink); }
     .bar { display: flex; gap: .6rem; align-items: center; justify-content: space-between; margin-top: .6rem; flex-wrap: wrap; }
-    .msg { font-size: .9rem; }
+    .msg { font-size: 1.1rem; }
+    .zoom { position: fixed; inset: 0; z-index: 2000; background: rgba(20, 14, 8, .82); display: flex; align-items: center; justify-content: center; cursor: zoom-out; }
+    .zoom .win { position: relative; overflow: hidden; background: #fff; border-radius: .5rem; }
+    .zoom .win img { position: absolute; left: 0; top: 0; max-width: none; }
     .msg.bad { color: #c92a2a; }
   </style>
 </head>
@@ -36,7 +39,7 @@
 <main>
   <h1><span data-vi="Gõ âm đọc">Type readings</span></h1>
   <p class="how mb-1" id="state"><span data-vi="Đang tải…">Loading…</span></p>
-  <p class="how mb-0"><span data-vi="Gõ các đầu mục theo thứ tự, cách nhau bằng dấu cách; ? = không đọc được.">Type the headwords in order, separated by spaces; ? = unreadable.</span></p>
+  <p class="how mb-0"><span data-vi="Gõ các đầu mục theo thứ tự, cách nhau bằng dấu cách; ? = không đọc được; chạm vào ảnh để phóng to.">Type the headwords in order, separated by spaces; ? = unreadable; tap a picture to enlarge it.</span></p>
   <div class="sheet" id="sheet"></div>
   <textarea id="text" rows="2" lang="vi" autocomplete="off" spellcheck="false" autocapitalize="off" disabled></textarea>
   <div class="bar">
@@ -52,7 +55,7 @@
   // The owner's page for the typed review project (bonet-reading-typed): ten places at a time, the headword of each cut from the scan; the text field
   // takes all ten readings separated by spaces ("?" = unreadable), each is written under its picture; Save stores the ten answers (review_vote) and
   // the next sheet comes (review_batch: the open places in the order of the book, the wrong characters first).
-  const PROJECT = new URLSearchParams(location.search).get('p') || 'bonet-reading-typed', N = 10;
+  const PROJECT = new URLSearchParams(location.search).get('p') || 'bonet-reading-typed', N = 9;   // a sheet of 3 × 3 (the owner works on the phone)
   const $ = id => document.getElementById(id);
   const T = (en, vi) => (window.Lang && Lang.t) ? Lang.t(en, vi) : en;
   const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); for (const k of kids) if (k != null) e.append(k); return e; };
@@ -64,17 +67,63 @@
     return data;
   }
 
-  // the headword: the line of the place, from the margin of the crop to the character (left out)
-  function tile(r, i) {
-    const d = r.data, [bx0, by0, bx1, by1] = d.box, s = by1 - by0;
-    const x0 = d.view[0], x1 = bx0 + Math.round(.08 * s), y0 = Math.max(0, by0 - Math.round(.3 * s)), y1 = by1 + Math.round(.3 * s);
-    const win = el('div', { className: 'win' }), img = el('img', { alt: '', draggable: false, src: d.image });
+  // the headword: the line of the place, 3 heights of the character to its left (the longest headwords fit), the character itself left out
+  const cropOf = d => { const [bx0, by0, , by1] = d.box, s = by1 - by0; return [Math.max(0, bx0 - Math.round(3 * s)), Math.max(0, by0 - Math.round(.25 * s)), bx0 + Math.round(.08 * s), by1 + Math.round(.25 * s)]; };
+  // the crop in a window of the width given (the whole crop, scaled to it)
+  function windowOf(d, width) {
+    const [x0, y0, x1, y1] = cropOf(d), win = el('div', { className: 'win' }), img = el('img', { alt: '', draggable: false, src: d.image });
     win.append(img);
-    const place = () => {   // every tile the same height and scale, the headword at the right edge (next to the character)
-      const k = win.clientHeight / (y1 - y0);
-      Object.assign(img.style, { width: `${d.w * k}px`, transform: `translate(${win.clientWidth - x1 * k}px, ${-y0 * k}px)` });
+    win.place = w => {
+      const k = w / (x1 - x0);
+      win.style.height = `${Math.round((y1 - y0) * k)}px`;
+      Object.assign(img.style, { width: `${d.w * k}px`, transform: `translate(${-x0 * k}px, ${-y0 * k}px)` });
     };
-    requestAnimationFrame(place); addEventListener('resize', place);
+    if (width) { win.place(width); win.style.width = `${width}px`; }
+    return win;
+  }
+  // the page images, loaded once each
+  const pages = new Map();
+  const pageImage = url => pages.get(url) || (pages.set(url, new Promise((ok, fail) => { const im = new Image(); im.onload = () => ok(im); im.onerror = fail; im.src = url; })), pages.get(url));
+  // the headword alone, as large as the tile allows: the ink left of the character (from its right end leftwards until a gap of half a
+  // character height: the rule of the column or the margin), in the band of the line; the whole crop when no ink is found
+  async function wordOf(d, cv) {
+    const im = await pageImage(d.image), r = im.naturalWidth / d.w, [bx0, by0, , by1] = d.box, s = by1 - by0;
+    const [x0] = cropOf(d), x1 = bx0 - Math.round(.04 * s), y0 = Math.max(0, by0 - Math.round(.2 * s)), y1 = by1 + Math.round(.12 * s);
+    const W = Math.round((x1 - x0) * r), H = Math.round((y1 - y0) * r);
+    let a = [x0, x1];
+    if (W > 4 && H > 4) {
+      const c = document.createElement('canvas'); c.width = W; c.height = H;
+      const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, x0 * r, y0 * r, W, H, 0, 0, W, H);
+      const px = g.getImageData(0, 0, W, H).data, ink = new Array(W).fill(0);
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (px[i] + px[i + 1] + px[i + 2] < 3 * 140) ink[x]++; }
+      const gap = Math.round(.5 * s * r), on = x => ink[x] >= 2;
+      let right = W - 1; while (right >= 0 && !on(right)) right--;
+      if (right >= 0) {
+        let left = right, blank = 0;
+        for (let x = right; x >= 0; x--) { if (on(x)) { left = x; blank = 0; } else if (++blank > gap) break; }
+        const pad = Math.round(.12 * s * r);
+        a = [x0 + Math.max(0, left - pad) / r, x0 + Math.min(W, right + pad) / r];
+      }
+    }
+    const cw = cv.clientWidth, ch = cv.clientHeight, dpr = devicePixelRatio || 1, w = a[1] - a[0], h = y1 - y0;
+    const k = Math.min(cw / w, ch / h);
+    cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
+    const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
+    const dw = w * k * dpr, dh = h * k * dpr;
+    g.drawImage(im, a[0] * r, y0 * r, w * r, h * r, (cv.width - dw) / 2, (cv.height - dh) / 2, dw, dh);
+  }
+  // a tap on a picture: the same crop as wide as the screen; a tap anywhere closes it
+  function zoom(d) {
+    const z = el('div', { className: 'zoom' }), win = windowOf(d, Math.min(innerWidth - 16, 900));
+    z.append(win); z.addEventListener('click', () => z.remove());
+    document.body.append(z);
+  }
+  function tile(r, i) {
+    const d = r.data, win = el('div', { className: 'win' }), cv = el('canvas');
+    win.append(cv);
+    const draw = () => wordOf(d, cv).catch(() => { win.replaceChildren(windowOf(d, win.clientWidth)); });
+    requestAnimationFrame(draw); addEventListener('resize', draw);
+    win.addEventListener('click', () => zoom(d));
     const w = el('span', { className: 'w' });
     const t = el('div', { className: 'tile' }, win, el('div', { className: 'lab' }, el('span', { className: 'no', textContent: i + 1 }), w),
       d.claim ? el('div', { className: 'cands', lang: 'vi', textContent: d.claim }) : null);
@@ -87,7 +136,7 @@
     const ws = words(), caret = $('text').value.slice(0, $('text').selectionStart).trim().split(/\s+/).filter(Boolean).length;
     tiles.forEach((t, i) => {
       const v = ws[i] || '';
-      t.word.textContent = v === '?' ? T('unreadable', 'không đọc được') : v;
+      t.word.textContent = v;
       t.word.classList.toggle('unsure', v === '?');
       t.classList.toggle('cur', i === Math.min(caret, rows.length - 1) && ws.length < rows.length + 1);
     });
