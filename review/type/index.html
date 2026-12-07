@@ -25,6 +25,8 @@
     .tile .no { font-size: .72rem; color: var(--muted); }
     .tile .w { font-size: 1.45rem; font-weight: 600; color: var(--accent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .tile .w.unsure { color: var(--muted); font-weight: 400; }
+    .tile .w.del { color: #c0392b; }
+    .tile.gone .win { opacity: .35; }
     .tile .cands { font-size: .85rem; color: var(--muted); padding: 0 .45rem .25rem; }
     textarea { width: 100%; font-size: 2rem; line-height: 1.3; padding: .5rem .7rem; border-radius: .6rem; border: 1px solid #cdbf9f; background: #fffdf8; color: var(--ink); }
     .bar { display: flex; gap: .6rem; align-items: center; justify-content: space-between; margin-top: .6rem; flex-wrap: wrap; }
@@ -40,7 +42,7 @@
 <main>
   <h1><span data-vi="Gõ âm đọc">Type readings</span></h1>
   <p class="how mb-1" id="state"><span data-vi="Đang tải…">Loading…</span></p>
-  <p class="how mb-0"><span data-vi="Gõ các đầu mục theo thứ tự, cách nhau bằng dấu cách hoặc xuống dòng; ? = không đọc được; chạm vào ảnh để phóng to.">Type the headwords in order, separated by spaces or line breaks; ? = unreadable; tap a picture to enlarge it.</span></p>
+  <p class="how mb-0"><span data-vi="Gõ các đầu mục theo thứ tự, cách nhau bằng dấu cách hoặc xuống dòng; ? = không đọc được; x = không có chữ ở đây (xoá chỗ này); chạm vào ảnh để phóng to.">Type the headwords in order, separated by spaces or line breaks; ? = unreadable; x = no character here (the place is removed); tap a picture to enlarge it.</span></p>
   <div class="sheet" id="sheet"></div>
   <textarea id="text" rows="2" lang="vi" autocomplete="off" spellcheck="false" autocapitalize="off" disabled></textarea>
   <div class="bar">
@@ -54,7 +56,7 @@
 <script>
 (() => {
   // The owner's page for the typed review project (bonet-reading-typed): ten places at a time, the headword of each cut from the scan; the text field
-  // takes all nine readings separated by any whitespace (spaces, line breaks; several count as one) ("?" = unreadable), each is written under its picture; Save stores the nine answers (review_vote) and
+  // takes all nine readings separated by any whitespace (spaces, line breaks; several count as one) ("?" = unreadable, "x" = no character here: verdict -1, the place is to be removed), each is written under its picture; Save stores the nine answers (review_vote) and
   // the next sheet comes (review_batch: the open places in the order of the book, the wrong characters first).
   const PROJECT = new URLSearchParams(location.search).get('p') || 'bonet-reading-typed', N = 9;   // a sheet of 3 × 3 (the owner works on the phone)
   const $ = id => document.getElementById(id);
@@ -138,8 +140,11 @@
     const ws = words(), caret = $('text').value.slice(0, $('text').selectionStart).trim().split(/\s+/).filter(Boolean).length;
     tiles.forEach((t, i) => {
       const v = ws[i] || '';
-      t.word.textContent = v;
+      const del = /^x$/i.test(v);
+      t.word.textContent = del ? '✕' : v;
       t.word.classList.toggle('unsure', v === '?');
+      t.word.classList.toggle('del', del);
+      t.classList.toggle('gone', del);
       t.classList.toggle('cur', i === Math.min(caret, rows.length - 1) && ws.length < rows.length + 1);
     });
     const n = ws.length;
@@ -171,7 +176,7 @@
     try {
       for (let i = 0; i < rows.length; i++) {
         const v = ws[i];
-        await rpc('review_vote', { p_project: PROJECT, p_item: rows[i].item, p_verdict: v === '?' ? 0 : 1, p_correction: v === '?' ? null : v.toLowerCase(), p_ms: null });
+        await rpc('review_vote', { p_project: PROJECT, p_item: rows[i].item, p_verdict: v === '?' ? 0 : /^x$/i.test(v) ? -1 : 1, p_correction: v === '?' || /^x$/i.test(v) ? null : v.toLowerCase(), p_ms: null });
       }
     } catch (e) {
       busy = false; $('text').disabled = false; label();
