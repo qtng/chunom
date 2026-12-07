@@ -78,8 +78,8 @@
     .add { margin-top: .45rem; }
     .add .link { border: 0; background: none; padding: 0; color: var(--accent); font-size: .92rem; text-decoration: underline; }
     .add form { display: flex; gap: .5rem; align-items: center; margin-top: .4rem; }
-    .add input { flex: 1; min-width: 0; font-size: 1.1rem; }
-    .add .prev { font-family: var(--font-cjk), serif; font-size: 1.6rem; min-width: 1.6rem; }
+    .add input { flex: 1; min-width: 50%; font-size: 1.1rem; }
+    .add .prev { flex: none; font-family: var(--font-cjk), serif; font-size: 1.6rem; min-width: 1.6rem; overflow: hidden; }
     .add .prev svg { width: 1em; height: 1em; }
     .err { color: var(--accent); font-size: .85rem; }
     .add .as { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2rem 1rem; margin-top: .35rem; font-size: .88rem; color: var(--muted); }
@@ -126,6 +126,23 @@
     if (!/^[⿰-⿿㇯]/.test(v)) return;
     idsScript ||= new Promise((ok, fail) => document.head.append(el('script', { src: 'https://qatt.org/js/ids-render.js', onload: ok, onerror: fail })));
     try { await idsScript; const r = await IdsRender.draw(v, { size: '1em' }); if (r && r.svg) { box.innerHTML = r.svg; box.title = v; } } catch { /* the IDS as text */ }
+  }
+
+  // the preview next to the field: only a complete IDS, only as a drawing (nothing while it is incomplete or cannot be drawn)
+  const ARITY = { '⿰': 2, '⿱': 2, '⿲': 3, '⿳': 3, '⿴': 2, '⿵': 2, '⿶': 2, '⿷': 2, '⿸': 2, '⿹': 2, '⿺': 2, '⿻': 2, '⿼': 2, '⿽': 2, '⿾': 1, '⿿': 1, '㇯': 2 };
+  function idsComplete(v) {
+    const cs = [...v.replace(/\s+/g, '')];
+    if (!ARITY[cs[0]]) return false;
+    let need = 1;
+    for (const c of cs) { if (need <= 0) return false; need += (ARITY[c] || 0) - 1; }
+    return need === 0;
+  }
+  async function drawPreview(box, v, input) {
+    idsScript ||= new Promise((ok, fail) => document.head.append(el('script', { src: 'https://qatt.org/js/ids-render.js', onload: ok, onerror: fail })));
+    try {
+      await idsScript; const r = await IdsRender.draw(v, { size: '1em' });
+      if (r && r.svg && input.value.trim() === v) { box.innerHTML = r.svg; box.title = v; }
+    } catch { /* no preview */ }
   }
 
   // the part of the page image around the place, the box framed; dragging moves the page inside the window (within the page)
@@ -205,7 +222,7 @@
       const prev = el('span', { className: 'prev' });
       const send = el('button', { type: 'submit', className: 'btn btn-cinnabar btn-pill btn-sm', textContent: T('Send', 'Gửi'), disabled: true });
       const err = el('div', { className: 'err' });
-      input.addEventListener('input', () => { const v = input.value.trim(); send.disabled = !v; if (/^[⿰-⿿㇯]/.test(v)) drawValue(prev, v); else prev.textContent = ''; });
+      input.addEventListener('input', () => { const v = input.value.trim(); send.disabled = !v; prev.textContent = ''; if (idsComplete(v)) drawPreview(prev, v, input); });
       const form = el('form', {}, input, prev, send);
       // under the field: "Post as <name>", a link to change the user name of the account, a link to post anonymously (and back)
       const as = el('div', { className: 'as' });
