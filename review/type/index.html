@@ -15,7 +15,7 @@
     main { max-width: 52rem; margin: 0 auto; padding: .6rem .5rem 2rem; }
     h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: 1.6rem; margin: .3rem 0 .2rem; }
     .how { color: var(--muted); font-size: .9rem; }
-    .sheet { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .3rem; margin: .6rem 0; }
+    .sheet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; margin: .6rem 0; }
     .tile { background: #fff; border: 1px solid var(--line); border-radius: .5rem; overflow: hidden; display: flex; flex-direction: column; }
     .tile.cur { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
     .tile .win { position: relative; overflow: hidden; width: 100%; aspect-ratio: 1.9; cursor: zoom-in; background: #fff; }
@@ -44,7 +44,7 @@
 <main>
   <h1><span data-vi="Gõ âm đọc">Type readings</span></h1>
   <p class="how mb-1" id="state"><span data-vi="Đang tải…">Loading…</span></p>
-  <p class="how mb-0"><span data-vi="Gõ các đầu mục theo thứ tự, cách nhau bằng dấu cách hoặc xuống dòng; ? = không đọc được; x = không có chữ ở đây (xoá chỗ này); chạm vào ảnh để phóng to.">Type the headwords in order, separated by spaces or line breaks; ? = unreadable; x = no character here (the place is removed); tap a picture to enlarge it.</span></p>
+  <p class="how mb-0"><span data-vi="Gõ các đầu mục theo thứ tự, cách nhau bằng dấu cách; ? = không đọc được; x = không có chữ ở đây (xoá chỗ này); Enter để lưu; chạm vào ảnh để phóng to.">Type the headwords in order, separated by spaces; ? = unreadable; x = no character here (the place is removed); Enter saves; tap a picture to enlarge it.</span></p>
   <div class="sheet" id="sheet"></div>
   <textarea id="text" rows="2" lang="vi" autocomplete="off" spellcheck="false" autocapitalize="off" disabled></textarea>
   <div class="bar">
@@ -58,9 +58,9 @@
 <script>
 (() => {
   // The owner's page for the typed review project (bonet-reading-typed): ten places at a time, the headword of each cut from the scan; the text field
-  // takes all nine readings separated by any whitespace (spaces, line breaks; several count as one) ("?" = unreadable, "x" = no character here: verdict -1, the place is to be removed), each is written under its picture; Save stores the nine answers (review_vote) and
+  // takes all four readings separated by any whitespace (spaces, line breaks; several count as one) ("?" = unreadable, "x" = no character here: verdict -1, the place is to be removed), each is written under its picture; Save (or Enter) stores the four answers (review_vote) and
   // the next sheet comes (review_batch: the open places in the order of the book, the wrong characters first).
-  const PROJECT = new URLSearchParams(location.search).get('p') || 'bonet-reading-typed', N = 9;   // a sheet of 3 × 3 (the owner works on the phone)
+  const PROJECT = new URLSearchParams(location.search).get('p') || 'bonet-reading-typed', N = 4;   // a sheet of 2 × 2 (the owner works on the phone)
   const $ = id => document.getElementById(id);
   const T = (en, vi) => (window.Lang && Lang.t) ? Lang.t(en, vi) : en;
   const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); for (const k of kids) if (k != null) e.append(k); return e; };
@@ -205,7 +205,7 @@
     $('text').addEventListener('input', label);
     $('text').addEventListener('click', label);
     $('text').addEventListener('keyup', label);
-    $('text').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); save(); } });
+    $('text').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); save(); } });
     $('save').addEventListener('click', save);
     next();
   });
