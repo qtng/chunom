@@ -94,6 +94,10 @@ dialog.crv::backdrop { background: rgba(20, 15, 10, .55) }
 	background: var(--paper, Canvas); color: inherit }
 .crv-fix input.cjk { font-family: var(--font-cjk, "Pen"), serif }
 .crv-fix .crv-row { display: flex; gap: .5rem; margin-top: .6rem; justify-content: flex-end }
+.crv-fix.typed { background: color-mix(in srgb, currentColor 5%, transparent) }
+.crv-cands { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .5rem }
+.crv-cand { border: 1px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 2rem; background: none; color: inherit; padding: .2rem .8rem; font-size: 1.05rem; cursor: pointer }
+.crv-cand:hover { background: color-mix(in srgb, currentColor 8%, transparent) }
 .crv-fix .crv-b { padding: .5rem 1.2rem }
 /* Skip: no answer, the next place (a normal secondary button below the three answers) */
 /* Skip in the middle, Undo (back to the place answered before, up to UNDO places) left of it with some space; the third column keeps Skip centred */
@@ -386,7 +390,7 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 			btn.addEventListener('click', () => answer(v));
 			return btn;
 		};
-		s.btns = el('div', { className: 'crv-btns' }, b('wrong', 'bi-x-lg', 'Wrong', 'Sai', -1), b('unsure', 'bi-eye-slash', 'Unreadable', 'Không đọc được', 0), b('ok', 'bi-check-lg', 'Correct', 'Đúng', 1));
+		s.btns = p.typed ? typedBox(d.claim) : el('div', { className: 'crv-btns' }, b('wrong', 'bi-x-lg', 'Wrong', 'Sai', -1), b('unsure', 'bi-eye-slash', 'Unreadable', 'Không đọc được', 0), b('ok', 'bi-check-lg', 'Correct', 'Đúng', 1));
 		s.msg = msg();
 		const finish = el('button', { type: 'button', className: 'crv-link', textContent: T('Finish', 'Kết thúc') });
 		finish.addEventListener('click', () => thanks());
@@ -398,10 +402,10 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 		const undo = el('button', { type: 'button', className: 'crv-link crv-undo', disabled: !s.hist.length },
 			el('i', { className: 'bi bi-arrow-counterclockwise', ariaHidden: 'true' }), el('span', { textContent: T('Undo', 'Hoàn tác') }));
 		undo.addEventListener('click', undoLast);
-		body.replaceChildren(question(p, d.claim), win, s.btns, el('div', { className: 'crv-skipline' }, undo, skip, el('span')), s.msg, el('div', { className: 'crv-foot' }, projects_, finish));
+		body.replaceChildren(p.typed ? el('div', { className: 'crv-q' }, el('p', { textContent: T(p.question_en, p.question_vi) })) : question(p, d.claim), win, s.btns, el('div', { className: 'crv-skipline' }, undo, skip, el('span')), s.msg, el('div', { className: 'crv-foot' }, projects_, finish));
 		s.win = win;
 		// nothing to see (not loaded, or the device could not draw it): the answers greyed out, Skip stays
-		const grey = blank => s.btns.querySelectorAll('button').forEach(b => { b.disabled = blank || s.busy; });
+		const grey = blank => { s.btns.querySelectorAll('button').forEach(b => { b.disabled = blank || s.busy; }); if (s.btns.sync) s.btns.sync(); };
 		win.onblank = grey; grey(win.blank);
 		showProgress();
 		// the times of the answer: from the moment the scan is shown (negative: answered before it was there; null: the scan could not be loaded)
@@ -424,7 +428,7 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 			s.project.mine = r.mine;
 		} catch (e) {
 			s.busy = false;
-			s.btns.querySelectorAll('button').forEach(b => b.disabled = false);
+			s.btns.querySelectorAll('button').forEach(b => b.disabled = false); if (s.btns.sync) s.btns.sync();
 			s.msg.textContent = T('Not saved: ', 'Chưa lưu: ') + (e.code === '42501' ? T('please sign in again.', 'vui lòng đăng nhập lại.') : e.message);
 			return;
 		}
@@ -446,6 +450,32 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 		plus.style.setProperty('--c', v === 1 ? '#2f9e44' : v === -1 ? '#e03131' : '#868e96');
 		dlg.firstChild.append(plus);
 		setTimeout(() => plus.remove(), 900);
+	}
+
+	// a typed project (owner only so far): no claim, the value is typed (Save = verdict 1 with it) or "Unreadable" (0); data.claim holds the
+	// candidates ("a / b / c"), a tap writes one into the field
+	function typedBox(claim) {
+		const input = el('input', { type: 'text', autocomplete: 'off', spellcheck: false, autocapitalize: 'off', maxLength: 100, lang: 'vi' });
+		const save = el('button', { type: 'button', className: 'crv-b ok', textContent: T('Save', 'Lưu'), disabled: true });
+		const unsure = el('button', { type: 'button', className: 'crv-b unsure', textContent: T('Unreadable', 'Không đọc được') });
+		const cands = (claim || '').split('/').map(x => x.trim()).filter(Boolean);
+		const chips = cands.length ? el('div', { className: 'crv-cands' }, ...cands.map(c => {
+			const b = el('button', { type: 'button', className: 'crv-cand', textContent: c, lang: 'vi' });
+			b.addEventListener('click', () => { input.value = c; save.disabled = !!state.busy; input.focus(); });
+			return b;
+		})) : null;
+		const box = el('div', { className: 'crv-fix typed' },
+			el('label', { textContent: T('Type the headword as Bonet writes it (Telex: aa → â, ow → ơ, s → sắc)', 'Gõ đầu mục như Bonet viết (Telex: aa → â, ow → ơ, s → sắc)') }),
+			chips, input, el('div', { className: 'crv-row' }, unsure, save));
+		box.sync = () => { if (!input.value.trim()) save.disabled = true; };   // Save only with a value (also after the buttons are switched on again)
+		input.addEventListener('input', () => { save.disabled = !input.value.trim() || state.busy; });
+		input.addEventListener('keydown', e => { if (e.key === 'Enter' && input.value.trim() && !document.querySelector('.vietime:not([hidden])')) { e.preventDefault(); save.click(); } e.stopPropagation(); });
+		save.addEventListener('click', () => { const v = input.value.trim(); if (v) answer(1, v.toLowerCase()); });
+		unsure.addEventListener('click', () => answer(0));
+		setTimeout(() => { if (input.isConnected) input.focus(); }, REVEAL);
+		(window.VietIme ? Promise.resolve() : load(SITE + 'chunom/js/ime.js')).then(() => until(() => window.VietIme))
+			.then(ok => { if (ok && input.isConnected) new VietIme(input, { candidates: false, defer: true }); }).catch(() => {});
+		return box;
 	}
 
 	// "wrong" in a project with corrections: the right value; nothing is stored without it
@@ -708,7 +738,7 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 				start,
 				el('div', { className: 'stack', role: 'img', ariaLabel: shown.map(([k, , en, vi]) => `${T(en, vi)} ${num(g[k])}`).join(', ') },
 					...shown.map(([k, c, en, vi, den, dvi]) => segment(k === 'in_progress' ? 'progress' : k === 'open' ? 'open' : '', c, g[k], total, `${T(en, vi)} (${T(den, dvi)})`))),
-				details, opts.compact ? null : fixFoot(p, total ? decided / total : 0, finished && !g.wrong && !g.disputed));
+				details, opts.compact || p.typed ? null : fixFoot(p, total ? decided / total : 0, finished && !g.wrong && !g.disputed));
 		}
 
 		// the foot of a card: "Enter corrections" leads to the page of suggestions (/chunom/review/fixes/); locked (greyed out, the button off)
