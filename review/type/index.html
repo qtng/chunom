@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Type readings | Chunom.org</title>
+  <link rel="stylesheet" href="https://qatt.org/vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://qatt.org/css/site.css">
+  <link rel="stylesheet" href="https://qatt.org/vendor/bootstrap-icons/bootstrap-icons.min.css">
+  <script src="https://qatt.org/js/navigation.js"></script>
+  <style>
+    :root { --ink: #2b2118; --accent: #a8362a; --paper: #f7efdc; --line: #e4d9c0; --muted: #7b6c58; }
+    body { margin: 0; background: var(--paper); color: var(--ink); }
+    main { max-width: 52rem; margin: 0 auto; padding: 1rem 1rem 2rem; }
+    h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: 1.6rem; margin: .3rem 0 .2rem; }
+    .how { color: var(--muted); font-size: .9rem; }
+    .sheet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; margin: .8rem 0; }
+    @media (min-width: 700px) { .sheet { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+    .tile { background: #fff; border: 1px solid var(--line); border-radius: .5rem; overflow: hidden; display: flex; flex-direction: column; }
+    .tile.cur { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+    .tile .win { position: relative; overflow: hidden; width: 100%; height: 4.2rem; }
+    .tile .win img { position: absolute; left: 0; top: 0; transform-origin: 0 0; max-width: none; }
+    .tile .lab { display: flex; align-items: baseline; gap: .35rem; padding: .25rem .45rem; border-top: 1px solid var(--line); min-height: 2.1rem; }
+    .tile .no { font-size: .72rem; color: var(--muted); }
+    .tile .w { font-size: 1.15rem; font-weight: 600; color: var(--accent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tile .w.unsure { color: var(--muted); font-weight: 400; }
+    .tile .cands { font-size: .72rem; color: var(--muted); padding: 0 .45rem .25rem; }
+    textarea { width: 100%; font-size: 1.25rem; padding: .5rem .7rem; border-radius: .6rem; border: 1px solid #cdbf9f; background: #fffdf8; color: var(--ink); }
+    .bar { display: flex; gap: .6rem; align-items: center; justify-content: space-between; margin-top: .6rem; flex-wrap: wrap; }
+    .msg { font-size: .9rem; }
+    .msg.bad { color: #c92a2a; }
+  </style>
+</head>
+<body>
+<main>
+  <h1><span data-vi="Gõ âm đọc">Type readings</span></h1>
+  <p class="how mb-1" id="state"><span data-vi="Đang tải…">Loading…</span></p>
+  <p class="how mb-0"><span data-vi="Gõ các đầu mục theo thứ tự, cách nhau bằng dấu cách; ? = không đọc được.">Type the headwords in order, separated by spaces; ? = unreadable.</span></p>
+  <div class="sheet" id="sheet"></div>
+  <textarea id="text" rows="2" lang="vi" autocomplete="off" spellcheck="false" autocapitalize="off" disabled></textarea>
+  <div class="bar">
+    <span class="msg" id="msg"></span>
+    <button type="button" class="btn btn-cinnabar btn-pill px-4" id="save" disabled><i class="bi bi-check-lg me-1"></i><span data-vi="Lưu và tiếp">Save and next</span></button>
+  </div>
+</main>
+<script src="https://qatt.org/vendor/supabase/supabase.min.js"></script>
+<script src="https://qatt.org/js/supabase.js"></script>
+<script src="https://qatt.org/js/login.js"></script>
+<script src="/chunom/js/ime.js"></script>
+<script>
+(() => {
+  // The owner's page for the typed review project (bonet-reading-typed): ten places at a time, the headword of each cut from the scan; the text field
+  // takes all ten readings separated by spaces ("?" = unreadable), each is written under its picture; Save stores the ten answers (review_vote) and
+  // the next sheet comes (review_batch: the open places in the order of the book, the wrong characters first).
+  const PROJECT = new URLSearchParams(location.search).get('p') || 'bonet-reading-typed', N = 10;
+  const $ = id => document.getElementById(id);
+  const T = (en, vi) => (window.Lang && Lang.t) ? Lang.t(en, vi) : en;
+  const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); for (const k of kids) if (k != null) e.append(k); return e; };
+  let sp = null, rows = [], tiles = [], busy = false;
+
+  async function rpc(name, args) {
+    const { data, error } = await sp.client.rpc(name, args);
+    if (error) throw Object.assign(new Error(error.message || String(error)), { code: error.code });
+    return data;
+  }
+
+  // the headword: the line of the place, from the margin of the crop to the character (left out)
+  function tile(r, i) {
+    const d = r.data, [bx0, by0, bx1, by1] = d.box, s = by1 - by0;
+    const x0 = d.view[0], x1 = bx0 + Math.round(.08 * s), y0 = Math.max(0, by0 - Math.round(.3 * s)), y1 = by1 + Math.round(.3 * s);
+    const win = el('div', { className: 'win' }), img = el('img', { alt: '', draggable: false, src: d.image });
+    win.append(img);
+    const place = () => {   // every tile the same height and scale, the headword at the right edge (next to the character)
+      const k = win.clientHeight / (y1 - y0);
+      Object.assign(img.style, { width: `${d.w * k}px`, transform: `translate(${win.clientWidth - x1 * k}px, ${-y0 * k}px)` });
+    };
+    requestAnimationFrame(place); addEventListener('resize', place);
+    const w = el('span', { className: 'w' });
+    const t = el('div', { className: 'tile' }, win, el('div', { className: 'lab' }, el('span', { className: 'no', textContent: i + 1 }), w),
+      d.claim ? el('div', { className: 'cands', lang: 'vi', textContent: d.claim }) : null);
+    t.word = w;
+    return t;
+  }
+
+  const words = () => $('text').value.trim().split(/\s+/).filter(Boolean);
+  function label() {
+    const ws = words(), caret = $('text').value.slice(0, $('text').selectionStart).trim().split(/\s+/).filter(Boolean).length;
+    tiles.forEach((t, i) => {
+      const v = ws[i] || '';
+      t.word.textContent = v === '?' ? T('unreadable', 'không đọc được') : v;
+      t.word.classList.toggle('unsure', v === '?');
+      t.classList.toggle('cur', i === Math.min(caret, rows.length - 1) && ws.length < rows.length + 1);
+    });
+    const n = ws.length;
+    $('save').disabled = busy || n !== rows.length;
+    $('msg').className = 'msg' + (n > rows.length ? ' bad' : '');
+    $('msg').textContent = n > rows.length ? T(`${n} words for ${rows.length} places`, `${n} từ cho ${rows.length} chỗ`) : `${n} / ${rows.length}`;
+  }
+
+  async function next() {
+    busy = true; $('text').disabled = true; $('save').disabled = true;
+    let b;
+    try { b = await rpc('review_batch', { p_project: PROJECT, p_n: N }); }
+    catch (e) { $('state').textContent = e.code === '42501' ? T('Only the owner can use this page.', 'Chỉ chủ trang dùng được trang này.') : T('Not loaded: ', 'Không tải được: ') + e.message; return; }
+    rows = b.rows || [];
+    $('state').textContent = T(`${b.open} places open`, `còn ${b.open} chỗ`);
+    tiles = rows.map(tile);
+    $('sheet').replaceChildren(...tiles);
+    busy = false;
+    $('text').value = '';
+    if (!rows.length) { $('state').textContent = T('Every place has a reading. Thank you!', 'Mọi chỗ đã có âm đọc. Cảm ơn!'); return; }
+    $('text').disabled = false; $('text').focus();
+    label();
+  }
+
+  async function save() {
+    const ws = words();
+    if (busy || ws.length !== rows.length) return;
+    busy = true; $('save').disabled = true; $('text').disabled = true;
+    try {
+      for (let i = 0; i < rows.length; i++) {
+        const v = ws[i];
+        await rpc('review_vote', { p_project: PROJECT, p_item: rows[i].item, p_verdict: v === '?' ? 0 : 1, p_correction: v === '?' ? null : v.toLowerCase(), p_ms: null });
+      }
+    } catch (e) {
+      busy = false; $('text').disabled = false; label();
+      $('msg').className = 'msg bad'; $('msg').textContent = T('Not saved: ', 'Chưa lưu: ') + e.message;
+      return;
+    }
+    next();
+  }
+
+  window.addEventListener('DOMContentLoaded', async () => {
+    sp = new SupabaseService();
+    await sp.init();
+    if (!sp.user) {
+      const b = el('button', { type: 'button', className: 'btn btn-cinnabar btn-pill', textContent: T('Sign in', 'Đăng nhập') });
+      b.addEventListener('click', () => QattLogin.open(sp, { en: 'Sign in to type readings.', vi: 'Đăng nhập để gõ âm đọc.' }));
+      $('state').replaceChildren(b);
+      return;
+    }
+    new VietIme($('text'), { candidates: false });
+    $('text').addEventListener('input', label);
+    $('text').addEventListener('click', label);
+    $('text').addEventListener('keyup', label);
+    $('text').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); save(); } });
+    $('save').addEventListener('click', save);
+    next();
+  });
+})();
+</script>
+</body>
+</html>
