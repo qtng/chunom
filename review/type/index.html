@@ -47,7 +47,6 @@
 <script src="https://qatt.org/vendor/supabase/supabase.min.js"></script>
 <script src="https://qatt.org/js/supabase.js"></script>
 <script src="https://qatt.org/js/login.js"></script>
-<script src="/chunom/js/ime.js"></script>
 <script>
 (() => {
   // The owner's page for the typed review project (bonet-reading-typed): ten places at a time, the headword of each cut from the scan; the text field
@@ -140,7 +139,6 @@
       $('state').replaceChildren(b);
       return;
     }
-    new VietIme($('text'), { candidates: false });
     $('text').addEventListener('input', label);
     $('text').addEventListener('click', label);
     $('text').addEventListener('keyup', label);
