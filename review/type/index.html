@@ -88,8 +88,7 @@
   // the page images, loaded once each
   const pages = new Map();
   const pageImage = url => pages.get(url) || (pages.set(url, new Promise((ok, fail) => { const im = new Image(); im.onload = () => ok(im); im.onerror = fail; im.src = url; })), pages.get(url));
-  // the headword alone, as large as the tile allows: right of it the character, whose ink (not its box, which may sit a little to the right) ends
-  // the headword; the headword is the ink left of it until a gap of half a character height (the rule of the column or the margin)
+  // the line left of the character, cut where the ink of the character begins (its box may sit a little to the right of it), as large as the tile allows
   async function wordOf(d, cv) {
     const im = await pageImage(d.image), r = im.naturalWidth / d.w, [bx0, by0, , by1] = d.box, s = by1 - by0;
     const [x0] = cropOf(d), x1 = d.box[2], y0 = Math.max(0, by0 - Math.round(.2 * s)), y1 = by1 + Math.round(.3 * s);
@@ -105,15 +104,8 @@
       let x = Math.min(W - 1, Math.round((bx0 + .3 * s - x0) * r)), blank = 0, cl = x;
       const g1 = Math.max(2, Math.round(.2 * s * r));
       for (; x >= 0; x--) { if (on(x)) { cl = x; blank = 0; } else if (++blank > g1) break; }
-      a = [x0, x0 + cl / r];
-      // the headword: the first ink left of the character, leftwards until a gap of half a character height (the rule of the column or the margin)
-      let right = cl - 1; while (right >= 0 && !on(right)) right--;
-      if (right >= 0) {
-        let left = right; blank = 0; const g2 = Math.round(.5 * s * r);
-        for (x = right; x >= 0; x--) { if (on(x)) { left = x; blank = 0; } else if (++blank > g2) break; }
-        const pad = Math.round(.12 * s * r);
-        a = [x0 + Math.max(0, left - pad) / r, x0 + Math.min(cl, right + pad) / r];
-      }
+      cl = Math.max(cl, Math.round((bx0 - .35 * s - x0) * r));   // a headword written close to the character is not taken for a part of it
+      a = [x0, x0 + Math.max(1, cl - Math.round(.05 * s * r)) / r];
     }
     const cw = cv.clientWidth, ch = cv.clientHeight, dpr = devicePixelRatio || 1, w = a[1] - a[0], h = y1 - y0;
     const k = Math.min(cw / w, ch / h);
