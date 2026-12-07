@@ -146,12 +146,12 @@
     const d = r.data, win = el('div', { className: 'win' }), cv = el('canvas');
     win.append(cv);
     const draw = () => wordOf(d, cv).catch(() => { win.replaceChildren(windowOf(d, win.clientWidth)); });
-    requestAnimationFrame(draw); addEventListener('resize', draw);
+    const ready = new Promise(ok => requestAnimationFrame(() => draw().finally(ok))); addEventListener('resize', draw);
     win.addEventListener('click', () => zoom(d, r.item));
     const w = el('span', { className: 'w' });
     const t = el('div', { className: 'tile' }, win, el('div', { className: 'lab' }, el('span', { className: 'no', textContent: i + 1 }), w),
       d.claim ? el('div', { className: 'cands', lang: 'vi', textContent: d.claim }) : null);
-    t.word = w;
+    t.word = w; t.ready = ready;
     return t;
   }
 
@@ -185,8 +185,17 @@
     busy = false;
     $('text').value = '';
     if (!rows.length) { $('state').textContent = T('Every place has a reading. Thank you!', 'Mọi chỗ đã có âm đọc. Cảm ơn!'); return; }
-    $('text').disabled = false; $('text').focus();
+    $('text').disabled = false; $('text').focus({ preventScroll: true });
     label();
+    await Promise.all(tiles.map(t => t.ready));
+    toTop();
+  }
+  // the first tile 4px below the top of the window (below the menu bar when it stays at the top)
+  function toTop() {
+    let top = 0;
+    for (let e = document.elementFromPoint(innerWidth / 2, 1); e && e !== document.body; e = e.parentElement)
+      if (/fixed|sticky/.test(getComputedStyle(e).position)) { top = Math.max(0, e.getBoundingClientRect().bottom); break; }
+    scrollTo({ top: scrollY + tiles[0].getBoundingClientRect().top - top - 4 });
   }
 
   async function save() {
