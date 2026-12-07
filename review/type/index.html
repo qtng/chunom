@@ -39,7 +39,7 @@
 <main>
   <h1><span data-vi="Gõ âm đọc">Type readings</span></h1>
   <p class="how mb-1" id="state"><span data-vi="Đang tải…">Loading…</span></p>
-  <p class="how mb-0"><span data-vi="Gõ các đầu mục theo thứ tự, cách nhau bằng dấu cách; ? = không đọc được; chạm vào ảnh để phóng to.">Type the headwords in order, separated by spaces; ? = unreadable; tap a picture to enlarge it.</span></p>
+  <p class="how mb-0"><span data-vi="Gõ các đầu mục theo thứ tự, cách nhau bằng dấu cách hoặc xuống dòng; ? = không đọc được; chạm vào ảnh để phóng to.">Type the headwords in order, separated by spaces or line breaks; ? = unreadable; tap a picture to enlarge it.</span></p>
   <div class="sheet" id="sheet"></div>
   <textarea id="text" rows="2" lang="vi" autocomplete="off" spellcheck="false" autocapitalize="off" disabled></textarea>
   <div class="bar">
@@ -53,7 +53,7 @@
 <script>
 (() => {
   // The owner's page for the typed review project (bonet-reading-typed): ten places at a time, the headword of each cut from the scan; the text field
-  // takes all ten readings separated by spaces ("?" = unreadable), each is written under its picture; Save stores the ten answers (review_vote) and
+  // takes all nine readings separated by any whitespace (spaces, line breaks; several count as one) ("?" = unreadable), each is written under its picture; Save stores the nine answers (review_vote) and
   // the next sheet comes (review_batch: the open places in the order of the book, the wrong characters first).
   const PROJECT = new URLSearchParams(location.search).get('p') || 'bonet-reading-typed', N = 9;   // a sheet of 3 × 3 (the owner works on the phone)
   const $ = id => document.getElementById(id);
@@ -191,7 +191,7 @@
     $('text').addEventListener('input', label);
     $('text').addEventListener('click', label);
     $('text').addEventListener('keyup', label);
-    $('text').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); save(); } });
+    $('text').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); save(); } });
     $('save').addEventListener('click', save);
     next();
   });
