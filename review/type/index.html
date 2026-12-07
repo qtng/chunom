@@ -32,6 +32,7 @@
     .zoom { position: fixed; inset: 0; z-index: 2000; background: rgba(20, 14, 8, .82); display: flex; align-items: center; justify-content: center; cursor: zoom-out; }
     .zoom .win { position: relative; overflow: hidden; background: #fff; border-radius: .5rem; }
     .zoom .win img { position: absolute; left: 0; top: 0; max-width: none; }
+    .zoom .win .frame { position: absolute; border: 3px solid #c0392b; border-radius: 4px; pointer-events: none; }
     .msg.bad { color: #c92a2a; }
   </style>
 </head>
@@ -69,14 +70,17 @@
 
   // the headword: the line of the place, 3 heights of the character to its left (the longest headwords fit), the character itself left out
   const cropOf = d => { const [bx0, by0, , by1] = d.box, s = by1 - by0; return [Math.max(0, bx0 - Math.round(3 * s)), Math.max(0, by0 - Math.round(.25 * s)), bx0 + Math.round(.08 * s), by1 + Math.round(.25 * s)]; };
-  // the crop in a window of the width given (the whole crop, scaled to it)
-  function windowOf(d, width) {
-    const [x0, y0, x1, y1] = cropOf(d), win = el('div', { className: 'win' }), img = el('img', { alt: '', draggable: false, src: d.image });
-    win.append(img);
+  // the crop in a window of the width given (the whole crop, scaled to it); withChar: the character too, framed
+  function windowOf(d, width, withChar) {
+    const [bx0, by0, bx1, by1] = d.box, s = by1 - by0, c = cropOf(d), [x0, y0, , y1] = c, x1 = withChar ? Math.min(d.w, bx1 + Math.round(.35 * s)) : c[2];
+    const win = el('div', { className: 'win' }), img = el('img', { alt: '', draggable: false, src: d.image });
+    const frame = withChar ? el('div', { className: 'frame' }) : null;
+    win.append(img); if (frame) win.append(frame);
     win.place = w => {
       const k = w / (x1 - x0);
       win.style.height = `${Math.round((y1 - y0) * k)}px`;
       Object.assign(img.style, { width: `${d.w * k}px`, transform: `translate(${-x0 * k}px, ${-y0 * k}px)` });
+      if (frame) Object.assign(frame.style, { left: `${(bx0 - x0) * k - 3}px`, top: `${(by0 - y0) * k - 3}px`, width: `${(bx1 - bx0) * k + 6}px`, height: `${(by1 - by0) * k + 6}px` });
     };
     if (width) { win.place(width); win.style.width = `${width}px`; }
     return win;
@@ -112,9 +116,9 @@
     const dw = w * k * dpr, dh = h * k * dpr;
     g.drawImage(im, a[0] * r, y0 * r, w * r, h * r, (cv.width - dw) / 2, (cv.height - dh) / 2, dw, dh);
   }
-  // a tap on a picture: the same crop as wide as the screen; a tap anywhere closes it
+  // a tap on a picture: the headword and the character (framed) as wide as the screen; a tap anywhere closes it
   function zoom(d) {
-    const z = el('div', { className: 'zoom' }), win = windowOf(d, Math.min(innerWidth - 16, 900));
+    const z = el('div', { className: 'zoom' }), win = windowOf(d, Math.min(innerWidth - 16, 900), true);
     z.append(win); z.addEventListener('click', () => z.remove());
     document.body.append(z);
   }
