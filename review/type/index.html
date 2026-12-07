@@ -105,7 +105,7 @@
       const g1 = Math.max(2, Math.round(.2 * s * r));
       for (; x >= 0; x--) { if (on(x)) { cl = x; blank = 0; } else if (++blank > g1) break; }
       cl = Math.max(cl, Math.round((bx0 - .35 * s - x0) * r));   // a headword written close to the character is not taken for a part of it
-      a = [x0, x0 + Math.max(1, cl - Math.round(.05 * s * r)) / r];
+      a = [x0, x0 + Math.max(1, cl) / r];   // exactly at the edge of its ink
     }
     const cw = cv.clientWidth, ch = cv.clientHeight, dpr = devicePixelRatio || 1, w = a[1] - a[0], h = y1 - y0;
     const k = Math.min(cw / w, ch / h);
