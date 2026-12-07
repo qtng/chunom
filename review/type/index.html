@@ -34,6 +34,8 @@
     .zoom { position: fixed; inset: 0; z-index: 2000; background: rgba(20, 14, 8, .82); display: flex; align-items: center; justify-content: center; cursor: zoom-out; }
     .zoom .win { position: relative; overflow: hidden; background: #fff; border-radius: .5rem; }
     .zoom .win img { position: absolute; left: 0; top: 0; max-width: none; }
+    .zoom .zbox { display: flex; flex-direction: column; align-items: center; gap: .75rem; }
+    .zoom .page-link { font-size: 1.15rem; background: #fff; color: #3b2a20; border-radius: 2rem; padding: .5rem 1.4rem; text-decoration: none; font-weight: 600; }
     .zoom .win .frame { position: absolute; border: 3px solid #c0392b; border-radius: 4px; pointer-events: none; }
     .msg.bad { color: #c92a2a; }
   </style>
@@ -117,9 +119,14 @@
     g.drawImage(im, a[0] * r, y0 * r, w * r, h * r, (cv.width - dw) / 2, (cv.height - dh) / 2, dw, dh);
   }
   // a tap on a picture: the headword and the character (framed) as wide as the screen; a tap anywhere closes it
-  function zoom(d) {
+  function zoom(d, item) {
     const z = el('div', { className: 'zoom' }), win = windowOf(d, Math.min(innerWidth - 16, 900), true);
-    z.append(win); z.addEventListener('click', () => z.remove());
+    // the whole page of the dictionary at this place (item = page@x0,y0,x1,y1, the address of the viewer), in a new tab
+    const a = el('a', { className: 'page-link', href: `/chunom/dict/bonet.html#${item}`, target: '_blank', rel: 'noopener' },
+      el('i', { className: 'bi bi-book me-1' }), el('span', { textContent: 'Whole page' }));
+    a.lastChild.dataset.vi = 'Cả trang';
+    a.addEventListener('click', e => e.stopPropagation());
+    z.append(el('div', { className: 'zbox' }, win, a)); z.addEventListener('click', () => z.remove());
     document.body.append(z);
   }
   function tile(r, i) {
@@ -127,7 +134,7 @@
     win.append(cv);
     const draw = () => wordOf(d, cv).catch(() => { win.replaceChildren(windowOf(d, win.clientWidth)); });
     requestAnimationFrame(draw); addEventListener('resize', draw);
-    win.addEventListener('click', () => zoom(d));
+    win.addEventListener('click', () => zoom(d, r.item));
     const w = el('span', { className: 'w' });
     const t = el('div', { className: 'tile' }, win, el('div', { className: 'lab' }, el('span', { className: 'no', textContent: i + 1 }), w),
       d.claim ? el('div', { className: 'cands', lang: 'vi', textContent: d.claim }) : null);
