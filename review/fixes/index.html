@@ -47,6 +47,7 @@
     .line .lead .val svg { width: 1em; height: 1em; vertical-align: -.12em; }
     .line.has .lead .val { color: #198754; }
     .line .lead .none { color: var(--muted); font-size: .85rem; }
+    .line .lead .rd { margin-left: .25rem; font-size: .92rem; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .line .cnt { font-size: .76rem; color: var(--muted); white-space: nowrap; }
     .line .chev { color: var(--muted); font-size: .8rem; transition: transform .15s; }
     .line.open .chev { transform: rotate(180deg); }
@@ -266,7 +267,7 @@
       result, ul, row.fixed ? null : add);
   }
 
-  // the list: one line per place (number, the value of the index, the leading suggestion or the editor's result, how many suggestions);
+  // the list: one line per place (number, the value of the index, the leading suggestion or the editor's result, its reading, how many suggestions);
   // a tap opens the card of the place under it (built then), a second one closes it
   function summary(row) {
     const score = sg => sg.up + sg.checks, top = Math.max(0, ...row.suggestions.map(score));
@@ -274,6 +275,7 @@
     const what = el('span', { className: 'lead' });
     if (lead.length) for (const v of lead.slice(0, 3)) { const x = el('span', { className: 'val', lang: 'vi' }); drawValue(x, v); what.append(x); }
     else what.append(el('span', { className: 'none', textContent: row.fixed ? { correct: T('index right', 'chỉ mục đúng'), omit: T('left out', 'bỏ qua'), remove: T('no character', 'không phải chữ') }[row.fixed.status] || '' : '—' }));
+    if (row.reading) what.append(el('span', { className: 'rd', lang: 'vi', textContent: row.reading }));   // the reading of the place (its review is closed)
     const n = row.suggestions.length;
     row.line.querySelector('.lead').replaceWith(what);
     row.line.querySelector('.cnt').textContent = n ? T(`${n} ${n === 1 ? 'suggestion' : 'suggestions'}`, `${n} đề xuất`) : '';
