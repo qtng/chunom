@@ -158,7 +158,7 @@
   };
   const viewer = id => `/chunom/dict/${id}.html`;
 
-  // the readings of a character (of the IME, which has every character of dict.csv); loaded once, only when a character is asked for
+  // the readings of a character (of the IME, which has every character of the dictionary entries); loaded once, only when a character is asked for
   let imeLoad = null;
   function readingsOf(ch) {
     if (window.VietIme && !imeLoad) imeLoad = VietIme.load().then(() => finds.forEach(f => f.show()));

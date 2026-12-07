@@ -187,8 +187,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     return sp;
   };
 
-  // ---- the dictionaries of the page: dict.csv (readings, characters, meanings, "standard") and the input method of js/ime.js
-  const csvReady = fetch('/chunom/dict.csv').then(r => r.text()).then(csv => {
+  // ---- the dictionaries of the page: the dictionary entries (readings, characters, meanings, "standard") and the input method of js/ime.js
+  const csvReady = ChunomDetail.entriesCsv().then(csv => {
     const map = new Map();
     for (const line of csv.split('\n')) {
       const m = /^"((?:[^"]|"")*)","((?:[^"]|"")*)"(?:,"((?:[^"]|"")*)")?(.*)$/.exec(line);
@@ -198,12 +198,12 @@ document.addEventListener('DOMContentLoaded', async () => {
       map.get(key).push({ han: m[2].replace(/""/g, '"'), gloss: (m[3] || '').replace(/""/g, '"'), standard: /"standard"\s*$/.test(m[4]) });
     }
     return map;
-  }).catch(e => { console.warn('dict.csv not loaded', e); return new Map(); });
+  }).catch(e => { console.warn('the entries were not loaded', e); return new Map(); });
   const imeReady = typeof ChunomDetail !== 'undefined' ? ChunomDetail.loadIme() : Promise.resolve();
   const sp = await ready();
   QattLogin.status(sp, $('account'), '[Sign in] to use the translator.', '[Đăng nhập] để dùng công cụ dịch.');
 
-  // the options for a reading ("có thể"): characters of dict.csv (standard first, with meaning), then the others of the dictionaries of the
+  // the options for a reading ("có thể"): characters of the dictionary entries (standard first, with meaning), then the others of the dictionaries of the
   // input method, those with a definition first; at most 15
   const MAX_OPTIONS = 15, MAX_SENT = 15;   // the model gets the characters only (no meanings): its own knowledge decides, the list only limits the choice
   // how many words on each side of a gap of the dictionary (a word for which the model had to use a character of its own) the function stores for the improvement of the
@@ -222,7 +222,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         else out.set(e.glyph, { c: e.glyph, m: e.definition, score: e.definition ? 10 : 1 });
       }
     }
-    const list = [...out.values()].sort((a, b) => b.score - a.score).slice(0, MAX_OPTIONS).map(({ c, m, score }) => ({ c, m, s: score >= 30 ? 1 : 0 }));   // s: the usual character according to dict.csv ("standard")
+    const list = [...out.values()].sort((a, b) => b.score - a.score).slice(0, MAX_OPTIONS).map(({ c, m, score }) => ({ c, m, s: score >= 30 ? 1 : 0 }));   // s: the usual character according to the dictionary entries ("standard")
     optionCache.set(key, list);
     return list;
   };

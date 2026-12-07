@@ -13,9 +13,10 @@ The detail popup of a character (readings, glyphs, related characters, the pages
 (() => {
 const BASE = new URL('./', document.currentScript?.src || location.href); // the folder js/ of chunom
 const SITE = new URL('../../', BASE).href; // the root of the Chunom site, also when a page of another site loads this script
-const DICT_URL = new URL('../dict.csv', BASE).href;
+// the dictionary: written by the sync from the database to cdn.qatt.org/dict/ (sealed, fixed names): dict-entries.json.sealed (the former dict.csv), dict-meanings.json.sealed
+const CDN_DICT = 'https://cdn.qatt.org/dict/';
 // an admin (app_metadata.is_admin in the Supabase session of this browser) sees the entries changed in the table dict_entries at once (the
-// visitors when the sync has written them into dict.csv) and a pencil that opens /chunom/admin/entry.html
+// visitors after the next sync) and a pencil that opens /chunom/admin/entry.html
 const SB_URL = 'https://kfgqhhmdzboszpwsqkxt.supabase.co', SB_KEY = 'sb_publishable_99iUsu3_BQ6mp1TbZUEWlw_iVhDJhPi';
 const adminSession = () => {
   try { const s = JSON.parse(localStorage.getItem('sb-kfgqhhmdzboszpwsqkxt-auth-token')); return s?.user?.app_metadata?.is_admin === true ? s : null; } catch { return null; }
@@ -169,7 +170,8 @@ class ChunomDetail {
   static #audio;
   static #bonet;
   static #bonetReadings;
-  static #compounds;
+  static #meanings;
+  static #csv;
   static #variants;
   // Whether the CJK font of the site has a glyph for ch: drawn on a canvas with two different fallbacks, the same picture (not empty, not the box of a missing glyph) means the
   // font drew it (the slices of fonts.js cover ranges, not every code point of them)
@@ -226,16 +228,30 @@ class ChunomDetail {
 
   static open(nom, clickedId = null, row = null, reading = null) { return ChunomDetail.get().open(nom, clickedId, row, reading); }
 
-  /** The rows of the dictionary [reading, nom, meaning, …, rank] (loaded once). */
-  static loadData(url = DICT_URL) {
-    return ChunomDetail.#data ??= fetch(url)
-      .then(response => response.ok ? response.text() : Promise.reject(new Error(`HTTP ${response.status}`)))
+  /** A sealed file of the dictionary on cdn.qatt.org/dict/ (fixed names, a few minutes in the cache; written by the sync). When it cannot be opened
+   *  (e.g. a copy in the cache whose key the database no longer has after two syncs in a row) it is fetched once more, past the cache. */
+  static dictFile(name) {
+    if (!SEALED) return Promise.reject(new Error('sealed.js is missing'));
+    return SEALED.json(CDN_DICT + name).catch(() => SEALED.json(CDN_DICT + name, { cache: 'reload' }));
+  }
+
+  /** The entries of the dictionary as CSV text (the format of the former dict.csv: reading, nom, meaning, level, strokes, rank, hex, standard):
+   *  dict-entries.json.sealed (loaded once). */
+  static entriesCsv() {
+    return ChunomDetail.#csv ??= ChunomDetail.dictFile('dict-entries.json.sealed')
+      .then(d => typeof d.csv === 'string' ? d.csv : Promise.reject(new Error('the file has no entries')))
+      .catch(err => { ChunomDetail.#csv = null; throw err; });
+  }
+
+  /** The rows of the dictionary [reading, nom, meaning, …, rank] (loaded once; for an admin with the entries changed since the sync). */
+  static loadData() {
+    return ChunomDetail.#data ??= ChunomDetail.entriesCsv()
       .then(text => ChunomDetail.get().parseCSV(text))
-      .then(rows => url === DICT_URL || url.endsWith('/dict.csv') ? ChunomDetail.adminRows(rows) : rows)
+      .then(rows => ChunomDetail.adminRows(rows))
       .catch(err => { ChunomDetail.#data = null; throw err; });
   }
 
-  /** For an admin: the rows of dict.csv with the entries changed in the database (dict_entries, updated_at set): a changed row in its place
+  /** For an admin: the rows of the dictionary entries with the entries changed in the database (dict_entries, updated_at set): a changed row in its place
    * (pos = its line), a new one at the end. For everybody else (or when the session has expired) the rows as they are. */
   static async adminRows(rows) {
     const session = adminSession();
@@ -275,8 +291,6 @@ class ChunomDetail {
     return ChunomDetail.#bonetReadings ??= sealedJson(new URL('../dict/data/bonet-readings.json.sealed', BASE));
   }
 
-  /** The meanings of the compound words { "glyph|reading": { vi: [...], en: [...] } } (checked by AI, all of them, loaded once; {} when it cannot be loaded). */
-  // the meanings of the compounds: the sealed file on cdn.qatt.org named by its pointer (cdn.qatt.org/dict/compounds.json)
   /** For the variants of the popup (admins): the IDS table (js/ids-resolve.js of qatt.org), js/variants.js, its classes and js/form_pairs.json; null when not available. */
   static loadVariants() {
     return ChunomDetail.#variants ??= Promise.all([
@@ -297,12 +311,10 @@ class ChunomDetail {
       .catch(err => { console.error('Variants not available', err); return null; });
   }
 
-  static loadCompounds() {
-    const CDN = 'https://cdn.qatt.org/dict/';
-    return ChunomDetail.#compounds ??= fetch(CDN + 'compounds.json')
-      .then(r => r.ok ? r.json() : Promise.reject())
-      .then(p => sealedJson(CDN + p.file))
-      .then(d => d.words || {}).catch(() => ({}));
+  /** The meanings of the dictionary { "glyph|reading": { vi: [...], en: [...] } } (the curated ones and the compounds checked by AI; loaded once; {} when it cannot be loaded). */
+  // the meanings: the sealed file cdn.qatt.org/dict/dict-meanings.json.sealed
+  static loadMeanings() {
+    return ChunomDetail.#meanings ??= ChunomDetail.dictFile('dict-meanings.json.sealed').then(d => d.words || {}).catch(() => ({}));
   }
 
   /** The meaning of a compound for a list (popup and search): its senses in the language of the page (else the other), without a leading "(…)",
@@ -798,9 +810,9 @@ class ChunomDetail {
   }
 
   // The compound words of the IME dictionaries (ime.js, not those without a known source) that contain the character and are not entries
-  // of dict.csv: the glyphs and the reading, a click opens their details; the first 24, the rest behind "Show all"
+  // of the dictionary entries: the glyphs and the reading, a click opens their details; the first 24, the rest behind "Show all"
   // The variants of a character and similar characters (admins only for now): found from its IDS by js/variants.js. Sure ones are variants;
-  // the likely and possible ones are "similar characters", the readings most alike first (the readings of dict.csv and the IME).
+  // the likely and possible ones are "similar characters", the readings most alike first (the readings of the dictionary entries and the IME).
   async renderVariants(box, mainNom, readings) {
     const v = await ChunomDetail.loadVariants();
     if (!v || this.currentNom !== mainNom) return;
@@ -863,7 +875,7 @@ class ChunomDetail {
 
   async renderCompounds(box, mainNom, listed) {
     const seen = new Set(listed), words = [];
-    const meanings = await ChunomDetail.loadCompounds();
+    const meanings = await ChunomDetail.loadMeanings();
     if (this.currentNom !== mainNom) return;
     for (const r of window.VietIme?.lookupGlyph?.(mainNom) || []) {
       if (r.source === 'legacy' || [...r.glyph].length < 2 || seen.has(r.glyph)) continue;
@@ -874,11 +886,11 @@ class ChunomDetail {
     if (!words.length) return box.replaceChildren();
     // the compounds with meanings (checked by AI) as rows, glyph, reading and the first senses in the language of the page (else the other)
     const vi = (typeof Lang !== 'undefined' ? Lang.current : document.documentElement.lang) === 'vi';
-    // the order (the owner, 2026-12-06): the entries of dict.csv above (by rank), then these by the alphabet
+    // the order (the owner, 2026-12-06): the entries of the dictionary entries above (by rank), then these by the alphabet
     const abc = new Intl.Collator('vi');
     const meant = words.filter(w => meanings[`${w.glyph}|${w.reading}`]).sort((a, b) => abc.compare(a.reading, b.reading) || abc.compare(a.glyph, b.glyph));
     const rest = words.filter(w => !meanings[`${w.glyph}|${w.reading}`]);
-    // they go into the list of the entries of dict.csv, in the same look (after them: they have no rank)
+    // they go into the list of the entries of the dictionary entries, in the same look (after them: they have no rank)
     const item = w => {
       const senses = ChunomDetail.compoundBrief(meanings[`${w.glyph}|${w.reading}`]);
       const it = el('div', { className: 'list-group-item list-group-item-action py-3 px-0 cp-entry' },
@@ -1068,7 +1080,7 @@ class ChunomDetail {
 
     // the entries of the dictionary: compounds and the entries with a meaning (an entry with no meaning is only its reading, which is above)
     const entries = sortedRelated.filter(r => r[1] !== mainNom || (r[2] || '').trim());
-    // the words of the IME dictionaries that contain the character and are not in dict.csv: readings only, no meaning (filled when the IME is loaded)
+    // the words of the IME dictionaries that contain the character and are not in the dictionary entries: readings only, no meaning (filled when the IME is loaded)
     const compounds = el('div', { className: 'compounds px-2 mt-3', hidden: true });
     this.modalBody.replaceChildren(
       el('div', { className: 'd-flex align-items-start gap-4 mb-3 p-2' },

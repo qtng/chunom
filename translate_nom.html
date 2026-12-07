@@ -174,8 +174,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     const sp = new SupabaseService(); await sp.init(); return sp;
   };
 
-  // ---- the dictionaries: dict.csv (reading, characters, meaning, "standard") turned around (characters -> readings), and the input method of js/ime.js (lookupGlyph)
-  const csvReady = fetch('/chunom/dict.csv').then(r => r.text()).then(csv => {
+  // ---- the dictionaries: the dictionary entries (reading, characters, meaning, "standard") turned around (characters -> readings), and the input method of js/ime.js (lookupGlyph)
+  const csvReady = ChunomDetail.entriesCsv().then(csv => {
     const map = new Map();
     for (const line of csv.split('\n')) {
       const m = /^"((?:[^"]|"")*)","((?:[^"]|"")*)"(?:,"((?:[^"]|"")*)")?(.*)$/.exec(line);
@@ -185,7 +185,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       map.get(han).push({ q: norm(m[1].replace(/""/g, '"')), m: (m[3] || '').replace(/""/g, '"'), score: /"standard"\s*$/.test(m[4]) ? 30 : 20 });
     }
     return map;
-  }).catch(e => { console.warn('dict.csv not loaded', e); return new Map(); });
+  }).catch(e => { console.warn('the entries were not loaded', e); return new Map(); });
   const imeReady = typeof ChunomDetail !== 'undefined' ? ChunomDetail.loadIme() : Promise.resolve();
   const sp = await ready();
   QattLogin.status(sp, $('account'), '[Sign in] to read with AI.', '[Đăng nhập] để dùng AI.');

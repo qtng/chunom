@@ -239,7 +239,7 @@ Loaded only by the pages of shelf/ (a work: the switches and IDS; the table of c
     });
   }
   var looked = {};
-  function inDictionary(ch) {   // ime.js holds every character of dict.csv, so its dictionaries decide
+  function inDictionary(ch) {   // ime.js holds every character of the dictionary entries, so its dictionaries decide
     return load('/chunom/js/ime.js').then(function () { return VietIme.load(); }).then(function () {
       return VietIme.lookupGlyph(ch).length > 0;
     }).catch(function () { return false; });

@@ -476,7 +476,7 @@
                     : 'Everybody can find the deck, learn it and see your user name. You can take it back at any time.';
             }
 
-            // ---- add or change an item: the Chữ Nôm (js/ime.js: Telex and candidates), the readings and meaning of dict.csv as suggestions
+            // ---- add or change an item: the Chữ Nôm (js/ime.js: Telex and candidates), the readings and meaning of the dictionary entries as suggestions
             initItemForm() {
                 const $ = id => document.getElementById(id);
                 $('addItemBtn').addEventListener('click', () => this.openItem(null));
@@ -486,8 +486,8 @@
                 $('itemMeaningBtn').addEventListener('click', () => this.showMeaning(!$('itemMeaning').hidden ? false : true));
                 for (const id of ['itemEn', 'itemVi']) $(id).addEventListener('input', () => { this.item.touched[id] = true; this.meaningHint(); });
                 $('itemForm').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT' && !e.defaultPrevented) { e.preventDefault(); this.commitItem(); } });
-                // dict.csv: reading, characters, meaning
-                this.csv = fetch('/chunom/dict.csv').then(r => r.text()).then(text => {
+                // the dictionary entries: reading, characters, meaning
+                this.csv = ChunomDetail.entriesCsv().then(text => {
                     const map = new Map();
                     for (const line of text.split('\n')) {
                         const m = /^"((?:[^"]|"")*)","((?:[^"]|"")*)"(?:,"((?:[^"]|"")*)")?(.*)$/.exec(line);
@@ -538,7 +538,7 @@
                 document.getElementById('itemForm').hidden = true;
             }
 
-            // the readings of exactly these characters: dict.csv first (the usual one first), then the input method; [{ q, m }]
+            // the readings of exactly these characters: the dictionary entries first (the usual one first), then the input method; [{ q, m }]
             readingsOf(han, csv) {
                 const out = new Map();
                 for (const e of [...(csv.get(han) || [])].sort((a, b) => b.standard - a.standard)) if (!out.has(e.q)) out.set(e.q, { q: e.q, m: e.m });
