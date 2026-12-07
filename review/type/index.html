@@ -145,7 +145,7 @@
       t.word.classList.toggle('unsure', v === '?');
       t.word.classList.toggle('del', del);
       t.classList.toggle('gone', del);
-      t.classList.toggle('cur', i === Math.min(caret, rows.length - 1) && ws.length < rows.length + 1);
+      t.classList.toggle('cur', i === Math.min(Math.max(0, caret - 1), rows.length - 1) && ws.length < rows.length + 1);   // the word typed last (before the caret)
     });
     const n = ws.length;
     $('save').disabled = busy || n !== rows.length;
