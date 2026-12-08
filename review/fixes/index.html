@@ -66,7 +66,8 @@
     .sugg .who { flex: 1; font-size: .78rem; color: var(--muted); }
     .sugg .eq { margin-left: -.35rem; font-size: .78rem; color: var(--muted); }
     .sugg .who .raw { display: block; font-family: var(--font-cjk), serif; font-size: .95rem; color: var(--ink); overflow-wrap: anywhere; }
-    .ids { border-bottom: 1.5px dashed currentColor; }   /* an IDS, not a character */
+    .ids { border-bottom: 1.5px dashed currentColor; }   /* an IDS that could not be drawn */
+    .val svg, .v svg { fill: currentColor; }
     .sugg .thumb { display: none; }   /* the thumbs are hidden for now (the owner, 2026-12-06): the code stays */
     .thumb { border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 2rem; padding: .15rem .6rem; font-size: .88rem; line-height: 1.3; white-space: nowrap; }
     .thumb.on.up { background: #198754; border-color: #198754; color: #fff; }
@@ -122,15 +123,15 @@
   }
 
   // a value: a character or reading as text, an IDS drawn by the IDS renderer of qatt.org
-  // an IDS gets a dashed underline, so that it is told apart from a character
+  // an IDS that cannot be drawn (shown as text) gets a dashed underline; a drawn one is in the colour of the text
   let idsScript = null;
   const isIds = v => /^[⿰-⿿㇯]/.test(v);
   async function drawValue(box, v) {
     box.textContent = v;
     if (!isIds(v)) return;
-    box.classList.add('ids');
+    box.classList.add('ids');   // until it is drawn
     idsScript ||= new Promise((ok, fail) => document.head.append(el('script', { src: 'https://qatt.org/js/ids-render.js', onload: ok, onerror: fail })));
-    try { await idsScript; const r = await IdsRender.draw(v, { size: '1em' }); if (r && r.svg) { box.innerHTML = r.svg; box.title = v; } } catch { /* the IDS as text */ }
+    try { await idsScript; const r = await IdsRender.draw(v, { size: '1em' }); if (r && r.svg) { box.innerHTML = r.svg; box.title = v; box.classList.remove('ids'); } } catch { /* the IDS as text */ }
   }
 
   // the preview next to the field: only a complete IDS, only as a drawing (nothing while it is incomplete or cannot be drawn)
