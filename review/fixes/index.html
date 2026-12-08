@@ -64,6 +64,8 @@
     .sugg .val { font-family: var(--font-cjk), serif; font-size: 1.5rem; min-width: 2.2rem; line-height: 1.1; }
     .sugg .val svg { width: 1em; height: 1em; vertical-align: -.12em; }
     .sugg .who { flex: 1; font-size: .78rem; color: var(--muted); }
+    .sugg .who .raw { display: block; font-family: var(--font-cjk), serif; font-size: .95rem; color: var(--ink); overflow-wrap: anywhere; }
+    .ids { border-bottom: 1.5px dashed currentColor; }   /* an IDS, not a character */
     .sugg .thumb { display: none; }   /* the thumbs are hidden for now (the owner, 2026-12-06): the code stays */
     .thumb { border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 2rem; padding: .15rem .6rem; font-size: .88rem; line-height: 1.3; white-space: nowrap; }
     .thumb.on.up { background: #198754; border-color: #198754; color: #fff; }
@@ -119,10 +121,13 @@
   }
 
   // a value: a character or reading as text, an IDS drawn by the IDS renderer of qatt.org
+  // an IDS gets a dashed underline, so that it is told apart from a character
   let idsScript = null;
+  const isIds = v => /^[⿰-⿿㇯]/.test(v);
   async function drawValue(box, v) {
     box.textContent = v;
-    if (!/^[⿰-⿿㇯]/.test(v)) return;
+    if (!isIds(v)) return;
+    box.classList.add('ids');
     idsScript ||= new Promise((ok, fail) => document.head.append(el('script', { src: 'https://qatt.org/js/ids-render.js', onload: ok, onerror: fail })));
     try { await idsScript; const r = await IdsRender.draw(v, { size: '1em' }); if (r && r.svg) { box.innerHTML = r.svg; box.title = v; } } catch { /* the IDS as text */ }
   }
@@ -161,6 +166,8 @@
 
   // the suggestions of a place, each with a thumb up; a click on the thumb that is on takes it back
   // the suggestion(s) with the most votes (thumbs up and corrections from the checks) get a check mark: probably taken; a tie, all of them
+  // who suggested it; an IDS also as text below, smaller
+  const whoOf = (who, v) => el('span', { className: 'who' }, el('span', { textContent: who.join(' · ') }), isIds(v) ? el('span', { className: 'raw', textContent: v }) : null);
   function suggList(row, ul) {
     if (row.line) summary(row);   // the line of the list follows
     const score = sg => sg.up + sg.checks, top = Math.max(0, ...row.suggestions.map(score));
@@ -183,7 +190,7 @@
         const taken = row.fixed.status === 'fixed' && row.fixed.value === sg.value;
         const n = el('span', { className: 'thumb own' }, el('i', { className: 'bi bi-hand-thumbs-up' }), ` ${num(sg.up)}`);
         return el('li', { className: taken ? 'best' : '' }, el('span', { className: 'tick' + (taken ? ' on' : '') }, taken ? el('i', { className: 'bi bi-check-circle-fill' }) : null), val,
-          el('span', { className: 'who', textContent: who.concat(taken ? [T('taken', 'đã chọn')] : []).join(' · ') }), n);
+          whoOf(who.concat(taken ? [T('taken', 'đã chọn')] : []), sg.value), n);
       }
       // one's own suggestion: the author is its first vote, no thumb of one's own; it can be taken back while nobody else has voted for it
       let act = up;
@@ -201,7 +208,7 @@
       }
       const best = top > 0 && score(sg) === top;
       const mark = el('span', { className: 'tick' + (best ? ' on' : ''), title: best ? T('Most votes: probably taken', 'Nhiều phiếu nhất: có lẽ sẽ được chọn') : '' }, best ? el('i', { className: 'bi bi-check-circle-fill' }) : null);
-      return el('li', { className: best ? 'best' : '' }, mark, val, el('span', { className: 'who', textContent: who.join(' · ') }), act);
+      return el('li', { className: best ? 'best' : '' }, mark, val, whoOf(who, sg.value), act);
     }));
   }
 
