@@ -49,10 +49,10 @@
   <textarea id="text" rows="2" lang="vi" autocomplete="off" spellcheck="false" autocapitalize="off" disabled></textarea>
   <div class="bar">
     <span class="msg" id="msg"></span>
-    <button type="button" class="btn btn-quiet btn-pill ms-auto" id="undo" title="Undo the last sheet" data-vi-title="Hoàn tác tờ trước" disabled><i class="bi bi-arrow-counterclockwise me-1"></i><span data-vi="Hoàn tác">Undo</span></button>
     <button type="button" class="btn btn-cinnabar btn-pill px-4" id="save" disabled><i class="bi bi-check-lg me-1"></i><span data-vi="Lưu và tiếp">Save and next</span></button>
   </div>
   <p class="msg bad mt-2" id="failed" hidden></p>
+  <button type="button" class="btn btn-quiet btn-sm mt-4" id="undo" disabled><i class="bi bi-arrow-counterclockwise me-1"></i><span data-vi="Gõ lại tờ trước">Type the last sheet again</span></button>
 </main>
 <script src="https://qatt.org/vendor/supabase/supabase.min.js"></script>
 <script src="https://qatt.org/js/supabase.js"></script>
@@ -70,6 +70,7 @@
   // the sheets ahead: fetched while the owner types (queue), the places shown in this visit are not shown again (seen),
   // the answers on their way to the database (pending: saving runs in the background while the next sheet is typed)
   const queue = [], seen = new Set(), pending = new Set();
+  let saved = new Set();   // answered since the last count of the open places (review_batch)
   let fetching = null;
 
   async function rpc(name, args) {
@@ -192,7 +193,7 @@
     fetching = (async () => {
       try {
         const b = await rpc('review_batch', { p_project: PROJECT, p_n: Math.min(200, 3 * N + seen.size) });
-        open = b.open;
+        open = b.open; saved = new Set();
         for (const r of b.rows || []) if (!seen.has(r.item) && !queue.some(q => q.item === r.item)) { queue.push(r); pageImage(r.data.image).catch(() => {}); }
       } finally { fetching = null; }
     })();
@@ -204,7 +205,7 @@
     catch (e) { $('state').textContent = e.code === '42501' ? T('Only the owner can use this page.', 'Chỉ chủ trang dùng được trang này.') : T('Not loaded: ', 'Không tải được: ') + e.message; return; }
     show(queue.splice(0, N), '');
   }
-  // a sheet on the page (text: the words typed for it, when it comes back by Undo)
+  // a sheet on the page
   async function show(list, text) {
     rows = list;
     rows.forEach(r => seen.add(r.item));
@@ -223,7 +224,7 @@
   }
   function status() {
     if (open == null) return;
-    const left = Math.max(0, open - pending.size);
+    const left = Math.max(0, open - new Set([...pending, ...saved]).size);
     $('state').textContent = T(`${left} places open`, `còn ${left} chỗ`) + (pending.size ? T(' · saving…', ' · đang lưu…') : '');
   }
   // the first tile 4px below the top of the window (below the menu bar when it stays at the top)
@@ -247,35 +248,26 @@
   function save() {
     const ws = words();
     if (busy || !rows.length || ws.length !== rows.length) return;
-    const done = rows.map((r, i) => [r, ws[i]]), sheet = { rows, text: ws.join(' '), saves: [] };
+    const done = rows.map((r, i) => [r, ws[i]]), sheet = { rows, saves: [] };
     history.push(sheet); if (history.length > 20) history.shift();
     for (const [r, v] of done) {
       pending.add(r.item);
-      sheet.saves.push(vote(r, v).then(() => { open = open == null ? null : open - 1; },
+      sheet.saves.push(vote(r, v).then(() => { saved.add(r.item); },
         e => { failed.push(`${r.item.split('@')[0]}: ${v}`); $('failed').hidden = false; $('failed').textContent = T('Not saved (comes again after a reload): ', 'Chưa lưu (sẽ hiện lại khi tải lại trang): ') + failed.join(', ') + ' (' + e.message + ')'; })
         .finally(() => { pending.delete(r.item); status(); }));
     }
     next();
   }
-  // Undo: the answers of the last sheet are taken back (after its saving has ended) and the sheet comes again with its words; the sheet on the page
+  // Undo: the last sheet comes again to be typed anew (after its saving has ended; the new answers overwrite the old ones); the sheet on the page
   // goes back to the front of the queue
   const history = [];
   async function undo() {
-    const sheet = history.at(-1);
-    if (busy || !sheet) return;
+    if (busy || !history.length) return;
+    const sheet = history.pop();
     busy = true; $('undo').disabled = true; $('save').disabled = true; $('text').disabled = true;
-    try {
-      await Promise.allSettled(sheet.saves);
-      await rpc('review_unvote', { p_project: PROJECT, p_items: sheet.rows.map(r => r.item) });
-    } catch (e) {
-      busy = false; $('text').disabled = false; $('undo').disabled = false; label();
-      $('msg').className = 'msg bad'; $('msg').textContent = T('Not undone: ', 'Chưa hoàn tác: ') + e.message;
-      return;
-    }
-    history.pop();
-    if (open != null) open += sheet.rows.length;
+    await Promise.allSettled(sheet.saves);
     queue.unshift(...rows);
-    await show(sheet.rows, sheet.text);
+    await show(sheet.rows, '');
   }
   window.addEventListener('beforeunload', e => { if (pending.size) { e.preventDefault(); e.returnValue = ''; } });
   // the tiles are drawn again when the window changes its size (once, a moment after the last change; on a phone the keyboard changes it)
