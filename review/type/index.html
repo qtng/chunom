@@ -49,6 +49,7 @@
   <textarea id="text" rows="2" lang="vi" autocomplete="off" spellcheck="false" autocapitalize="off" disabled></textarea>
   <div class="bar">
     <span class="msg" id="msg"></span>
+    <button type="button" class="btn btn-quiet btn-pill ms-auto" id="undo" title="Undo the last sheet" data-vi-title="Hoàn tác tờ trước" disabled><i class="bi bi-arrow-counterclockwise me-1"></i><span data-vi="Hoàn tác">Undo</span></button>
     <button type="button" class="btn btn-cinnabar btn-pill px-4" id="save" disabled><i class="bi bi-check-lg me-1"></i><span data-vi="Lưu và tiếp">Save and next</span></button>
   </div>
   <p class="msg bad mt-2" id="failed" hidden></p>
@@ -201,13 +202,18 @@
     busy = true; $('text').disabled = true; $('save').disabled = true;
     try { if (queue.length < N) await fill(); }
     catch (e) { $('state').textContent = e.code === '42501' ? T('Only the owner can use this page.', 'Chỉ chủ trang dùng được trang này.') : T('Not loaded: ', 'Không tải được: ') + e.message; return; }
-    rows = queue.splice(0, N);
+    show(queue.splice(0, N), '');
+  }
+  // a sheet on the page (text: the words typed for it, when it comes back by Undo)
+  async function show(list, text) {
+    rows = list;
     rows.forEach(r => seen.add(r.item));
     status();
     tiles = rows.map(tile);
     $('sheet').replaceChildren(...tiles);
     busy = false;
-    $('text').value = '';
+    $('undo').disabled = !history.length;
+    $('text').value = text;
     if (!rows.length) { $('state').textContent = pending.size ? T('Saving…', 'Đang lưu…') : T('Every place has a reading. Thank you!', 'Mọi chỗ đã có âm đọc. Cảm ơn!'); return; }
     $('text').disabled = false; $('text').focus({ preventScroll: true });
     label();
@@ -241,14 +247,35 @@
   function save() {
     const ws = words();
     if (busy || !rows.length || ws.length !== rows.length) return;
-    const done = rows.map((r, i) => [r, ws[i]]);
+    const done = rows.map((r, i) => [r, ws[i]]), sheet = { rows, text: ws.join(' '), saves: [] };
+    history.push(sheet); if (history.length > 20) history.shift();
     for (const [r, v] of done) {
       pending.add(r.item);
-      vote(r, v).then(() => { open = open == null ? null : open - 1; },
+      sheet.saves.push(vote(r, v).then(() => { open = open == null ? null : open - 1; },
         e => { failed.push(`${r.item.split('@')[0]}: ${v}`); $('failed').hidden = false; $('failed').textContent = T('Not saved (comes again after a reload): ', 'Chưa lưu (sẽ hiện lại khi tải lại trang): ') + failed.join(', ') + ' (' + e.message + ')'; })
-        .finally(() => { pending.delete(r.item); status(); });
+        .finally(() => { pending.delete(r.item); status(); }));
     }
     next();
+  }
+  // Undo: the answers of the last sheet are taken back (after its saving has ended) and the sheet comes again with its words; the sheet on the page
+  // goes back to the front of the queue
+  const history = [];
+  async function undo() {
+    const sheet = history.at(-1);
+    if (busy || !sheet) return;
+    busy = true; $('undo').disabled = true; $('save').disabled = true; $('text').disabled = true;
+    try {
+      await Promise.allSettled(sheet.saves);
+      await rpc('review_unvote', { p_project: PROJECT, p_items: sheet.rows.map(r => r.item) });
+    } catch (e) {
+      busy = false; $('text').disabled = false; $('undo').disabled = false; label();
+      $('msg').className = 'msg bad'; $('msg').textContent = T('Not undone: ', 'Chưa hoàn tác: ') + e.message;
+      return;
+    }
+    history.pop();
+    if (open != null) open += sheet.rows.length;
+    queue.unshift(...rows);
+    await show(sheet.rows, sheet.text);
   }
   window.addEventListener('beforeunload', e => { if (pending.size) { e.preventDefault(); e.returnValue = ''; } });
   // the tiles are drawn again when the window changes its size (once, a moment after the last change; on a phone the keyboard changes it)
@@ -269,6 +296,7 @@
     $('text').addEventListener('keyup', label);
     $('text').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); save(); } });
     $('save').addEventListener('click', save);
+    $('undo').addEventListener('click', undo);
     next();
   });
 })();
