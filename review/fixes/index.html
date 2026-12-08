@@ -64,6 +64,7 @@
     .sugg .val { font-family: var(--font-cjk), serif; font-size: 1.5rem; min-width: 2.2rem; line-height: 1.1; }
     .sugg .val svg { width: 1em; height: 1em; vertical-align: -.12em; }
     .sugg .who { flex: 1; font-size: .78rem; color: var(--muted); }
+    .sugg .eq { margin-left: -.35rem; font-size: .78rem; color: var(--muted); }
     .sugg .who .raw { display: block; font-family: var(--font-cjk), serif; font-size: .95rem; color: var(--ink); overflow-wrap: anywhere; }
     .ids { border-bottom: 1.5px dashed currentColor; }   /* an IDS, not a character */
     .sugg .thumb { display: none; }   /* the thumbs are hidden for now (the owner, 2026-12-06): the code stays */
@@ -168,10 +169,25 @@
   // the suggestion(s) with the most votes (thumbs up and corrections from the checks) get a check mark: probably taken; a tie, all of them
   // who suggested it; an IDS also as text below, smaller
   const whoOf = (who, v) => el('span', { className: 'who' }, el('span', { textContent: who.join(' · ') }), isIds(v) ? el('span', { className: 'raw', textContent: v }) : null);
+  // the open card: a suggestion that is the same character as another one (an IDS that describes it, IdsResolve of qatt.org) gets a small (=)
+  let resolveScript = null;
+  async function markEqual(sugg, lis) {
+    if (sugg.length < 2 || !sugg.some(sg => isIds(sg.value))) return;
+    resolveScript ||= new Promise((ok, fail) => document.head.append(el('script', { src: 'https://qatt.org/js/ids-resolve.js', onload: ok, onerror: fail })));
+    let keys;
+    try { await resolveScript; keys = await Promise.all(sugg.map(sg => isIds(sg.value) ? IdsResolve.chars(sg.value) : [sg.value])); }
+    catch { resolveScript = null; return; }
+    sugg.forEach((sg, i) => {
+      const same = sugg.filter((o, j) => j !== i && keys[j].some(k => keys[i].includes(k))).map(o => o.value);
+      const eq = lis[i] && lis[i].querySelector('.eq');
+      if (eq && same.length) { eq.hidden = false; eq.title = T(`Same character as ${same.join(', ')}`, `Cùng chữ với ${same.join(', ')}`); }
+    });
+  }
+  const eqMark = () => el('span', { className: 'eq', hidden: true, textContent: '(=)' });
   function suggList(row, ul) {
     if (row.line) summary(row);   // the line of the list follows
     const score = sg => sg.up + sg.checks, top = Math.max(0, ...row.suggestions.map(score));
-    ul.replaceChildren(...row.suggestions.map(sg => {
+    const lis = row.suggestions.map(sg => {
       const val = el('span', { className: 'val', lang: 'vi' }); drawValue(val, sg.value);
       const who = [];
       if (sg.own) who.push(T('your suggestion', 'đề xuất của bạn'));
@@ -189,7 +205,7 @@
       if (row.fixed) {   // decided: the votes to be seen only; the suggestion taken gets a mark
         const taken = row.fixed.status === 'fixed' && row.fixed.value === sg.value;
         const n = el('span', { className: 'thumb own' }, el('i', { className: 'bi bi-hand-thumbs-up' }), ` ${num(sg.up)}`);
-        return el('li', { className: taken ? 'best' : '' }, el('span', { className: 'tick' + (taken ? ' on' : '') }, taken ? el('i', { className: 'bi bi-check-circle-fill' }) : null), val,
+        return el('li', { className: taken ? 'best' : '' }, el('span', { className: 'tick' + (taken ? ' on' : '') }, taken ? el('i', { className: 'bi bi-check-circle-fill' }) : null), val, eqMark(),
           whoOf(who.concat(taken ? [T('taken', 'đã chọn')] : []), sg.value), n);
       }
       // one's own suggestion: the author is its first vote, no thumb of one's own; it can be taken back while nobody else has voted for it
@@ -208,8 +224,10 @@
       }
       const best = top > 0 && score(sg) === top;
       const mark = el('span', { className: 'tick' + (best ? ' on' : ''), title: best ? T('Most votes: probably taken', 'Nhiều phiếu nhất: có lẽ sẽ được chọn') : '' }, best ? el('i', { className: 'bi bi-check-circle-fill' }) : null);
-      return el('li', { className: best ? 'best' : '' }, mark, val, whoOf(who, sg.value), act);
-    }));
+      return el('li', { className: best ? 'best' : '' }, mark, val, eqMark(), whoOf(who, sg.value), act);
+    });
+    ul.replaceChildren(...lis);
+    markEqual(row.suggestions, lis);
   }
 
   function card(row) {
