@@ -44,8 +44,8 @@
 <body>
 <main>
   <h1><span data-vi="Gõ âm đọc">Type readings</span></h1>
-  <p class="how mb-1" id="state"><span data-vi="Đang tải…">Loading…</span></p>
   <p class="how mb-0"><span data-vi="Gõ các đầu mục theo thứ tự, cách nhau bằng dấu cách; ? = không đọc được; x = không có chữ ở đây (xoá chỗ này); Enter để lưu; chạm vào ảnh để phóng to.">Type the headwords in order, separated by spaces; ? = unreadable; x = no character here (the place is removed); Enter saves; tap a picture to enlarge it.</span></p>
+  <p class="how mt-3 mb-0" id="state"><span data-vi="Đang tải…">Loading…</span></p>
   <div class="sheet" id="sheet"></div>
   <textarea id="text" rows="2" lang="vi" autocomplete="off" spellcheck="false" autocapitalize="off" disabled></textarea>
   <div class="bar">
@@ -228,12 +228,12 @@
     const left = Math.max(0, open - new Set([...pending, ...saved]).size);
     $('state').textContent = T(`${left} places open`, `còn ${left} chỗ`) + (pending.size ? T(' · saving…', ' · đang lưu…') : '');
   }
-  // the first tile 4px below the top of the window (below the menu bar when it stays at the top)
+  // the line of the open places (right above the tiles) 4px below the top of the window (below the menu bar when it stays at the top)
   function toTop() {
     let top = 0;
     for (let e = document.elementFromPoint(innerWidth / 2, 1); e && e !== document.body; e = e.parentElement)
       if (/fixed|sticky/.test(getComputedStyle(e).position)) { top = Math.max(0, e.getBoundingClientRect().bottom); break; }
-    scrollTo({ top: scrollY + tiles[0].getBoundingClientRect().top - top - 4 });
+    scrollTo({ top: scrollY + $('state').getBoundingClientRect().top - top - 4 });
   }
 
   // the answers are sent in the background (all at once, each tried three times) and the next sheet comes at once; what could not be saved is shown
