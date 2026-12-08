@@ -51,20 +51,25 @@
     <span class="msg" id="msg"></span>
     <button type="button" class="btn btn-cinnabar btn-pill px-4" id="save" disabled><i class="bi bi-check-lg me-1"></i><span data-vi="Lưu và tiếp">Save and next</span></button>
   </div>
+  <p class="msg bad mt-2" id="failed" hidden></p>
 </main>
 <script src="https://qatt.org/vendor/supabase/supabase.min.js"></script>
 <script src="https://qatt.org/js/supabase.js"></script>
 <script src="https://qatt.org/js/login.js"></script>
 <script>
 (() => {
-  // The owner's page for the typed review project (bonet-reading-typed): ten places at a time, the headword of each cut from the scan; the text field
+  // The owner's page for the typed review project (bonet-reading-typed): four places at a time, the headword of each cut from the scan; the text field
   // takes all four readings separated by any whitespace (spaces, line breaks; several count as one) ("?" = unreadable, "x" = no character here: verdict -1, the place is to be removed), each is written under its picture; Save (or Enter) stores the four answers (review_vote) and
   // the next sheet comes (review_batch: the open places in the order of the book, the wrong characters first).
   const PROJECT = new URLSearchParams(location.search).get('p') || 'bonet-reading-typed', N = 4;   // a sheet of 2 × 2 (the owner works on the phone)
   const $ = id => document.getElementById(id);
   const T = (en, vi) => (window.Lang && Lang.t) ? Lang.t(en, vi) : en;
   const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); for (const k of kids) if (k != null) e.append(k); return e; };
-  let sp = null, rows = [], tiles = [], busy = false;
+  let sp = null, rows = [], tiles = [], busy = false, open = null;
+  // the sheets ahead: fetched while the owner types (queue), the places shown in this visit are not shown again (seen),
+  // the answers on their way to the database (pending: saving runs in the background while the next sheet is typed)
+  const queue = [], seen = new Set(), pending = new Set();
+  let fetching = null;
 
   async function rpc(name, args) {
     const { data, error } = await sp.client.rpc(name, args);
@@ -89,9 +94,16 @@
     if (width) { win.place(width); win.style.width = `${width}px`; }
     return win;
   }
-  // the page images, loaded once each
+  // the page images, loaded once each; only the last few are kept (a decoded page is large: all of them made the phone slow)
   const pages = new Map();
-  const pageImage = url => pages.get(url) || (pages.set(url, new Promise((ok, fail) => { const im = new Image(); im.onload = () => ok(im); im.onerror = fail; im.src = url; })), pages.get(url));
+  const pageImage = url => {
+    let p = pages.get(url);
+    if (p) { pages.delete(url); pages.set(url, p); return p; }
+    p = new Promise((ok, fail) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => { pages.delete(url); fail(); }; im.src = url; });
+    pages.set(url, p);
+    while (pages.size > 12) pages.delete(pages.keys().next().value);
+    return p;
+  };
   // the line left of the character, cut where the ink of the character begins (its box may sit a little to the right of it), as large as the tile allows
   async function wordOf(d, cv) {
     const im = await pageImage(d.image), r = im.naturalWidth / d.w, [bx0, by0, , by1] = d.box, s = by1 - by0;
@@ -146,12 +158,12 @@
     const d = r.data, win = el('div', { className: 'win' }), cv = el('canvas');
     win.append(cv);
     const draw = () => wordOf(d, cv).catch(() => { win.replaceChildren(windowOf(d, win.clientWidth)); });
-    const ready = new Promise(ok => requestAnimationFrame(() => draw().finally(ok))); addEventListener('resize', draw);
+    const ready = new Promise(ok => requestAnimationFrame(() => draw().finally(ok)));
     win.addEventListener('click', () => zoom(d, r.item));
     const w = el('span', { className: 'w' });
     const t = el('div', { className: 'tile' }, win, el('div', { className: 'lab' }, el('span', { className: 'no', textContent: i + 1 }), w),
       d.claim ? el('div', { className: 'cands', lang: 'vi', textContent: d.claim }) : null);
-    t.word = w; t.ready = ready;
+    t.word = w; t.ready = ready; t.draw = draw;
     return t;
   }
 
@@ -173,22 +185,40 @@
     $('msg').textContent = n > rows.length ? T(`${n} words for ${rows.length} places`, `${n} từ cho ${rows.length} chỗ`) : `${n} / ${rows.length}`;
   }
 
+  // more places into the queue (review_batch: the open places without an answer of the owner, in a fixed order; the ones seen here are skipped)
+  function fill() {
+    if (fetching || queue.length >= 2 * N) return fetching;
+    fetching = (async () => {
+      try {
+        const b = await rpc('review_batch', { p_project: PROJECT, p_n: Math.min(200, 3 * N + seen.size) });
+        open = b.open;
+        for (const r of b.rows || []) if (!seen.has(r.item) && !queue.some(q => q.item === r.item)) { queue.push(r); pageImage(r.data.image).catch(() => {}); }
+      } finally { fetching = null; }
+    })();
+    return fetching;
+  }
   async function next() {
     busy = true; $('text').disabled = true; $('save').disabled = true;
-    let b;
-    try { b = await rpc('review_batch', { p_project: PROJECT, p_n: N }); }
+    try { if (queue.length < N) await fill(); }
     catch (e) { $('state').textContent = e.code === '42501' ? T('Only the owner can use this page.', 'Chỉ chủ trang dùng được trang này.') : T('Not loaded: ', 'Không tải được: ') + e.message; return; }
-    rows = b.rows || [];
-    $('state').textContent = T(`${b.open} places open`, `còn ${b.open} chỗ`);
+    rows = queue.splice(0, N);
+    rows.forEach(r => seen.add(r.item));
+    status();
     tiles = rows.map(tile);
     $('sheet').replaceChildren(...tiles);
     busy = false;
     $('text').value = '';
-    if (!rows.length) { $('state').textContent = T('Every place has a reading. Thank you!', 'Mọi chỗ đã có âm đọc. Cảm ơn!'); return; }
+    if (!rows.length) { $('state').textContent = pending.size ? T('Saving…', 'Đang lưu…') : T('Every place has a reading. Thank you!', 'Mọi chỗ đã có âm đọc. Cảm ơn!'); return; }
     $('text').disabled = false; $('text').focus({ preventScroll: true });
     label();
+    fill()?.catch(() => {});   // the next sheets while this one is typed
     await Promise.all(tiles.map(t => t.ready));
     toTop();
+  }
+  function status() {
+    if (open == null) return;
+    const left = Math.max(0, open - pending.size);
+    $('state').textContent = T(`${left} places open`, `còn ${left} chỗ`) + (pending.size ? T(' · saving…', ' · đang lưu…') : '');
   }
   // the first tile 4px below the top of the window (below the menu bar when it stays at the top)
   function toTop() {
@@ -198,22 +228,32 @@
     scrollTo({ top: scrollY + tiles[0].getBoundingClientRect().top - top - 4 });
   }
 
-  async function save() {
+  // the answers are sent in the background (all at once, each tried three times) and the next sheet comes at once; what could not be saved is shown
+  // and stays on the page (the place is not answered and comes again after a reload)
+  const failed = [];
+  async function vote(r, v) {
+    const args = { p_project: PROJECT, p_item: r.item, p_verdict: v === '?' ? 0 : /^x$/i.test(v) ? -1 : 1, p_correction: v === '?' || /^x$/i.test(v) ? null : v.toLowerCase(), p_ms: null };
+    for (let k = 0; ; k++) {
+      try { await rpc('review_vote', args); return; }
+      catch (e) { if (k >= 2) throw e; await new Promise(ok => setTimeout(ok, 1000 * (k + 1))); }
+    }
+  }
+  function save() {
     const ws = words();
-    if (busy || ws.length !== rows.length) return;
-    busy = true; $('save').disabled = true; $('text').disabled = true;
-    try {
-      for (let i = 0; i < rows.length; i++) {
-        const v = ws[i];
-        await rpc('review_vote', { p_project: PROJECT, p_item: rows[i].item, p_verdict: v === '?' ? 0 : /^x$/i.test(v) ? -1 : 1, p_correction: v === '?' || /^x$/i.test(v) ? null : v.toLowerCase(), p_ms: null });
-      }
-    } catch (e) {
-      busy = false; $('text').disabled = false; label();
-      $('msg').className = 'msg bad'; $('msg').textContent = T('Not saved: ', 'Chưa lưu: ') + e.message;
-      return;
+    if (busy || !rows.length || ws.length !== rows.length) return;
+    const done = rows.map((r, i) => [r, ws[i]]);
+    for (const [r, v] of done) {
+      pending.add(r.item);
+      vote(r, v).then(() => { open = open == null ? null : open - 1; },
+        e => { failed.push(`${r.item.split('@')[0]}: ${v}`); $('failed').hidden = false; $('failed').textContent = T('Not saved (comes again after a reload): ', 'Chưa lưu (sẽ hiện lại khi tải lại trang): ') + failed.join(', ') + ' (' + e.message + ')'; })
+        .finally(() => { pending.delete(r.item); status(); });
     }
     next();
   }
+  window.addEventListener('beforeunload', e => { if (pending.size) { e.preventDefault(); e.returnValue = ''; } });
+  // the tiles are drawn again when the window changes its size (once, a moment after the last change; on a phone the keyboard changes it)
+  let redraw = 0;
+  window.addEventListener('resize', () => { clearTimeout(redraw); redraw = setTimeout(() => tiles.forEach(t => t.draw()), 250); });
 
   window.addEventListener('DOMContentLoaded', async () => {
     sp = new SupabaseService();
