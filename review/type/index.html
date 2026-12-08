@@ -31,6 +31,7 @@
     textarea { width: 100%; font-size: 2rem; line-height: 1.3; padding: .5rem .7rem; border-radius: .6rem; border: 1px solid #cdbf9f; background: #fffdf8; color: var(--ink); }
     .bar { display: flex; gap: .6rem; align-items: center; justify-content: space-between; margin-top: .6rem; flex-wrap: wrap; }
     .msg { font-size: 1.1rem; }
+    .undo { font-size: 1.1rem; color: var(--muted); }
     .zoom { position: fixed; inset: 0; z-index: 2000; background: rgba(20, 14, 8, .82); display: flex; align-items: center; justify-content: center; cursor: zoom-out; }
     .zoom .win { position: relative; overflow: hidden; background: #fff; border-radius: .5rem; }
     .zoom .win img { position: absolute; left: 0; top: 0; max-width: none; }
@@ -49,10 +50,10 @@
   <textarea id="text" rows="2" lang="vi" autocomplete="off" spellcheck="false" autocapitalize="off" disabled></textarea>
   <div class="bar">
     <span class="msg" id="msg"></span>
+    <a href="#" class="undo me-auto" id="undo" hidden data-vi="Hoàn tác">Undo</a>
     <button type="button" class="btn btn-cinnabar btn-pill px-4" id="save" disabled><i class="bi bi-check-lg me-1"></i><span data-vi="Lưu và tiếp">Save and next</span></button>
   </div>
   <p class="msg bad mt-2" id="failed" hidden></p>
-  <button type="button" class="btn btn-quiet btn-sm mt-4" id="undo" disabled><i class="bi bi-arrow-counterclockwise me-1"></i><span data-vi="Gõ lại tờ trước">Type the last sheet again</span></button>
 </main>
 <script src="https://qatt.org/vendor/supabase/supabase.min.js"></script>
 <script src="https://qatt.org/js/supabase.js"></script>
@@ -213,7 +214,7 @@
     tiles = rows.map(tile);
     $('sheet').replaceChildren(...tiles);
     busy = false;
-    $('undo').disabled = !history.length;
+    $('undo').hidden = !history.length;
     $('text').value = text;
     if (!rows.length) { $('state').textContent = pending.size ? T('Saving…', 'Đang lưu…') : T('Every place has a reading. Thank you!', 'Mọi chỗ đã có âm đọc. Cảm ơn!'); return; }
     $('text').disabled = false; $('text').focus({ preventScroll: true });
@@ -264,7 +265,7 @@
   async function undo() {
     if (busy || !history.length) return;
     const sheet = history.pop();
-    busy = true; $('undo').disabled = true; $('save').disabled = true; $('text').disabled = true;
+    busy = true; $('undo').hidden = true; $('save').disabled = true; $('text').disabled = true;
     await Promise.allSettled(sheet.saves);
     queue.unshift(...rows);
     await show(sheet.rows, '');
@@ -288,7 +289,7 @@
     $('text').addEventListener('keyup', label);
     $('text').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); save(); } });
     $('save').addEventListener('click', save);
-    $('undo').addEventListener('click', undo);
+    $('undo').addEventListener('click', e => { e.preventDefault(); undo(); });
     next();
   });
 })();
