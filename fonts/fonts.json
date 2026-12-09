@@ -80,6 +80,30 @@
       }
     },
     {
+      "id": "khaiphong",
+      "name": "Khải Phong",
+      "family": "KhaiPhong",
+      "styles": [
+        {
+          "name": "Regular",
+          "css": "KhaiPhong",
+          "file": "khaiphong",
+          "mb": 48.1
+        }
+      ],
+      "characters": 49937,
+      "charsNote": {
+        "en": "Khải Phong has 49,937: about 10,900 Han characters more (from TW-Kai), while 98 of the common set are missing, most of them vertical punctuation forms and compatibility ideographs.",
+        "vi": "Khải Phong có 49.937 ký tự: thêm khoảng 10.900 chữ Hán (từ TW-Kai), nhưng thiếu 98 ký tự của bộ chung, phần lớn là dấu câu dạng dọc và chữ Hán tương thích."
+      },
+      "based": {
+        "source": "TW-Kai (全字庫正楷體)",
+        "holder": "Ministry of Digital Affairs, Taiwan",
+        "licence": "Open Government Data License 1.0",
+        "url": "https://data.gov.tw/en/license"
+      }
+    },
+    {
       "id": "migoi",
       "name": "Migoi",
       "family": "Migoi",
