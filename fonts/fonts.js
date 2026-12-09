@@ -3,7 +3,8 @@
    The popup of a font has an address of its own, /chunom/fonts#<id> (the old font pages fonts/<id>/ forward there): a link to #<id> opens it, the back button and Esc close it.
    It takes the colours, the number and the watermark of the band it was opened from (opened from an address: the first band that links to it).
    fonts.json: assets (the folder of the .ttf files: https://cdn.qatt.org/fonts/, the R2 bucket; its TTFs carry Content-Disposition: attachment, so the download attribute works across origins), characters (how many every file has), sizes (the size ladder), sample (line: the CJK sample, qatt: the QATT sample),
-   fonts [{id, name, family (the name in the font menus), styles [{name, css (the family of js/fonts.js of qatt.org: CJK slices, "<css> Latin"), file, mb}], collection? {file (a .ttc), styles (the names, shown), mb}}],
+   fonts [{id, name, family (the name in the font menus), styles [{name, css (the family of js/fonts.js of qatt.org: CJK slices, "<css> Latin"), file, mb}], collection? {file (a .ttc), styles (the names, shown), mb},
+     characters? + charsNote? {en, vi} (a character set of its own, told in the box of the characters), based? {source, holder, licence, url} (built on another font: named in the licence)}],
    external (other fonts), charset (the Unicode table).
    The fonts are those of js/fonts.js of qatt.org (written by navigation.js), so the popup loads only the slices of the characters it shows.
    Texts in English and Vietnamese ({en, vi}) are put into tags with data-vi, so the Lang of navigation.js translates them (the Vietnamese texts are drafts). */
@@ -143,24 +144,36 @@
 
   // ---- below the bands: the characters, the licence (both folded), the other Chữ Nôm fonts
   function charset(data) {
+    const own = data.fonts.filter(f => f.charsNote);   // a font with a character set of its own (Khải Phong: TW-Kai): fonts.json characters, charsNote {en, vi}
     return el('details.card-box.fold', {}, el('summary', {}, { en: 'Characters', vi: 'Ký tự' }),
-      el('p.mb-2', {}, { en: `Every font file has the same ${data.characters.toLocaleString('en')} characters: Han characters and Chữ Nôm, the QATT letters and Latin with Quốc Ngữ.`,
-        vi: `Mỗi tệp phông có cùng ${data.characters.toLocaleString('vi')} ký tự: chữ Hán và chữ Nôm, chữ QATT và chữ Latin với Quốc Ngữ.` }),
+      el('p.mb-2', {}, own.length
+        ? { en: `The font files have the same ${data.characters.toLocaleString('en')} characters: Han characters and Chữ Nôm, the QATT letters and Latin with Quốc Ngữ.`,
+            vi: `Các tệp phông có cùng ${data.characters.toLocaleString('vi')} ký tự: chữ Hán và chữ Nôm, chữ QATT và chữ Latin với Quốc Ngữ.` }
+        : { en: `Every font file has the same ${data.characters.toLocaleString('en')} characters: Han characters and Chữ Nôm, the QATT letters and Latin with Quốc Ngữ.`,
+            vi: `Mỗi tệp phông có cùng ${data.characters.toLocaleString('vi')} ký tự: chữ Hán và chữ Nôm, chữ QATT và chữ Latin với Quốc Ngữ.` },
+        ...own.map(f => [' ', f.charsNote])),
       el('div.table-responsive', {}, el('table.ranges', {},
         el('thead', {}, el('tr', {}, el('th', { text: 'Group' }), el('th', { text: 'Blocks' }), el('th', { text: 'Range' }), el('th.n', { text: 'Characters' }))),
         el('tbody', {}, data.charset.map(([g, b, r, n]) => el('tr', {}, el('th', { scope: 'row', text: g }), el('td', { text: b }), el('td.r', { text: r }), el('td.n', { text: n.toLocaleString('en') })))))),
       el('p.note.mb-0', {}, { en: 'A character missing in the source data is missing in the font.', vi: 'Ký tự nào thiếu trong bộ chữ nguồn thì không có trong phông.' }));
   }
 
-  function licence() {
+  function licence(data) {
+    const based = data.fonts.filter(f => f.based);
     return el('details.card-box.fold#licence', {}, el('summary', {}, { en: 'Licence', vi: 'Giấy phép' }),
       el('p.mb-2', {}, el('b', {}, { en: 'QATT letters', vi: 'Chữ QATT' }), ' (U+F0000–F00A3): © 2026 qatt.org, ', { en: 'all rights reserved.', vi: 'bảo lưu mọi quyền.' }, ' ',
         { en: 'You may use them to read, write and print QATT text, for yourself and for others, embed subsets in documents such as PDF files, and use them on web pages by loading them from qatt.org or chunom.org (see “For websites”).', vi: 'Bạn được dùng để đọc, viết và in văn bản QATT, cho mình và cho người khác, nhúng tập con vào tài liệu như PDF, và dùng trên trang web bằng cách tải từ qatt.org hoặc chunom.org (xem “Cho trang web”).' }, ' ',
         { en: 'Changing them, building other fonts or works on them, and copying or passing them on need the written permission of qatt.org.', vi: 'Sửa đổi, dùng làm cơ sở cho phông khác, sao chép lại hay phân phối cần có sự cho phép bằng văn bản của qatt.org.' }, ' ',
         el('a', { href: 'https://qatt.org/fonts/LICENSE.txt', 'data-vi': 'Toàn văn giấy phép' }, 'Full licence text')),
-      el('p.mb-2', {}, el('b', {}, { en: 'All other characters', vi: 'Các ký tự khác' }), ' (', { en: 'Han, Chữ Nôm, Latin …', vi: 'chữ Hán, chữ Nôm, Latin…' }, '): ',
+      el('p.mb-2', {}, el('b', {}, { en: 'All other characters', vi: 'Các ký tự khác' }), ' (', { en: 'Han, Chữ Nôm, Latin …', vi: 'chữ Hán, chữ Nôm, Latin…' }, ')',
+        ...based.map(f => [' ', { en: `except in ${f.name}`, vi: `trừ trong ${f.name}` }]), ': ',
         { en: 'the outlines are drawn by qatt.org with its own stroke designs (Pen, Hài Minh, Migoi, Celluloid, Phong Thảo) on the stroke skeletons of', vi: 'nét chữ do qatt.org vẽ bằng các thiết kế nét riêng (Pen, Migoi, Celluloid, Phong Thảo) trên khung nét của' }, ' ', el('a', { href: 'https://glyphwiki.org/', target: '_blank', rel: 'noopener', text: 'GlyphWiki' }),
         { en: ', used under the terms of GlyphWiki.', vi: ', được dùng theo điều khoản của GlyphWiki.' }),
+      // a font based on the outlines of another font (fonts.json based {source, holder, licence, url}): its source named, as its licence asks
+      ...based.map(f => el('p.mb-2', {}, el('b', { text: f.name }), ': ',
+        { en: `its Han characters and Chữ Nôm are based on ${f.based.source}, © ${f.based.holder}, used under the`, vi: `chữ Hán và chữ Nôm dựa trên ${f.based.source}, © ${f.based.holder}, được dùng theo` }, ' ',
+        el('a', { href: f.based.url, target: '_blank', rel: 'noopener', text: f.based.licence }), '; ',
+        { en: 'the characters it lacks were generated by qatt.org in its style with FontDiffuser; the QATT letters and PA are those of Pen Medium.', vi: 'các chữ nó thiếu do qatt.org tạo theo phong cách của nó bằng FontDiffuser; chữ QATT và PA lấy từ Pen Medium.' })),
       el('p.note.mb-0', {}, { en: 'The fonts are not free software or open source and are provided as is, without warranty. The full text is inside every font file.', vi: 'Các phông này không phải phần mềm tự do hay mã nguồn mở, và được cung cấp nguyên trạng, không bảo hành. Toàn văn nằm trong mỗi tệp phông.' }));
   }
 
@@ -183,7 +196,7 @@
   }
 
   fetch(new URL('fonts.json', BASE)).then(r => r.json()).then(data => {
-    $('#fonts').append(charset(data), licence(), otherFonts(data));
+    $('#fonts').append(charset(data), licence(data), otherFonts(data));
     popup(data);
     changed(data);
   }).catch(e => { $('#fonts').append(el('p', { text: 'The font list could not be loaded.' })); console.error(e); });
