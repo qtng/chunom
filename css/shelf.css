@@ -71,10 +71,9 @@ main { max-width: 56rem; }
 .ids.open { background: var(--bs-warning-bg-subtle, #fff1c2); outline: 1px dashed var(--bs-warning-border-subtle, var(--cinnabar)); border-radius: .2em; padding: 0 .1em; color: var(--bs-warning-text-emphasis, inherit); }
 .ids.open:not(.drawn) { font-size: .6em; }   /* the Nôm font of the text, so the parts of the sequence are not tofu */
 .ids.drawn { line-height: 1; }
-.ids.enc.missing { font-family: system-ui, sans-serif; font-size: .8em; }
+.cjk.missing { font-family: system-ui, sans-serif; font-size: .8em; }
 .ids.drawn svg, .ids.drawn svg * { fill: currentColor; stroke: none; }
 .ids.drawn svg { display: inline-block; height: 1.1em; width: 1.1em; vertical-align: -.15em; }
-.ids.enc { background: var(--bs-info-bg-subtle, #dff1ff); border-radius: .2em; padding: 0 .1em; color: var(--bs-info-text-emphasis, inherit); }
 .unk.drawn svg { fill: currentColor; vertical-align: -.25em; }
 .unk { background: color-mix(in srgb, currentColor 12%, transparent); border-radius: .2em; }
 .legend .ids { font-size: 1rem !important; }
