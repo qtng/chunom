@@ -173,7 +173,7 @@
       ...based.map(f => el('p.mb-2', {}, el('b', { text: f.name }), ': ',
         { en: `its Han characters and Chữ Nôm are based on ${f.based.source}, © ${f.based.holder}, used under the`, vi: `chữ Hán và chữ Nôm dựa trên ${f.based.source}, © ${f.based.holder}, được dùng theo` }, ' ',
         el('a', { href: f.based.url, target: '_blank', rel: 'noopener', text: f.based.licence }), '; ',
-        { en: 'the characters it lacks were added by qatt.org in its style; the QATT letters and PA are those of Pen Medium.', vi: 'các chữ nó thiếu do qatt.org bổ sung theo phong cách của nó; chữ QATT và PA lấy từ Pen Medium.' })),
+        { en: 'the characters it lacks were added by qatt.org in its style; everything else is Hài Minh.', vi: 'các chữ nó thiếu do qatt.org bổ sung theo phong cách của nó; phần còn lại là Hài Minh.' })),
       el('p.note.mb-0', {}, { en: 'The fonts are not free software or open source and are provided as is, without warranty. The full text is inside every font file.', vi: 'Các phông này không phải phần mềm tự do hay mã nguồn mở, và được cung cấp nguyên trạng, không bảo hành. Toàn văn nằm trong mỗi tệp phông.' }));
   }
 
