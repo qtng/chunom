@@ -10,7 +10,7 @@ The pages of the Bookshelf (shelf/, written by js/shelf-page.js from the databas
   - the IDS sequences of characters that are not in Unicode (span.ids.open[data-ids]) are drawn by the IDS renderer of qatt.org (js/ids-render.js: the parts in the size and
     form they have in real characters) and highlighted; a sequence with a part it has no data for is drawn with KAGE from GlyphWiki in fixed boxes; what cannot be drawn stays text
   - span.kage[data-char] / [data-ids] (the table of the IDS sequences): a character of Unicode, or an IDS sequence, drawn with KAGE from its GlyphWiki glyph
-  - span.ids.enc (a character of Unicode by now, another colour): shown as the character if the device has a font for it, else as ■ (the code point is in the title)
+  - a character of U+20000 and up in the text (span.cjk): shown as itself if the device has a font for it, else as ■ (the code point is in the title)
   - a hint (.legend) when the page has IDS sequences
 
 Loaded only by the pages of shelf/ (a work: the switches and IDS; the table of contents: IDS). Whatever it needs from qatt.org it loads when it is needed (IDS: kage-engine.min.js, ids-render.js).
@@ -160,8 +160,8 @@ Loaded only by the pages of shelf/ (a work: the switches and IDS; the table of c
       }).catch(function () { /* stays text */ });
     });
   }
-  function markMissing() {   // a character of the newest blocks that no font of the device has: ■ (else it is an empty box, first a fallback box and then nothing)
-    var encs = document.querySelectorAll('span.ids.enc');
+  function markMissing() {   // a character of the supplementary blocks (U+20000 and up) that no font of the device has: ■ (else it is an empty box, first a fallback box and then nothing)
+    var encs = Array.prototype.filter.call(document.querySelectorAll(TEXT_ROOTS + ' span.cjk'), function (sp) { return !sp.classList.contains('missing') && sp.textContent.codePointAt(0) >= 0x20000; });
     if (!encs.length) return;
     var canvas = document.createElement('canvas'), g = canvas.getContext && canvas.getContext('2d');
     if (!g) return;
@@ -174,13 +174,13 @@ Loaded only by the pages of shelf/ (a work: the switches and IDS; the table of c
     };
     (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(function () {
       var family = getComputedStyle(encs[0]).fontFamily, none = ink('\u{3FFFD}', family);   // a code point that has no character: what the device draws for "missing"
+      var seen = {};
       encs.forEach(function (sp) {
-        var ch = sp.textContent, mine = ink(ch, family);
+        var ch = sp.textContent, mine = seen[ch] || (seen[ch] = ink(ch, family));
         if (mine.blank || mine.key === none.key) { sp.setAttribute('data-char', ch); sp.textContent = '\u25A0'; sp.classList.add('missing'); }
       });
     });
   }
-  markMissing();
 
   function unkSpans() {   // the placeholder 〓 (a character nobody could read or encode), alone in its span
     return Array.prototype.filter.call(document.querySelectorAll('span.unk'), function (sp) { return sp.textContent === '\u3013'; });
@@ -207,7 +207,7 @@ Loaded only by the pages of shelf/ (a work: the switches and IDS; the table of c
   }
 
   // ---------- characters: a click on a Chữ Nôm character opens its popup (js/detail.js) if the dictionary has it ----------
-  var CJK_ALL = /[㐀-䶿一-鿿豈-﫿]|[\uD840-\uD87F][\uDC00-\uDFFF]/g;   // the Han blocks, the extensions B to I as surrogate pairs
+  var CJK_ALL = /[㐀-䶿一-鿿豈-﫿]|[\uD840-\uD88F][\uDC00-\uDFFF]/g;   // the Han blocks, the extensions B to J as surrogate pairs
   var TEXT_ROOTS = 'article.read [lang="vi-Hani"], .hero [lang="vi-Hani"]';
   function charSpan(ch) {
     var hex = ch.codePointAt(0).toString(16).toUpperCase(), sp = document.createElement('span');
@@ -217,10 +217,6 @@ Loaded only by the pages of shelf/ (a work: the switches and IDS; the table of c
   }
   function hydrateChars() {
     document.querySelectorAll(TEXT_ROOTS).forEach(function (root) {
-      root.querySelectorAll('span.ids.enc').forEach(function (sp) {   // a character of Unicode: its whole span is the character
-        sp.classList.add('cjk'); sp.dataset.char = sp.dataset.char || sp.dataset.ch || sp.textContent;
-        sp.title = sp.title || (sp.dataset.char + ' · U+' + sp.dataset.char.codePointAt(0).toString(16).toUpperCase());
-      });
       var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: function (n) {
         return CJK_ALL.test(n.nodeValue) && !n.parentNode.closest('rt, .ids, .unk') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
       } });
@@ -237,6 +233,7 @@ Loaded only by the pages of shelf/ (a work: the switches and IDS; the table of c
         n.parentNode.replaceChild(frag, n);
       });
     });
+    markMissing();
   }
   var looked = {};
   function inDictionary(ch) {   // ime.js holds every character of the dictionary entries, so its dictionaries decide
@@ -332,8 +329,7 @@ Loaded only by the pages of shelf/ (a work: the switches and IDS; the table of c
   if (document.querySelector('span.ids')) {
     if (legend) {
       legend.hidden = false;
-      legend.innerHTML = '<span class="ids open">⿰</span> <span data-vi="Chữ chưa có trong Unicode, vẽ lại từ các bộ phận (có thể là chữ cần đưa vào Unicode)">a character that is not in Unicode, drawn from its parts (a candidate for Unicode)</span> · ' +
-        '<span class="ids enc">字</span> <span data-vi="Chữ nay đã có trong Unicode (đưa chuột vào để xem mã; ■ nếu thiết bị chưa có phông)">now a character of Unicode (hover for the code point; ■ if your device has no font for it)</span>';
+      legend.innerHTML = '<span class="ids open">⿰</span> <span data-vi="Chữ chưa có trong Unicode, vẽ lại từ các bộ phận (có thể là chữ cần đưa vào Unicode)">a character that is not in Unicode, drawn from its parts (a candidate for Unicode)</span>';
     }
   }
   if (document.querySelector('span.ids.open[data-ids], span.kage[data-char], span.kage[data-ids]') || unkSpans().length)

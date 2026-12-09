@@ -10,34 +10,27 @@ After the page is written, js/shelf.js does the rest (the readings, the switches
 ShelfPage.featured() gives the cards of the featured works as HTML (the start page shows 4 of them).
 
 Markup of a line: a pair is <ruby>節<rt>tiết</rt></ruby>, a punctuation mark <span class="p">, an IDS sequence <span class="ids open" data-ids="⿰粦武"> (not in
-Unicode), <span class="ids enc" data-ids="⿱罒𪜀">𱺵</span> (a character of Unicode by now: the database knows it, enc), 〓 is <span class="unk">.
+Unicode), 〓 is <span class="unk">. A character that has a code point is plain text.
 */
 (function () {
   'use strict';
   var SB = 'https://kfgqhhmdzboszpwsqkxt.supabase.co/rest/v1/rpc/', KEY = 'sb_publishable_99iUsu3_BQ6mp1TbZUEWlw_iVhDJhPi';
   var BASE = '/chunom/shelf/';
   var OPS = '⿰⿱⿴⿵⿶⿷⿸⿹⿺⿻⿼⿽⿾⿿㇯⿲⿳';
-  var BLOCKS = [[0x3400, 0x4DBF, 'Extension A', '3.0'], [0x4E00, 0x9FFF, 'Basic', '1.1'], [0xF900, 0xFAFF, 'Compatibility', '1.1'], [0x20000, 0x2A6DF, 'Extension B', '3.1'],
-    [0x2A700, 0x2B73F, 'Extension C', '5.2'], [0x2B740, 0x2B81F, 'Extension D', '6.0'], [0x2B820, 0x2CEAF, 'Extension E', '8.0'], [0x2CEB0, 0x2EBEF, 'Extension F', '10.0'],
-    [0x2EBF0, 0x2EE5F, 'Extension I', '15.1'], [0x2F800, 0x2FA1F, 'Compatibility Supplement', '3.1'], [0x30000, 0x3134F, 'Extension G', '13.0'],
-    [0x31350, 0x323AF, 'Extension H', '15.0'], [0x323B0, 0x3347F, 'Extension J', '17.0']];
+
 
   function rpc(name, args) {
     return fetch(SB + name, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(args || {}) })
       .then(function (r) { if (!r.ok) throw new Error(name + ' ' + r.status); return r.json(); });
   }
   var e = function (s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;'); };
-  var TR = {}, ENC = {};   // the Vietnamese of notes and subtitles (drafts, by the English text); the sequences that are a character of Unicode by now
+  var TR = {};   // the Vietnamese of notes and subtitles (drafts, by the English text)
   var dv = function (text) { return TR[text] ? ' data-vi="' + e(TR[text]) + '"' : ''; };
-  var cp = function (ch) { var h = ch.codePointAt(0).toString(16).toUpperCase(); return 'U+' + (h.length < 4 ? ('000' + h).slice(-4) : h); };
-  var block = function (ch) { var c = ch.codePointAt(0); for (var i = 0; i < BLOCKS.length; i++) if (c >= BLOCKS[i][0] && c <= BLOCKS[i][1]) return BLOCKS[i]; return [0, 0, 'other', '']; };
 
   function isPunct(s) { return !!s && /^[\p{P}\p{S}]+$/u.test(s) && !Array.from(s).some(function (c) { return OPS.indexOf(c) >= 0 || c === '〓'; }); }
   function unitHtml(unit) {   // the character part of a pair
     var cs = Array.from(unit), i = cs.findIndex(function (c) { return OPS.indexOf(c) >= 0; });
     if (i === 0) {
-      var ch = ENC[unit];
-      if (ch) { var b = block(ch); return '<span class="ids enc" data-ids="' + e(unit) + '" title="' + cp(ch) + ' · ' + e(b[2]) + ' · Unicode ' + b[3] + '">' + e(ch) + '</span>'; }
       return '<span class="ids open" data-ids="' + e(unit) + '" title="IDS">' + e(unit) + '</span>';
     }
     if (i > 0) return '<span class="ids open sub" data-head="' + e(cs.slice(0, i).join('')) + '" data-ids="' + e(cs.slice(i).join('')) + '" title="IDS">' + e(unit) + '</span>';
@@ -91,7 +84,7 @@ Unicode), <span class="ids enc" data-ids="⿱罒𪜀">𱺵</span> (a character o
     }
     return '<a class="card-box work d-block text-decoration-none" href="' + href + '">\n  ' + head + '\n' + ten + sub + '  <small class="d-block text-secondary">' + meta + '</small>\n</a>\n';
   }
-  function entries(list) { ENC = list.enc || {}; return list.works.map(function (w) { return entry(w.id, w.meta, w.lines, w.per_page || {}); }); }
+  function entries(list) { return list.works.map(function (w) { return entry(w.id, w.meta, w.lines, w.per_page || {}); }); }
 
   // ---------- the table of contents ----------
   function contents(list) {
@@ -114,7 +107,7 @@ Unicode), <span class="ids enc" data-ids="⿱罒𪜀">𱺵</span> (a character o
     return '  <div class="tr"><p lang="en" data-only="en">' + e(p.en) + ok + ai + '</p><p lang="vi" data-only="vi">' + e(p.vi) + ok + ai + '</p></div>\n';
   }
   function work(data) {
-    ENC = data.enc || {}; TR = data.meta.tr || {};
+    TR = data.meta.tr || {};
     var w = data.meta.work, pages = w.pages || [], perPage = {}, byPage = {};
     data.lines.forEach(function (l) { (byPage[l.page] = byPage[l.page] || []).push(l); perPage[l.page] = (perPage[l.page] || 0) + 1; });
     var x = entry(data.id, data.meta, data.lines.length, perPage), multi = pages.length > 1, summary = data.meta.summary;
@@ -183,29 +176,19 @@ Unicode), <span class="ids enc" data-ids="⿱罒𪜀">𱺵</span> (a character o
     var titles = {};
     entries(list).forEach(function (x) { titles[x.id] = titleText(x.title); });
     document.title = 'Chuỗi IDS trong các văn bản';
-    setMeta('The IDS sequences of the texts in Chữ Nôm of the Bookshelf, with the works that use them and the characters Unicode has for them by now.');
+    setMeta('The IDS sequences of the texts in Chữ Nôm of the Bookshelf, with the works that use them.');
     var worksHtml = function (ws) {
       var lis = ws.filter(function (x) { return titles[x[0]]; }).map(function (x) { return '<li><a href="?w=' + x[0] + '">' + e(titles[x[0]]) + '</a> <small class="text-secondary">×' + x[1] + '</small></li>'; });
       return '<details><summary><span data-vi="' + lis.length + ' văn bản">' + lis.length + ' ' + (lis.length !== 1 ? 'works' : 'work') + '</span></summary><ul class="list-unstyled mb-0 mt-1">' + lis.join('') + '</ul></details>';
     };
     var readingHtml = function (rs) { return '<br><small>' + (rs.map(function (r) { return e(r[0]) + (rs.length > 1 || r[1] > 1 ? ' <span class="text-secondary">×' + r[1] + '</span>' : ''); }).join(' · ') || '⋯') + '</small>'; };
-    var BY_PARTS = ' · <small class="text-secondary" title="The parts are the same as in the IDS of the character; the glyph was not compared" data-vi="theo bộ phận" data-vi-title="Các bộ phận giống như trong IDS của chữ; tự hình chưa được so sánh">by its parts</small>';
-    var nworks = function (r) { return (r[4] || []).filter(function (x) { return titles[x[0]]; }).length; };
-    var sorted = rows.slice().sort(function (a, b) { return nworks(b) - nworks(a) || b[2] - a[2] || (a[0] < b[0] ? -1 : 1); });   // most works first, then most uses
-    var open = sorted.filter(function (r) { return !r[1]; }), enc = sorted.filter(function (r) { return r[1]; });
-    var rowOpen = function (r) { return '<tr><td class="text-center">' + r[2] + '</td><td><span class="nom" lang="vi-Hani">' + e(r[0]) + '</span>' + readingHtml(r[3]) + '</td><td class="nom" lang="vi-Hani"><span class="kage big" data-ids="' + e(r[0]) + '"></span></td><td>' + worksHtml(r[4] || []) + '</td></tr>'; };
-    var rowEnc = function (r) {
-      var ch = r[1], b = block(ch);
-      return '<tr><td class="text-center">' + r[2] + '</td><td><span class="nom" lang="vi-Hani">' + e(r[0]) + '</span>' + readingHtml(r[3]) + '</td><td class="nom" lang="vi-Hani"><span class="cjk big" data-char="' + e(ch) + '" role="button" tabindex="0">' + e(ch) + '</span> <span class="kage big" data-char="' + e(ch) + '"></span></td>' +
-        '<td><span class="cjk cp" data-char="' + e(ch) + '" role="button" tabindex="0" title="Open the details">' + cp(ch) + '</span><br><small>' + e(b[2]) + '</small>' + (r[5] ? BY_PARTS : '') + worksHtml(r[4] || []) + '</td></tr>';
-    };
+    var nworks = function (r) { return (r[3] || []).filter(function (x) { return titles[x[0]]; }).length; };
+    var sorted = rows.slice().sort(function (a, b) { return nworks(b) - nworks(a) || b[1] - a[1] || (a[0] < b[0] ? -1 : 1); });   // most works first, then most uses
+    var rowOpen = function (r) { return '<tr><td class="text-center">' + r[1] + '</td><td><span class="nom" lang="vi-Hani">' + e(r[0]) + '</span>' + readingHtml(r[2]) + '</td><td class="nom" lang="vi-Hani"><span class="kage big" data-ids="' + e(r[0]) + '"></span></td><td>' + worksHtml(r[3] || []) + '</td></tr>'; };
     var table = function (head, body) { return '<div class="table-responsive"><table class="table table-sm align-middle ids-table">\n<thead><tr><th class="text-center" data-vi="Số lần">Uses</th><th data-vi="Chuỗi IDS">IDS</th><th data-vi="Chữ">Character</th>' + head + '</tr></thead>\n<tbody>\n' + body.join('\n') + '\n</tbody></table></div>\n'; };
-    return '<header class="hero py-4"><div class="container text-center">\n  <h1 class="mb-2" data-vi="Chuỗi IDS trong các văn bản">IDS sequences in the texts</h1>\n  <p class="lead mx-auto mb-0" data-vi="Các chữ chưa có trong Unicode được ghi bằng chuỗi IDS; nhiều chữ nay đã có mã Unicode.">Characters that were not in Unicode are written in the texts as IDS sequences. Many of them have a code point by now.</p>\n</div></header>\n<main class="container py-4">\n' +
-      '<p><a href="./" data-vi="← Các văn bản">← Texts</a></p>\n<p class="mb-0"><a href="#not-in-unicode" data-vi="Chưa có trong Unicode">Not in Unicode</a> · <a href="#in-unicode" data-vi="Nay đã có trong Unicode">In Unicode by now</a></p>\n' +
-      '<h2 class="h5 mt-4 mb-2" id="not-in-unicode"><span data-vi="Chưa có trong Unicode">Not in Unicode</span> <small class="text-secondary">(' + open.length + ')</small></h2>\n' + table('<th data-vi="Văn bản">Works</th>', open.map(rowOpen)) +
-      '<h2 class="h5 mt-5 mb-2" id="in-unicode"><span data-vi="Nay đã có trong Unicode">In Unicode by now</span> <small class="text-secondary">(' + enc.length + ')</small></h2>\n' +
-      '<p class="small text-secondary" data-vi="Bấm vào chữ hoặc mã để mở chi tiết trong từ điển (nếu từ điển có chữ đó). Số sau tên văn bản là số lần xuất hiện.">A click on the character or the code point opens its details in the dictionary (where the dictionary has the character). The number after a work is how often the sequence occurs in it.</p>\n' +
-      table('<th data-vi="Unicode / Văn bản">Unicode / Works</th>', enc.map(rowEnc)) + '</main>\n' + FOOT;
+    return '<header class="hero py-4"><div class="container text-center">\n  <h1 class="mb-2" data-vi="Chuỗi IDS trong các văn bản">IDS sequences in the texts</h1>\n  <p class="lead mx-auto mb-0" data-vi="Các chữ chưa có trong Unicode được ghi bằng chuỗi IDS.">Characters that are not in Unicode are written in the texts as IDS sequences.</p>\n</div></header>\n<main class="container py-4">\n' +
+      '<p><a href="./" data-vi="← Các văn bản">← Texts</a></p>\n' +
+      '<h2 class="h5 mt-4 mb-2" id="not-in-unicode"><span data-vi="Chưa có trong Unicode">Not in Unicode</span> <small class="text-secondary">(' + sorted.length + ')</small></h2>\n' + table('<th data-vi="Văn bản">Works</th>', sorted.map(rowOpen)) + '</main>\n' + FOOT;
   }
 
   function setMeta(text) {
