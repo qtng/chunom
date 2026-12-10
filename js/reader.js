@@ -539,7 +539,7 @@
       try {
         const r = await srpc("text_token_update", { p_id: oc[0], p_glyph: gIn.value, p_qn: qIn.value, p_unsure: uIn.checked, p_note: nIn.value, p_punct_before: pbIn.value, p_punct_after: paIn.value, p_qn_modern: mIn.value, p_glyph_modern: gmIn.value });
         const [id, g, uns, nt, chk, q, pb, pa, qm, gm] = r;
-        cur.own[li].cells[ci] = [id, g, uns, nt, chk, oc[5], gm, oc[7]];   // oc[7]: shape_checked, not changed by a save
+        cur.own[li].cells[ci] = [id, g, uns, nt, chk, oc[5], gm, g ? "owner" : oc[7]];   // oc[7]: shape_checked; a save confirms the shown character too
         const lc = cur.lines[li].cells[ci]; lc[0] = q; lc[3] = pb; lc[4] = pa; lc[5] = qm; lc[6] = nt; lc[7] = gm; lc[8] = gm || qm || nt ? g : null;
         closePop();   // saved: the popover closes, nothing else opens (the owner, 2026-11-30)
         await render();   // the footnotes are numbered on the page
@@ -764,7 +764,7 @@
     reader.querySelector('[data-act="nom"]').addEventListener("click", () => { nomOn = !nomOn; store.set({ nom: nomOn }); ownerUi(); render(); });
     reader.querySelector('[data-act="confirm-page"]').addEventListener("click", async e => {
       e.stopPropagation(); if (!cur) return;
-      const n = cur.n, open = (cur.own || []).reduce((s, l) => s + l.cells.filter(c => c[1] && !c[2] && !c[4]).length, 0);
+      const n = cur.n, open = (cur.own || []).reduce((s, l) => s + l.cells.filter(c => c[1] && !c[2] && (!c[4] || !c[7])).length, 0);
       if (!open) { alert(t("Nothing to confirm on this page.", "Trang này không còn gì để xác nhận.")); return; }
       if (!confirm(t(`Confirm the ${open} suggested characters of this page? Characters without a suggestion and the unsure ones stay open.`,
                      `Xác nhận ${open} chữ được đề xuất trên trang này? Các chữ chưa có đề xuất và các chữ chưa chắc vẫn để mở.`))) return;
