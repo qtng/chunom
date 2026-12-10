@@ -3,11 +3,11 @@
    The popup of a font has an address of its own, /chunom/fonts#<id> (the old font pages fonts/<id>/ forward there): a link to #<id> opens it, the back button and Esc close it.
    It takes the colours, the number and the watermark of the band it was opened from (opened from an address: the first band that links to it).
    fonts.json: assets (the folder of the .ttf files: https://cdn.qatt.org/fonts/, the R2 bucket; its TTFs carry Content-Disposition: attachment, so the download attribute works across origins), characters (how many every file has), sizes (the size ladder), sample (line: the CJK sample, qatt: the QATT sample),
-   fonts [{id, name, family (the name in the font menus), styles [{name, css (the family of js/fonts.js of qatt.org: CJK slices, "<css> Latin"), file, mb}], collection? {file (a .ttc), styles (the names, shown), mb},
+   fonts [{id, name, family (the name in the font menus), styles [{name, css (the family of js/fonts.js: CJK slices, "<css> Latin"), file, mb}], collection? {file (a .ttc), styles (the names, shown), mb},
      own? {characters, licence, url, en, vi} (a character set and a licence of their own, CJK only: Triện Phong; told in its band and popup, left out of the boxes of the characters and the licence; no QATT section),
      based? {source, holder, licence, url} (built on another font: named in the licence)}],
    external (other fonts), charset (the Unicode table).
-   The fonts are those of js/fonts.js of qatt.org (written by navigation.js), so the popup loads only the slices of the characters it shows.
+   The fonts are those of js/fonts.js (written by navigation.js), so the popup loads only the slices of the characters it shows.
    Texts in English and Vietnamese ({en, vi}) are put into tags with data-vi, so the Lang of navigation.js translates them (the Vietnamese texts are drafts). */
 (() => {
   const BASE = new URL('./', document.currentScript.src);   // /chunom/fonts/
@@ -36,7 +36,7 @@
     const no = el('div.fp-no'), wm = el('div.fp-wm', { 'aria-hidden': 'true' }), title = el('h2.fp-name#fp-name');
     const dl = el('div'), note = el('p.fp-note'), sizes = el('div.fp-lad'), qatt = el('div.fp-lad.fp-qatt');
     // for websites: the script qatt.org/cdn/v1/webfonts.js, Google-Fonts style: the font and the weights in its query
-    const WGHT = { Thin: 100, ExtraLight: 200, Light: 300, Regular: 400, Medium: 500, Bold: 700 }, SRC = 'https://qatt.org/cdn/v1/webfonts.js';
+    const WGHT = { Thin: 100, ExtraLight: 200, Light: 300, Regular: 400, Medium: 500, Bold: 700 }, SRC = 'https://qatt.org/cdn/v1/webfonts.js';   // shown to other websites, not loaded here (separation-ok: owner to decide)
     const web = el('div.fp-web'), code = el('pre.fp-code'), codeCss = el('pre.fp-code');
     const copy = el('button.btn.btn-quiet.btn-pill.btn-sm', { type: 'button' }, el('i.bi.bi-clipboard'), ' ', { en: 'Copy', vi: 'Sao chép' });
     const sec = (h, ...kids) => el('section.fp-sec', {}, el('h3', {}, h), ...kids);
@@ -170,7 +170,7 @@
       el('p.mb-2', {}, el('b', {}, { en: 'QATT letters', vi: 'Chữ QATT' }), ' (U+F0000–F00A3): © 2026 qatt.org, ', { en: 'all rights reserved.', vi: 'bảo lưu mọi quyền.' }, ' ',
         { en: 'You may use them to read, write and print QATT text, for yourself and for others, embed subsets in documents such as PDF files, and use them on web pages by loading them from qatt.org or chunom.org (see “For websites”).', vi: 'Bạn được dùng để đọc, viết và in văn bản QATT, cho mình và cho người khác, nhúng tập con vào tài liệu như PDF, và dùng trên trang web bằng cách tải từ qatt.org hoặc chunom.org (xem “Cho trang web”).' }, ' ',
         { en: 'Changing them, building other fonts or works on them, and copying or passing them on need the written permission of qatt.org.', vi: 'Sửa đổi, dùng làm cơ sở cho phông khác, sao chép lại hay phân phối cần có sự cho phép bằng văn bản của qatt.org.' }, ' ',
-        el('a', { href: 'https://qatt.org/fonts/LICENSE.txt', 'data-vi': 'Toàn văn giấy phép' }, 'Full licence text')),
+        el('a', { href: '/chunom/fonts/LICENSE.txt', 'data-vi': 'Toàn văn giấy phép' }, 'Full licence text')),
       el('p.mb-2', {}, el('b', {}, { en: 'All other characters', vi: 'Các ký tự khác' }), ' (', { en: 'Han, Chữ Nôm, Latin …', vi: 'chữ Hán, chữ Nôm, Latin…' }, ')',
         ...(() => { const n = [...based, ...own].map(f => f.name); if (!n.length) return []; const list = n.length > 1 ? n.slice(0, -1).join(', ') + ' & ' + n[n.length - 1] : n[0];
           return [' ', { en: `except in ${list.replace(' & ', ' and ')}`, vi: `trừ trong ${list.replace(' & ', ' và ')}` }]; })(), ': ',

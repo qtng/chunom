@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>PA script: learn it in an hour</title>
   <meta name="description" content="PA (Phiên âm tự), a phonetic script for Vietnamese built from Hán Nôm characters: the idea, the building blocks in charts, a field to try it and a first reading.">
-  <link rel="stylesheet" href="https://qatt.org/vendor/bootstrap/css/bootstrap.min.css">
-  <link rel="stylesheet" href="https://qatt.org/css/site.css">
-  <link rel="stylesheet" href="https://qatt.org/css/learn.css">
-  <script src="https://qatt.org/js/navigation.js"></script>
-  <script src="https://qatt.org/js/parser.js"></script>
-  <script src="https://qatt.org/js/pa-text.js"></script>
+  <link rel="stylesheet" href="/chunom/vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/chunom/css/site.css">
+  <link rel="stylesheet" href="/chunom/css/learn.css">
+  <script src="/chunom/js/navigation.js"></script>
+  <script src="/chunom/js/parser.js"></script>
+  <script src="/chunom/js/pa-text.js"></script>
   <style>
     :root { --pa: "PA Pen", "PA"; --c-on: var(--ink); --c-vo: var(--bs-primary); --c-co: var(--bs-success); --c-to: var(--bs-danger); }
     .pa { font-family: var(--pa), serif; font-weight: 400; line-height: 1.1; }
@@ -40,7 +40,7 @@
     .toc-bar { position: sticky; top: 0; z-index: 5; padding: .5rem 0; background: color-mix(in srgb, var(--paper, var(--bs-body-bg)) 90%, transparent); backdrop-filter: blur(6px); }
     .toc-bar .steps { margin: 0; flex-wrap: wrap; }   /* nine sections: two rows on a phone rather than a page wider than the screen */
     .toc-bar { display: flex; align-items: center; gap: .6rem; } .toc-bar .steps { flex: 1; }
-    /* the PA font (the fonts of PA_FONTS in js/fonts.js of qatt.org: only these have the PA characters): in the bar of the sections, on a phone fixed at the bottom left (the button "to the top" is on the right) */
+    /* the PA font (the fonts of PA_FONTS in js/fonts.js: only these have the PA characters): in the bar of the sections, on a phone fixed at the bottom left (the button "to the top" is on the right) */
     .pa-font { flex: none; display: flex; align-items: center; gap: .35rem; margin: 0; font-size: .8rem; color: var(--bs-secondary-color); }
     .pa-font select { width: auto; border-radius: 2rem; font-size: .85rem; padding-top: .2rem; padding-bottom: .2rem; }
     @media (max-width: 767.98px) {
@@ -231,7 +231,7 @@
 
     <section id="keyboard">
       <div class="card-box kb mt-5">
-        <a href="https://qatt.org/apps/keyboard.html" tabindex="-1" aria-hidden="true"><img src="https://qatt.org/apps/keyboard/keyboard-pa.jpg" width="800" height="207" loading="lazy" alt=""></a>
+        <a href="https://qatt.org/apps/keyboard.html" tabindex="-1" aria-hidden="true"><img src="/chunom/pa/keyboard-pa.jpg" width="800" height="207" loading="lazy" alt=""></a>
         <div>
           <h3 data-vi="PA trên điện thoại">PA on your phone</h3>
           <p data-vi="QATTKey, bàn phím cho Android, viết PA, QATT và chữ Nôm trong mọi ứng dụng: gõ chữ Quốc Ngữ bằng Telex rồi chọn chữ PA trong các gợi ý.">QATTKey, a keyboard for Android, writes PA, QATT and Chữ Nôm in any app: type Quốc Ngữ with Telex and pick the PA character among the candidates.</p>

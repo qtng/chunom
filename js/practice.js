@@ -1,6 +1,6 @@
 // The practice: lessons of the script (the former practice of qatt.org, removed there) and the words of a deck (decks/practice.html) as questions with four answers,
 // with energy, progress, score and leaderboard.
-// Needs the scripts of qatt.org (js/navigation.js, qatt.js, parser.js, supabase.js) and the style css/practice.css.
+// Needs the shared scripts (js/navigation.js, qatt.js, parser.js, supabase.js, in /chunom/js/) and the style css/practice.css.
 //
 // Options of App.init(container, options):
 //   forms: the forms in which words are asked and answered, a list of "nom" (Nôm characters), "qatt" (glyphs) and "text" (quốc ngữ).

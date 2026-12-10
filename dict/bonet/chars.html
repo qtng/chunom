@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Bonet 1899 – the characters | Chunom.org</title>
   <meta name="description" content="All Chinese characters and Chữ Nôm printed in the Annamite-French dictionary of Jean Bonet (1899), in the order of the book, each with a link to its page of the scan.">
-  <link rel="stylesheet" href="https://qatt.org/vendor/bootstrap/css/bootstrap.min.css">
-  <link rel="stylesheet" href="https://qatt.org/css/site.css">
-  <link rel="stylesheet" href="https://qatt.org/vendor/bootstrap-icons/bootstrap-icons.min.css">
-  <script src="https://qatt.org/js/navigation.js"></script>
+  <link rel="stylesheet" href="/chunom/vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/chunom/css/site.css">
+  <link rel="stylesheet" href="/chunom/vendor/bootstrap-icons/bootstrap-icons.min.css">
+  <script src="/chunom/js/navigation.js"></script>
   <script defer src="/chunom/js/detail.js"></script>
   <style>
     :root { --ink: #2b2118; --accent: #a8362a; --paper: #f7efdc; --line: #e4d9c0; --field: #cdbf9f; --muted: #7b6c58; }
@@ -66,7 +66,7 @@
   <p class="small text-secondary text-center" data-vi="Âm đọc bên cạnh số trang: chữ đứng là đọc từ bản quét, chữ nghiêng là suy ra từ các mục từ của trang ấy.">The readings next to the page numbers: upright ones were read from the scan, italic ones are derived from the headwords of the page.</p>
 </main>
 <script type="module">
-  const sealed = (() => { try { return Sealed.claim(); } catch { return null; } })();   // the reader of the sealed data files (js/sealed.js of qatt.org, loaded by navigation.js)
+  const sealed = (() => { try { return Sealed.claim(); } catch { return null; } })();   // the reader of the sealed data files (js/sealed.js, loaded by navigation.js)
   const sealedJson = url => sealed ? sealed.json(url).catch(() => null) : Promise.resolve(null);
   // the index { char: [[page, x0, y0, x1, y1], …] }, the last headword of every page (displayed page 1 = item 0) and the readings derived
   // from the headwords of a page { char: [[page, reading, …], …] } (the readings of the character that lie in the range of its page)

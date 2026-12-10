@@ -5,14 +5,14 @@
 	URL hash = displayed page, e.g. #123 or #-3 (same as the old chunom.org pages), optionally with the box of a glyph: #123@x0,y0,x1,y1
 	?q=<headword> (without a page in the hash): opens the page of that word, as the search does
 	config.glyphs (Bonet): the characters found on the pages (data/bonet-chars.json.sealed, their readings data/bonet-readings.json.sealed, the readings
-	that the IME does not have data/bonet-new.json.sealed: sealed files, read with js/sealed.js of qatt.org): every character is framed lightly on the scan (a click opens the detail popup of
+	that the IME does not have data/bonet-new.json.sealed: sealed files, read with js/sealed.js): every character is framed lightly on the scan (a click opens the detail popup of
 	js/detail.js), the strip above the page lists them (instead of the headword range "Index: a → b"), and the search takes a character too
 */
 
 import { COLLATORS } from './collate.js';
 import { DICTIONARIES } from './dictionaries.js';
 
-const SEALED = (() => { try { return Sealed.claim(); } catch { return null; } })();   // the reader of the sealed data files (js/sealed.js of qatt.org, loaded by navigation.js)
+const SEALED = (() => { try { return Sealed.claim(); } catch { return null; } })();   // the reader of the sealed data files (js/sealed.js, loaded by navigation.js)
 const ZOOMS = [1, 1.5, 2, 3, 4]; // steps of the zoom buttons
 const ZOOM_MAX = 4;
 const ZOOM_SNAP = 1.08; // a pinch that ends below this zoom returns to 1

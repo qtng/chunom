@@ -32,7 +32,7 @@
 		                       before the caret it holds the IDS characters ⿰ ⿱ ⿺ ⿸ ⿹ ⿵ ⿶ ⿷ ⿴ ⿻ ⿲ ⿳ (a click writes one at the caret); the handwriting pad puts them
 		                       first in its row of symbols (in this order) and its space key shows "⿰⿱⿺…" (the key does the same)
 		idsResolve [false]     a complete IDS before the caret (⿰弓畺) offers the Unicode character it describes (彊) as the first candidate; a click
-		                       replaces the sequence with it. Loads js/ids-resolve.js of qatt.org and its table (about 0.6 MB) only when first needed.
+		                       replaces the sequence with it. Loads js/ids-resolve.js and its table (about 0.6 MB) only when first needed.
 		                       The other way: two spaces right after a CJK character replace it with its IDS (彊 → ⿰弓畺; again after the last
 		                       part: ⿰弓⿱一畕…); also ". " that a phone keyboard makes of two spaces, but only when it turns the space just typed
 		                       after the character into it (a period typed by hand never does). Backspace right after it gives the character back
@@ -64,7 +64,7 @@
 (() => {
 	'use strict';
 
-	let idsResolveScript = null;   // the option idsResolve: js/ids-resolve.js of qatt.org, loaded once
+	let idsResolveScript = null;   // the option idsResolve: js/ids-resolve.js, loaded once
 	const IDS_CHARS = [...'⿰⿱⿺⿸⿹⿵⿶⿷⿴⿻⿲⿳'];   // the option ids: the list of an empty word, the common ones first (the owner)
 
 	// ---------- Telex engine (VietUni) ----------
@@ -491,7 +491,7 @@
 
 	const PUNCTUATION = ' \\`^°-_.,:;?!/+*#=<>(){}[]\'"&~%|';
 	const DEFAULT_FONTS = ['var(--font-cjk, "Pen")', 'sans-serif', 'Heiti TC', 'Heiti SC', 'hanaminb', 'hanamina', 'MingLiU-ExtB', 'PMingLiU-ExtB', 'SimSun-ExtB'];   // Hannom Pen (chunom-assets/fonts/fonts.css, loaded only for CJK characters) first
-	const fontFamily = list => list.map(f => /^(serif|sans-serif|monospace|system-ui|var\(.*\))$/.test(f) ? f : `"${f}"`).join(', ');   // var(--font-cjk, …): the CJK font of qatt.org/css/site.css, the name for a page without it
+	const fontFamily = list => list.map(f => /^(serif|sans-serif|monospace|system-ui|var\(.*\))$/.test(f) ? f : `"${f}"`).join(', ');   // var(--font-cjk, …): the CJK font of /chunom/css/site.css, the name for a page without it
 	const TYPING_ATTRIBUTES = { autocomplete: 'off', autocorrect: 'off', autocapitalize: 'off', spellcheck: 'false' };
 
 	// styles a textarea mirror needs to wrap its text exactly like the textarea
@@ -550,14 +550,14 @@
 	let count = 0;
 	const instances = new WeakMap();   // field (or editable element) -> its VietIme
 
-	// the handwriting pad (js/ime-handwriting.js, with sealed.js of qatt.org where the page has none), loaded once when first wanted
+	// the handwriting pad (js/ime-handwriting.js, with sealed.js next to it where the page has none), loaded once when first wanted
 	let handwritingModule = null;
 	const loadScript = src => new Promise((ok, fail) => {
 		const s = document.createElement('script');
 		s.src = src; s.onload = ok; s.onerror = () => fail(new Error(`cannot load ${src}`));
 		document.head.append(s);
 	});
-	const loadHandwriting = () => handwritingModule || (handwritingModule = (window.Sealed ? Promise.resolve() : loadScript('https://qatt.org/js/sealed.js'))
+	const loadHandwriting = () => handwritingModule || (handwritingModule = (window.Sealed ? Promise.resolve() : loadScript(new URL('sealed.js', BASE).href))
 		.then(() => window.VietImeHandwriting || loadScript(new URL('ime-handwriting.js', BASE).href))
 		.then(() => window.VietImeHandwriting)
 		.catch(err => { handwritingModule = null; throw err; }));
@@ -872,7 +872,7 @@
 		// table are loaded on the first need, then the list is drawn again
 		resolved() {
 			if (!window.IdsResolve) {
-				if (!idsResolveScript) idsResolveScript = loadScript('https://qatt.org/js/ids-resolve.js').catch(() => { idsResolveScript = null; });
+				if (!idsResolveScript) idsResolveScript = loadScript(new URL('ids-resolve.js', BASE).href).catch(() => { idsResolveScript = null; });
 				idsResolveScript.then(() => window.IdsResolve && IdsResolve.load().then(() => { if (document.activeElement == this.target) this.refresh(); }));
 				return [];
 			}
@@ -913,7 +913,7 @@
 				this.refresh();
 			};
 			if (window.IdsResolve && IdsResolve.idsCached(ch) !== undefined) return go();
-			if (!idsResolveScript) idsResolveScript = loadScript('https://qatt.org/js/ids-resolve.js').catch(() => { idsResolveScript = null; });
+			if (!idsResolveScript) idsResolveScript = loadScript(new URL('ids-resolve.js', BASE).href).catch(() => { idsResolveScript = null; });
 			idsResolveScript.then(() => window.IdsResolve && IdsResolve.load()).then(go, () => {});
 		}
 

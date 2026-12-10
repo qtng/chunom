@@ -22,11 +22,11 @@ const adminSession = () => {
   try { const s = JSON.parse(localStorage.getItem('sb-kfgqhhmdzboszpwsqkxt-auth-token')); return s?.user?.app_metadata?.is_admin === true ? s : null; } catch { return null; }
 };
 const BONET_OFFSET = 39, BONET_WIDTH = 1422;   // as in dict/dictionaries.js: image number = page + offset; the boxes of bonet-chars.json are in pixels of a page 1422 wide
-// the reader of the sealed data files (Bonet), js/sealed.js of qatt.org (navigation.js loads it); claimed now, while this script runs; null without it
+// the reader of the sealed data files (Bonet), js/sealed.js (navigation.js loads it); claimed now, while this script runs; null without it
 const SEALED = (() => { try { return window.Sealed ? Sealed.claim() : null; } catch { return null; } })();
 const sealedJson = url => SEALED ? SEALED.json(url).catch(() => ({})) : Promise.resolve({});
-const BOOTSTRAP_JS = 'https://qatt.org/vendor/bootstrap/js/bootstrap.bundle.min.js';
-const ICONS_CSS = 'https://qatt.org/vendor/bootstrap-icons/bootstrap-icons.min.css';
+const BOOTSTRAP_JS = new URL('../vendor/bootstrap/js/bootstrap.bundle.min.js', BASE).href;   // next to this script: also from a page of qatt.org
+const ICONS_CSS = new URL('../vendor/bootstrap-icons/bootstrap-icons.min.css', BASE).href;
 
 // Small DOM helper: el('div', { className: 'x', 'data-copy': '…' }, child, 'text', [more]).
 // Texts become text nodes, never HTML; known properties directly, everything else (data-*, aria-*, role) with setAttribute.
@@ -67,7 +67,7 @@ const STYLE = `
 :where(#detailModal) .modal-header, :where(#detailModal) .modal-footer { border-color: var(--dm-line); }
 :where(#detailModal) .modal-title { font-family: Georgia, "Times New Roman", serif; font-weight: 400; }
 #detailModal .text-secondary { color: var(--dm-muted) !important; }
-#detailModal .font-serif { font-family: var(--font-cjk, "Pen"), serif; }   /* --font-cjk of qatt.org/css/site.css; the name for a page without it */
+#detailModal .font-serif { font-family: var(--font-cjk, "Pen"), serif; }   /* --font-cjk of /chunom/css/site.css; the name for a page without it */
 #detailModal .font-monospace { font-family: var(--font-cjk, "Pen"), monospace; }
 #detailModal .lh-sm { line-height: 1.1; }
 #detailModal .list-group { border-top: 1px solid var(--dm-line) !important; }
@@ -291,10 +291,10 @@ class ChunomDetail {
     return ChunomDetail.#bonetReadings ??= sealedJson(new URL('../dict/data/bonet-readings.json.sealed', BASE));
   }
 
-  /** For the variants of the popup (admins): the IDS table (js/ids-resolve.js of qatt.org), js/variants.js, its classes and js/form_pairs.json; null when not available. */
+  /** For the variants of the popup (admins): the IDS table (js/ids-resolve.js), js/variants.js, its classes and js/form_pairs.json; null when not available. */
   static loadVariants() {
     return ChunomDetail.#variants ??= Promise.all([
-      ChunomDetail.loadScript('https://qatt.org/js/ids-resolve.js', () => window.IdsResolve).then(() => IdsResolve.load()),
+      ChunomDetail.loadScript(new URL('ids-resolve.js', BASE).href, () => window.IdsResolve).then(() => IdsResolve.load()),
       ChunomDetail.loadScript(new URL('variants.js', BASE).href, () => window.ChunomVariants),
       fetch(new URL('variant_classes.json', BASE)).then(r => r.json()),
       fetch(new URL('form_pairs.json', BASE)).then(r => r.ok ? r.json() : []).catch(() => []),
@@ -656,7 +656,7 @@ class ChunomDetail {
     return rows;
   }
 
-  // The glyphs of a Quốc Ngữ text, one element per syllable. With the option qattFont (a family of js/fonts.js of qatt.org, e.g. 'Pen'; the page loads qatt-text.js and
+  // The glyphs of a Quốc Ngữ text, one element per syllable. With the option qattFont (a family of js/fonts.js, e.g. 'Pen'; the page loads qatt-text.js and
   // fonts.js) they are text of that font (QattText.word, as the editor does it; a syllable without a glyph is left out), else <qatt-code> elements that qatt.js draws as SVG.
   qattCodes(quocNgu, fontSize = 'inherit') {
     const codes = [], font = this.options.qattFont;
@@ -834,12 +834,12 @@ class ChunomDetail {
     const similar = items.filter(x => x.grade !== 'sure')
       .sort((a, b) => b.score - a.score || ChunomVariants.RANK[a.grade] - ChunomVariants.RANK[b.grade] || a.c.codePointAt(0) - b.c.codePointAt(0));
     const item = x => {
-      if (ChunomVariants.isIds(x.c)) {   // a form without a code point: drawn from its IDS (js/ids-render.js of qatt.org), a link to its first place in the texts
+      if (ChunomVariants.isIds(x.c)) {   // a form without a code point: drawn from its IDS (js/ids-render.js), a link to its first place in the texts
         const [item, work, page, line] = v.texts[x.c]?.[2] || [];
         const href = !item ? null : item.startsWith('shelf-') ? `${SITE}chunom/shelf/?w=${item.slice(6)}#l${page}-${line}`
           : `${SITE}chunom/reader/?work=${encodeURIComponent(work)}&item=${encodeURIComponent(item)}#p=${page}`;
         const glyph = el('span', { className: 'v-ids', 'aria-hidden': 'true' });
-        ChunomDetail.loadScript('https://qatt.org/js/ids-render.js', () => window.IdsRender)
+        ChunomDetail.loadScript(new URL('ids-render.js', BASE).href, () => window.IdsRender)
           .then(() => IdsRender.draw(x.c)).then(r => { if (r?.svg) glyph.innerHTML = r.svg; else glyph.textContent = x.c; })
           .catch(() => { glyph.textContent = x.c; });
         return el('a', { className: 'v-item text-decoration-none', href, title: x.c }, glyph, el('span', { className: 'v-r', lang: 'vi', textContent: x.rs[0] || '—' }));
@@ -848,7 +848,7 @@ class ChunomDetail {
       ChunomDetail.hasGlyph(x.c).then(ok => {   // a character that the CJK font lacks: drawn from its IDS
         const ids = !ok && window.IdsResolve?.idsCached?.(x.c)?.[0];
         if (!ids) return;
-        return ChunomDetail.loadScript('https://qatt.org/js/ids-render.js', () => window.IdsRender).then(() => IdsRender.draw(ids, { size: '100%', title: x.c }))
+        return ChunomDetail.loadScript(new URL('ids-render.js', BASE).href, () => window.IdsRender).then(() => IdsRender.draw(ids, { size: '100%', title: x.c }))
           .then(r => { if (r?.svg) glyph[0].replaceWith(el('span', { className: 'v-ids', 'aria-hidden': 'true', innerHTML: r.svg })); });
       }).catch(() => {});
       const button = el('button', { type: 'button', className: 'v-item', title: x.c },

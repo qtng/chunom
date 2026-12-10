@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Dictionaries – Génibrel 1898, Bonet 1899 | Chunom.org</title>
   <meta name="description" content="Scanned Annamite-French dictionaries with Chữ Nôm: Génibrel 1898 and Bonet 1899, page by page, with headword search and an index of the characters of Bonet.">
-  <link rel="stylesheet" href="https://qatt.org/vendor/bootstrap/css/bootstrap.min.css">
-  <link rel="stylesheet" href="https://qatt.org/css/site.css">
-  <link rel="stylesheet" href="https://qatt.org/vendor/bootstrap-icons/bootstrap-icons.min.css">
-  <script src="https://qatt.org/js/navigation.js"></script>
+  <link rel="stylesheet" href="/chunom/vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/chunom/css/site.css">
+  <link rel="stylesheet" href="/chunom/vendor/bootstrap-icons/bootstrap-icons.min.css">
+  <script src="/chunom/js/navigation.js"></script>
   <script defer src="/chunom/js/ime.js"></script>
   <script defer src="/chunom/js/detail.js"></script>
   <style>
@@ -119,7 +119,7 @@
 
 </main>
 <script type="module">
-  const sealed = (() => { try { return Sealed.claim(); } catch { return null; } })();   // the reader of the sealed data files (js/sealed.js of qatt.org, loaded by navigation.js)
+  const sealed = (() => { try { return Sealed.claim(); } catch { return null; } })();   // the reader of the sealed data files (js/sealed.js, loaded by navigation.js)
   const sealedJson = url => sealed ? sealed.json(url).catch(() => null) : Promise.resolve(null);
   import { DICTIONARIES } from './dictionaries.js';
 

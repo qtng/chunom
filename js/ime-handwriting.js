@@ -14,7 +14,7 @@ field keeps the focus and the caret but asks for no keyboard (inputmode none), s
 switches to typing: what is written is taken, the pad is emptied, the field asks for its keyboard again (a phone or tablet opens it; a box over
 the page closes, a pad in the page stays); the first stroke on the pad switches back (the keyboard closes).
 
-The recognizer is the model of the app and of the keyboard NomKey (the sealed file js/handwriting-model.sealed, opened by sealed.js of qatt.org),
+The recognizer is the model of the app and of the keyboard NomKey (the sealed file js/handwriting-model.sealed, opened by js/sealed.js),
 computed in a worker (handwriting/worker.js, with handwriting/seqconv.wasm); the candidates are weighed with how often a character is in the
 texts (handwriting/frequency.txt) and how often it was taken here, and put in their context with the dictionary of ime.js (dict-ime.json).
 */

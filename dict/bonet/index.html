@@ -6,10 +6,10 @@
   <meta name="robots" content="noindex">
   <title>Reading Bonet – how a dictionary of 1899 became searchable | Chunom.org</title>
   <meta name="description" content="951 scanned pages, 7,090 headwords, 4,035 Chữ Nôm characters: how the characters of Bonet's Annamite-French dictionary of 1899 were found, read and indexed.">
-  <link rel="stylesheet" href="https://qatt.org/vendor/bootstrap/css/bootstrap.min.css">
-  <link rel="stylesheet" href="https://qatt.org/css/site.css">
-  <link rel="stylesheet" href="https://qatt.org/vendor/bootstrap-icons/bootstrap-icons.min.css">
-  <script src="https://qatt.org/js/navigation.js"></script>
+  <link rel="stylesheet" href="/chunom/vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/chunom/css/site.css">
+  <link rel="stylesheet" href="/chunom/vendor/bootstrap-icons/bootstrap-icons.min.css">
+  <script src="/chunom/js/navigation.js"></script>
   <script defer src="/chunom/js/detail.js"></script>
   <script src="/chunom/js/review.js"></script>
   <style>
@@ -300,7 +300,7 @@
   ChunomReview.board(document.getElementById('review-board'), { projects: ['bonet-char', 'bonet-reading'], compact: true, info: false });
 </script>
 <script type="module">
-  const sealed = (() => { try { return Sealed.claim(); } catch { return null; } })();   // the reader of the sealed data files (js/sealed.js of qatt.org, loaded by navigation.js)
+  const sealed = (() => { try { return Sealed.claim(); } catch { return null; } })();   // the reader of the sealed data files (js/sealed.js, loaded by navigation.js)
   const el = (tag, props = {}, ...children) => { const n = Object.assign(document.createElement(tag), props); n.append(...children); return n; };
   const fmt = n => n.toLocaleString(window.Lang?.current === 'vi' ? 'vi' : 'en');
   const viewer = (page, box) => `/chunom/dict/bonet.html#${page}${box ? '@' + box.join(',') : ''}`;

@@ -15,7 +15,7 @@
 
 	The data is in the Supabase project ChunomApp (review_projects, review_items, review_votes; the functions review_projects(), review_next(), review_vote();
 	private repository qtng/chunom-private). A project with corrections asks for the right value after "wrong"; without one nothing is stored.
-	It loads what it needs when first opened: supabase.min.js, supabase.js and login.js of qatt.org, ime.js of the Chunom site (Telex in the field of
+	It loads what it needs when first opened: supabase.min.js, supabase.js and login.js (next to this script), ime.js of the Chunom site (Telex in the field of
 	a correction). The texts follow Lang of navigation.js (English, Vietnamese).
 */
 (() => {
@@ -23,7 +23,7 @@
 	if (window.ChunomReview) return;
 	const SCRIPT = document.currentScript && document.currentScript.src || 'https://chunom.org/chunom/js/review.js';
 	const SITE = new URL('../../', SCRIPT).href;   // the root of the Chunom site
-	const QATT = 'https://qatt.org/';
+	const QATT = new URL('../', SCRIPT).href;   // /chunom/: the shared files (vendor/, js/) of chunom.org
 	const T = (en, vi) => (window.Lang && typeof Lang.t === 'function' ? Lang.t(en, vi) : en);
 	const RESUME = 'chunomReviewResume';   // sessionStorage: the options of an open() that had to sign in first (the sign-in reloads the page)
 

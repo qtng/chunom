@@ -6,10 +6,10 @@
   <meta name="robots" content="noindex">
   <title>Suggest corrections | Chunom.org</title>
   <meta name="description" content="The places of the scanned dictionaries that the helpers found wrong: suggest the right value or vote on the suggestions of others.">
-  <link rel="stylesheet" href="https://qatt.org/vendor/bootstrap/css/bootstrap.min.css">
-  <link rel="stylesheet" href="https://qatt.org/css/site.css">
-  <link rel="stylesheet" href="https://qatt.org/vendor/bootstrap-icons/bootstrap-icons.min.css">
-  <script src="https://qatt.org/js/navigation.js"></script>
+  <link rel="stylesheet" href="/chunom/vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/chunom/css/site.css">
+  <link rel="stylesheet" href="/chunom/vendor/bootstrap-icons/bootstrap-icons.min.css">
+  <script src="/chunom/js/navigation.js"></script>
   <style>
     :root { --ink: #2b2118; --accent: #a8362a; --paper: #f7efdc; --line: #e4d9c0; --field: #cdbf9f; --muted: #7b6c58; }
     body { margin: 0; background: var(--paper); color: var(--ink); }
@@ -102,9 +102,9 @@
   <div id="tabs" class="tabs"></div>
   <div id="list"><p class="how" data-vi="Đang tải…">Loading…</p></div>
 </main>
-<script src="https://qatt.org/vendor/supabase/supabase.min.js"></script>
-<script src="https://qatt.org/js/supabase.js"></script>
-<script src="https://qatt.org/js/login.js"></script>
+<script src="/chunom/vendor/supabase/supabase.min.js"></script>
+<script src="/chunom/js/supabase.js"></script>
+<script src="/chunom/js/login.js"></script>
 <script src="/chunom/js/ime.js"></script>
 <script>
 (() => {
@@ -122,7 +122,7 @@
     return data;
   }
 
-  // a value: a character or reading as text, an IDS drawn by the IDS renderer of qatt.org
+  // a value: a character or reading as text, an IDS drawn by the IDS renderer (js/ids-render.js)
   // an IDS that cannot be drawn (shown as text) gets a dashed underline; a drawn one is in the plain colour of the text
   let idsScript = null;
   const isIds = v => /^[⿰-⿿㇯]/.test(v);
@@ -130,7 +130,7 @@
     box.textContent = v;
     if (!isIds(v)) return;
     box.classList.add('ids');   // until it is drawn
-    idsScript ||= new Promise((ok, fail) => document.head.append(el('script', { src: 'https://qatt.org/js/ids-render.js', onload: ok, onerror: fail })));
+    idsScript ||= new Promise((ok, fail) => document.head.append(el('script', { src: '/chunom/js/ids-render.js', onload: ok, onerror: fail })));
     try { await idsScript; const r = await IdsRender.draw(v, { size: '1em' }); if (r && r.svg) { box.innerHTML = r.svg; box.title = v; box.classList.remove('ids'); } } catch { /* the IDS as text */ }
   }
 
@@ -144,7 +144,7 @@
     return need === 0;
   }
   async function drawPreview(box, v, input) {
-    idsScript ||= new Promise((ok, fail) => document.head.append(el('script', { src: 'https://qatt.org/js/ids-render.js', onload: ok, onerror: fail })));
+    idsScript ||= new Promise((ok, fail) => document.head.append(el('script', { src: '/chunom/js/ids-render.js', onload: ok, onerror: fail })));
     try {
       await idsScript; const r = await IdsRender.draw(v, { size: '1em' });
       if (r && r.svg && input.value.trim() === v) { box.innerHTML = r.svg; box.title = v; }
@@ -170,11 +170,11 @@
   // the suggestion(s) with the most votes (thumbs up and corrections from the checks) get a check mark: probably taken; a tie, all of them
   // who suggested it; an IDS also as text below, smaller
   const whoOf = (who, v) => el('span', { className: 'who' }, el('span', { textContent: who.join(' · ') }), isIds(v) ? el('span', { className: 'raw', textContent: v }) : null);
-  // the open card: a suggestion that is the same character as another one (an IDS that describes it, IdsResolve of qatt.org) gets a small (=)
+  // the open card: a suggestion that is the same character as another one (an IDS that describes it, IdsResolve, js/ids-resolve.js) gets a small (=)
   let resolveScript = null;
   async function markEqual(sugg, lis) {
     if (sugg.length < 2 || !sugg.some(sg => isIds(sg.value))) return;
-    resolveScript ||= new Promise((ok, fail) => document.head.append(el('script', { src: 'https://qatt.org/js/ids-resolve.js', onload: ok, onerror: fail })));
+    resolveScript ||= new Promise((ok, fail) => document.head.append(el('script', { src: '/chunom/js/ids-resolve.js', onload: ok, onerror: fail })));
     let keys;
     try { await resolveScript; keys = await Promise.all(sugg.map(sg => isIds(sg.value) ? IdsResolve.chars(sg.value) : [sg.value])); }
     catch { resolveScript = null; return; }

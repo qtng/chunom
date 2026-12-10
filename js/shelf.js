@@ -7,7 +7,7 @@ The pages of the Bookshelf (shelf/, written by js/shelf-page.js from the databas
     (off by default: the IDS sequences are drawn with KAGE; on: they are shown as text) and, for a work that has translated passages (.tr, below their last line), Translation (on by default, hidden with .shelf-no-trans);
     the readings are one setting of the whole site (Readings of navigation.js, localStorage.readings1; also switched in the bars of the site and used by the detail popup),
     the toolbar is the Bookshelf's own, sticky above the text; IDS and Translation are kept in localStorage.shelf1 = { ids, trans } (its older readings are taken over by Readings once)
-  - the IDS sequences of characters that are not in Unicode (span.ids.open[data-ids]) are drawn by the IDS renderer of qatt.org (js/ids-render.js: the parts in the size and
+  - the IDS sequences of characters that are not in Unicode (span.ids.open[data-ids]) are drawn by the IDS renderer (js/ids-render.js) (js/ids-render.js: the parts in the size and
     form they have in real characters) and highlighted; a sequence with a part it has no data for is drawn with KAGE from GlyphWiki in fixed boxes; what cannot be drawn stays text
   - span.kage[data-char] / [data-ids] (the table of the IDS sequences): a character of Unicode, or an IDS sequence, drawn with KAGE from its GlyphWiki glyph
   - a character of U+20000 and up in the text (span.cjk): shown as itself if the device has a font for it, else as ■ (the code point is in the title)
@@ -16,7 +16,7 @@ The pages of the Bookshelf (shelf/, written by js/shelf-page.js from the databas
 Loaded only by the pages of shelf/ (a work: the switches and IDS; the table of contents: IDS). Whatever it needs from qatt.org it loads when it is needed (IDS: kage-engine.min.js, ids-render.js).
 */
 (function () {
-  var QATT = 'https://qatt.org/';
+  var QATT = new URL('../', document.currentScript ? document.currentScript.src : 'https://chunom.org/chunom/js/shelf.js').href;   // /chunom/: the shared files (vendor/, js/) of chunom.org
   var read = document.querySelector('article.read');   // the table of contents has none: only the IDS sequences are drawn there
 
   // ids and trans of the Bookshelf; the readings are the setting of the whole site, Readings of navigation.js (localStorage.readings1)
@@ -121,7 +121,7 @@ Loaded only by the pages of shelf/ (a work: the switches and IDS; the table of c
       return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="1.3em" height="1.3em" fill="currentColor">' + svg + '</svg>';
     });
   }
-  // the drawings of the IDS renderer of qatt.org (its web service, js/ids-render.js); the drawing from GlyphWiki in fixed boxes (drawIds) only where it has none
+  // the drawings of the IDS renderer (js/ids-render.js) (its web service, js/ids-render.js); the drawing from GlyphWiki in fixed boxes (drawIds) only where it has none
   function drawBest(ids, tree, key) {
     var fallback = function () { return drawIds(tree, key); };
     if (!window.IdsRender) return fallback();

@@ -7,7 +7,7 @@
 // and the modern reading, a click on a recognised reading puts it into the field (text_reading_owner, text_reading_draft_save, text_reading_submit: qn_checked).
 (function () {
   "use strict";
-  const IMG_W = 1200, TH = 112, QATT = "https://qatt.org/";
+  const IMG_W = 1200, TH = 112, QATT = new URL("../", document.currentScript ? document.currentScript.src : "https://chunom.org/chunom/js/shapes.js").href;   // /chunom/: the shared files (vendor/, js/) of chunom.org
   const RD = document.body.dataset.mode === "reading", KIND = RD ? "reading" : "shape";
   const $ = id => document.getElementById(id);
   const t = (en, vi) => (window.Lang ? Lang.t(en, vi) : en);

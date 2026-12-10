@@ -25,7 +25,7 @@
     return passPages.get(n);
   }
   // the owner (app_metadata.is_owner, checked by the database): the Nôm of every token (text_page_owner), editing (text_token_update)
-  const QATT = "https://qatt.org/";
+  const QATT = new URL("../", document.currentScript ? document.currentScript.src : "https://chunom.org/chunom/js/reader.js").href;   // /chunom/: the shared files (vendor/, js/) of chunom.org
   let owner = false, unsureOn = !!store.get().unsure, nomOn = store.get().nom !== false, qsOn = store.get().qscan !== false, cur = null, pop = null;   // nomOn: the owner sees the entered Nôm under each character
   const ownPages = new Map(); // text page -> [{line, cells: [[id, glyph, unsure, note, checked]]}]
   const maybeOwner = () => { try { return JSON.parse(localStorage.getItem("sb-kfgqhhmdzboszpwsqkxt-auth-token"))?.user?.app_metadata?.is_owner === true; } catch { return false; } };

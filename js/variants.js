@@ -1,7 +1,7 @@
 /*
 	ChunomVariants – the variants and similar characters of a character, found from its IDS (no list of pairs): parts of its sequence are
 	exchanged by the classes of js/variant_classes.json and every new sequence is looked up in the IDS table of IdsResolve
-	(https://qatt.org/js/ids-resolve.js, the BabelStone data on cdn.qatt.org). One step per candidate, inside the parts down to two levels.
+	(/chunom/js/ids-resolve.js, the BabelStone data on cdn.qatt.org). One step per candidate, inside the parts down to two levels.
 	  same  (sure)            two forms of one part (訁 言 讠): the candidates are variants
 	  add   (likely/possible) a part before or above the character (呢 = 口 + 尼), or taken away
 	  swap  (by its grade)    parts that writers exchanged (扌 忄)
