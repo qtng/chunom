@@ -41,6 +41,7 @@ class VietnameseParser {
             // The tables a page offers to choose, in this order, with their names (English, Vietnamese): the style guide first, then the decodings
             static TABLES = [
                 ["qatt", "qatt.org style guide", "Sổ tay chính tả qatt.org"],
+                ["qagt", "qatt.org simplified", "Chính tả giản hóa qatt.org"],
                 ["qode", "qatt.org decoding", "Giải mã qatt.org"],
                 ["omniglot", "omniglot.com decoding", "Giải mã omniglot.com"]
             ];
@@ -126,6 +127,20 @@ class VietnameseParser {
                     ]
                 };
 
+            // qatt.org simplified (qagt): a new orthography built on the style guide, with unmarked Cán only. A syllable is the Cán of the onset, the joiner,
+            // the Cán of the nucleus (the row of the rhyme in the style guide; â, uâ, ă, oă the rows NONG, TONG, THONG, NHONG) and, if there is a coda,
+            // the combiner and the Cán of the coda above (written with the onset shapes; p with b, i/y with s, u/o with v). No Hợp Thư; c, ch, t, p take
+            // sắc and nặng (no entering tones). Code of parse(): "onset,nucleus,coda,tone", e.g. tiếng -> "t,x,ng,1". Not a table of rows: not in DECODINGS.
+            static SIMPLIFIED = {
+                qagt: {
+                    nucleus: { "ơ": "l", "uơ": "z", "a": "ng", "oa": "h", "e": "g", "oe": "c", "ư": "tr", "ươ": "d", "â": "n", "uâ": "t", "ă": "th", "oă": "nh",
+                               "ê": "ch", "uê": "dz", "iê": "x", "uyê": "kh", "i": "s", "uy": "r", "ô": "m", "u": "b", "o": "v", "uô": "ph" },
+                    coda: { m: "m", n: "n", ng: "ng", nh: "nh", c: "c", ch: "ch", t: "t", p: "b", i: "s", y: "s", u: "v", o: "v" },
+                    // rhymes that do not split by their letters (anh, ach as in the style guide: ơ + nh, ơ + ch; ay, au: ă + i, ă + u; ao: a + u)
+                    split: { anh: ["ơ", "nh"], ach: ["ơ", "ch"], oanh: ["uơ", "nh"], oach: ["uơ", "ch"], ay: ["ă", "i"], au: ["ă", "u"], oay: ["oă", "i"], oau: ["oă", "u"], ao: ["a", "u"], oao: ["oa", "u"] }
+                }
+            };
+
             // Hợp Thư: the rhymes the tables lack (ong 2, ung 3, uông 4) are written with one shape, the one of the onset: the shape with the marking
             // stroke of the rhyme, a joiner, the plain shape (code of parse(): .hop, e.g. vong -> "v2,v,,0"; the onset field carries the stroke).
             // ông is the shape with the marking stroke 1 alone ("v1,,,0": no second letter); the plain shape alone is the onset without a syllable ("v,,,0": the bare consonant)
@@ -161,6 +176,14 @@ class VietnameseParser {
 
             // Chooses the decoding used for the "qatt" code of parse(): a name or a table.
             setDecoding(decoding) {
+                this.simple = typeof decoding === "string" && Object.hasOwn(VietnameseParser.SIMPLIFIED, decoding) ? VietnameseParser.SIMPLIFIED[decoding] : null;
+                if (this.simple) {
+                    this.decoding = decoding;
+                    const rev = o => { const r = {}; for (const [k, v] of Object.entries(o)) if (!(v in r)) r[v] = k; return r; };
+                    this.simpleBack = { nucleus: rev(this.simple.nucleus), coda: rev(this.simple.coda) };   // shape -> nucleus, shape -> coda (i for s, u for v)
+                    this.rhymes = new Map(); this.glyphs = new Map();
+                    return;
+                }
                 const table = typeof decoding === "string" ? (Object.hasOwn(this.extra, decoding) ? this.extra[decoding] : VietnameseParser.DECODINGS[decoding]) : decoding;
                 if (!Array.isArray(table)) throw new Error("Unknown decoding: " + decoding);
                 this.decoding = decoding;
@@ -179,10 +202,12 @@ class VietnameseParser {
             }
 
             // ---------- the reverse: QATT glyph -> Quốc Ngữ ----------
-            // The spelling of a syllable given as { onset, rhyme, tone, hop } (what QattText.decode makes of a cell of QATT text):
+            // The spelling of a syllable given as { onset, rhyme, coda, tone, hop } (what QattText.decode makes of a cell of QATT text; coda: the shape above the pair, only qagt):
             // onset: shape of the onset ("_" none), rhyme: code of the rhyme glyph in the table, e.g. "c5" (no rhyme: ông), tone: 0 to 8 as in
             // the qatt code, hop: "ong", "ung", "uông" for the Hợp Thư writing (the onset shape carries the rhyme). null if there is no reading.
-            toQuocNgu({ onset, rhyme, tone = 0, hop }) {
+            toQuocNgu({ onset, rhyme, coda = "", tone = 0, hop }) {
+                if (this.simple) return this._simpleQuocNgu({ onset, rhyme, coda, tone, hop });
+                if (coda) return null;   // a coda above the pair: only the simplified orthography has it
                 if (!hop && rhyme === "") { // a bare consonant: the plain shape alone
                     const BARE = { dz: "d", d: "đ", z: "", "_": "" };
                     const on = onset in BARE ? BARE[onset] : onset;
@@ -202,6 +227,36 @@ class VietnameseParser {
                     rh = rh.slice(0, -m[1].length) + stop[m[1]];
                     t = tone == 6 ? "sac" : "nang";
                 }
+                return this._spellOnset(onset, rh, t);
+            }
+
+            // the reading of a syllable of the simplified orthography: { onset, rhyme: shape of the nucleus (unmarked), coda: shape of the coda ("" none) }
+            _simpleQuocNgu({ onset, rhyme, coda, tone, hop }) {
+                if (hop) return null;
+                if (rhyme === "" && !coda) {   // a bare consonant: the plain shape alone
+                    const BARE = { dz: "d", d: "đ", z: "", "_": "" };
+                    const on = onset in BARE ? BARE[onset] : onset;
+                    return on || null;
+                }
+                const nucleus = this.simpleBack.nucleus[rhyme === "_" ? "z" : rhyme];
+                if (nucleus === undefined) return null;
+                let c = coda ? this.simpleBack.coda[coda === "_" ? "z" : coda] : "";
+                if (c === undefined) return null;
+                if (!c && /^(â|uâ|ă|oă)$/.test(nucleus)) return null;   // â and ă never stand without a coda
+                if (c === "i" && /(â|ă)$/.test(nucleus)) c = "y";   // ây, ay, uây, oay
+                if (c === "u" && /^(o?a|o?e)$/.test(nucleus)) c = "o";   // ao, oao, eo, oeo
+                let rh = nucleus + c;
+                const SPELL = { "ơnh": "anh", "ơch": "ach", "uơnh": "oanh", "uơch": "oach", "ăy": "ay", "oăy": "oay", "ău": "au", "oău": "oau" };
+                if (rh in SPELL) rh = SPELL[rh];
+                const OPEN = { "iê": "ia", "uyê": "uya", "uô": "ua", "ươ": "ưa" };   // the diphthongs without a coda are written open
+                if (rh in OPEN) rh = OPEN[rh];
+                const t = [null, "sac", "huyen", "hoi", "nga", "nang"][tone] || null;
+                if (/^(c|ch|t|p)$/.test(c) && t !== "sac" && t !== "nang") return null;   // a stop takes sắc or nặng only
+                return this._spellOnset(onset, rh, t);
+            }
+
+            // onset and rhyme (without tone) -> the spelling with the tone mark: c, k or q, g or gh, ng or ngh as the rhyme asks
+            _spellOnset(onset, rh, t) {
                 const BACK = { "_": "", dz: "d", d: "đ", b: "b", c: "c", g: "g", ng: "ng" };
                 let on = onset in BACK ? BACK[onset] : onset;
                 const next = rh[0];
@@ -337,15 +392,42 @@ class VietnameseParser {
                 return [onset, glyph, "", tone].join(",");
             }
 
-            // The glyph of a rhyme: the table first, then the substitutes: after qu the glide u is written o (quen = qoen),
-            // and anh / oanh are written ơnh / uơnh where the table has no anh / oanh
-            _lookup(rhyme, res) {
+            // Code of the simplified orthography: "onset,nucleus,coda,tone" (unmarked shapes), e.g. tiếng -> "t,x,ng,1", chữ -> "ch,tr,,4"; null if the rhyme does not split
+            _simpleCode(res, spelling) {
+                const { nucleus, coda, split } = this.simple;
+                const parts = r => split[r] || (nucleus[r] !== undefined ? [r, ""] : (() => {
+                    const m = /(ng|nh|ch|m|n|c|t|p|i|y|u|o)$/.exec(r);
+                    if (!m || nucleus[r.slice(0, -m[1].length)] === undefined) return null;
+                    const n = r.slice(0, -m[1].length), c = m[1];
+                    if (c == "i" && /^u?â$/.test(n)) return null;   // ây, uây (never âi)
+                    if (c == "y" && !/^u?â$/.test(n)) return null;   // y as a coda only after â (ay, oay: split)
+                    if (c == "o" && !/^o?e$/.test(n)) return null;   // o as a coda only in eo, oeo (ao, oao: split)
+                    if (c == "u" && /^o?e$/.test(n)) return null;
+                    return [n, c];
+                })());
+                let found = null;
+                for (const r of this._candidates(spelling, res)) if ((found = parts(r))) break;
+                if (!found) return null;
+                if (/^(c|ch|t|p)$/.test(found[1]) && res.tone != "sac" && res.tone != "nang") return null;   // a stop takes sắc or nặng only
+                const onset = VietnameseParser.QATT_ONSET_MAP[res.onset] || res.onset || "_";
+                const shape = s => s === "z" ? "_" : s;
+                return [onset, shape(nucleus[found[0]]), found[1] ? shape(coda[found[1]]) : "", VietnameseParser.TONE_INT_MAP[res.tone] || 0].join(",");
+            }
+
+            // The spellings under which a rhyme is looked up: as written, then the substitutes: after qu the glide u is written o (quen = qoen),
+            // a y at the start is an i, anh / oanh are ơnh / uơnh where the table has no anh / oanh, the open ia, ua, ưa are iê, uô, ươ
+            _candidates(rhyme, res) {
                 const candidates = [rhyme];
                 if (res.onset == "q" && rhyme.startsWith("u")) candidates.push("o" + rhyme.slice(1));
                 for (const r of candidates.slice()) if (r.startsWith("y")) candidates.push("i" + r.slice(1));   // a y at the start of the rhyme is an i (yêu = iêu, y = i, yên = iên, ya = ia)
                 for (const r of candidates.slice()) { const alt = VietnameseParser.RHYME_SUBSTITUTES[r]; if (alt) candidates.push(alt); }
                 for (const r of candidates.slice()) { const m = /^(.*?)(ia|ya|ua|ưa)$/.exec(r); if (m) candidates.push(m[1] + VietnameseParser.OPEN_DIPHTHONG[m[2]]); } // the open ia, ua, ưa are the rhymes iê, uô, ươ where the table has only those (chia = chiê)
-                for (const r of candidates) if (this.rhymes.has(r)) return this.rhymes.get(r);
+                return candidates;
+            }
+
+            // The glyph of a rhyme: the table first, then the substitutes (_candidates)
+            _lookup(rhyme, res) {
+                for (const r of this._candidates(rhyme, res)) if (this.rhymes.has(r)) return this.rhymes.get(r);
                 return null;
             }
 
@@ -391,8 +473,8 @@ class VietnameseParser {
 
                 return {
                     code: code,
-                    qatt: this._qattCode(res, spelling),
-                    hop: this._hopCode(res, spelling),
+                    qatt: this.simple ? this._simpleCode(res, spelling) : this._qattCode(res, spelling),
+                    hop: this.simple ? null : this._hopCode(res, spelling),
                     onset: res.onset,
                     glide: res.glide,
                     vowel: toNFC(res.vowel),

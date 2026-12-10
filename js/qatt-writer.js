@@ -493,7 +493,9 @@ const QattWriter = (() => {
     // (U+2FF1) between their readings; the other way round such an IDS character between two QATT cells becomes the combiner again
     const IDS_STACK = '\u2FF1', COMBINER_CHAR = String.fromCodePoint(COMBINER), NEUTRAL_CHAR = String.fromCodePoint(NEUTRAL);
     // the QATT characters of a text read as Quốc Ngữ: every cell by its reading, separated by spaces; other text as it is
-    const readAsQuocNgu = text => text.split(COMBINER_CHAR).map(piece => {
+    // the simplified orthography (qagt) writes the coda above the pair: there a stack is one syllable and is read whole
+    const stacks = text => parser.simple ? [text] : text.split(COMBINER_CHAR);
+    const readAsQuocNgu = text => stacks(text).map(piece => {
       let out = '', afterCell = false;
       for (const [part] of piece.matchAll(QattText.CELL_ANY)) {
         const read = /^[\u{F0000}-\u{F0099}]/u.test(part) ? QattText.reading(part, parser) : '?';
@@ -510,7 +512,7 @@ const QattWriter = (() => {
     // Convert: with QATT characters that have a reading in the field they become Quốc Ngữ, else every Quốc Ngữ word becomes QATT; both after the table chosen (the style guide at the start)
     // (the parts of a stack are cells of their own; a cell without a reading, such as a pair with a letter of stroke 1, does not count: it stays as it is, and the field can still be converted back)
     const readable = text => paSite ? havePa && new RegExp(PaText.SYL.source, 'u').test(text)
-      : text.split(COMBINER_CHAR).some(piece => QattText.cells(piece).some(c => QattText.reading(c.cell, parser) !== '?'));
+      : stacks(text).some(piece => QattText.cells(piece).some(c => QattText.reading(c.cell, parser) !== '?'));
     if (paSite) {   // Convert reads and writes PA
       const lbl = $('convert-btn').querySelector('.lbl');
       lbl.textContent = 'Convert PA'; lbl.setAttribute('data-vi', 'Chuyển phiên âm');
