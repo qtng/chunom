@@ -41,7 +41,7 @@ class VietnameseParser {
             // The tables a page offers to choose, in this order, with their names (English, Vietnamese): the style guide first, then the decodings
             static TABLES = [
                 ["qatt", "qatt.org style guide", "Sổ tay chính tả qatt.org"],
-                ["qagt", "qatt.org simplified", "Chính tả giản hóa qatt.org"],
+                ["qagt", "qatt.org simplified", "qatt.org giản thể"],
                 ["qode", "qatt.org decoding", "Giải mã qatt.org"],
                 ["omniglot", "omniglot.com decoding", "Giải mã omniglot.com"]
             ];
