@@ -764,11 +764,14 @@
     reader.querySelector('[data-act="nom"]').addEventListener("click", () => { nomOn = !nomOn; store.set({ nom: nomOn }); ownerUi(); render(); });
     reader.querySelector('[data-act="confirm-page"]').addEventListener("click", async e => {
       e.stopPropagation(); if (!cur) return;
-      const n = cur.n, open = (cur.own || []).reduce((s, l) => s + l.cells.filter(c => c[1] && !c[2] && (!c[4] || !c[7])).length, 0);
+      // only what is shown is confirmed: the readings (as written on the scan) when they are shown, the entered Nôm when it is shown
+      if (!qsOn && !nomOn) { alert(t("Show the Nôm or the readings first: only what is shown is confirmed.", "Hãy hiện chữ Nôm hoặc âm đọc trước: chỉ những gì đang hiện mới được xác nhận.")); return; }
+      const n = cur.n, open = (cur.own || []).reduce((s, l) => s + l.cells.filter(c => c[1] && !c[2] && ((qsOn && !c[4]) || (nomOn && !c[7]))).length, 0);
       if (!open) { alert(t("Nothing to confirm on this page.", "Trang này không còn gì để xác nhận.")); return; }
-      if (!confirm(t(`Confirm the ${open} suggested characters of this page? Characters without a suggestion and the unsure ones stay open.`,
-                     `Xác nhận ${open} chữ được đề xuất trên trang này? Các chữ chưa có đề xuất và các chữ chưa chắc vẫn để mở.`))) return;
-      try { await srpc("text_page_confirm", { p_item: entry.item, p_page: n }); }
+      const what = qsOn && nomOn ? t("characters and readings", "chữ và âm đọc") : nomOn ? t("characters", "chữ") : t("readings", "âm đọc");
+      if (!confirm(t(`Confirm the shown ${what} of ${open} places on this page? Places without a character and the unsure ones stay open.`,
+                     `Xác nhận ${what} đang hiện của ${open} vị trí trên trang này? Các chữ chưa có và các chữ chưa chắc vẫn để mở.`))) return;
+      try { await srpc("text_page_confirm", { p_item: entry.item, p_page: n, p_qn: qsOn, p_shape: nomOn }); }
       catch (err) { alert(t("Not saved: ", "Chưa lưu: ") + err.message); return; }
       ownPages.delete(n); closePop(); await render();
     });
