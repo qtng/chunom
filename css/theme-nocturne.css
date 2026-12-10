@@ -1,0 +1,79 @@
+/* Theme "nocturne": a dark night studio after the motion-study intro. A deep navy background with a soft light falling from the top, a serif
+   with cream text, small spaced gold capitals as eyebrows, pill buttons (a quiet outline, and a cream pill for the active choice) and dark
+   panels with a fine light edge. A complete theme of its own: it does not build on another theme and no other theme builds on it. Every rule
+   starts with html[data-theme="nocturne"] so that it is more specific than the colour variables and rules of the pages' own <style>.
+   Loaded by js/navigation.js (Theme). */
+html[data-theme="nocturne"] { color-scheme: dark;   /* Canvas/CanvasText and the form controls of the browser in dark */
+  --ink: #f1ead9; --accent: #e3bd74; --cinnabar: #d9735c; --paper: #0b0e17; --line: rgba(241, 234, 217, .14); --field: rgba(241, 234, 217, .3); --muted: #8c93a6;
+  --nt-text: #f1ead9; --nt-gold: #e3bd74; --nt-coral: #d9735c; --nt-panel: #131a2a; --nt-raise: #1b2338; --nt-primary: #1b2338; --nt-primary-hover: #232c45; --nt-primary-ink: #f1ead9; --nt-primary-line: rgba(241, 234, 217, .4); --nt-primary-line-hover: rgba(241, 234, 217, .6);
+  --nt-serif: "Noto Serif", "Source Serif Pro", Georgia, "Times New Roman", serif;
+  --nt-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --nav-bg: #0e1321; --nav-line: rgba(227, 189, 116, .22); }
+html[data-theme="nocturne"] body { background-color: var(--paper); color: var(--nt-text); font-family: var(--nt-sans);
+  background-image: radial-gradient(60rem 34rem at 50% -8%, rgba(60, 78, 120, .55), transparent 70%), radial-gradient(40rem 24rem at 50% 110%, rgba(227, 189, 116, .06), transparent 70%);
+  background-attachment: fixed; }
+html[data-theme="nocturne"] h1, html[data-theme="nocturne"] h2, html[data-theme="nocturne"] h3 { font-family: var(--nt-serif); color: var(--nt-text); font-weight: 400; letter-spacing: -.01em; }
+html[data-theme="nocturne"] h2 { border-bottom: 1px solid var(--line); }
+html[data-theme="nocturne"] p, html[data-theme="nocturne"] li, html[data-theme="nocturne"] label, html[data-theme="nocturne"] .form-check-label { color: var(--nt-text); }
+html[data-theme="nocturne"] :where(main, p, td, .alert) a:not(.btn):not([class*="nav"]) { color: var(--nt-gold); text-decoration-color: rgba(227, 189, 116, .4); }
+html[data-theme="nocturne"] .text-secondary, html[data-theme="nocturne"] .text-muted, html[data-theme="nocturne"] .note { color: var(--muted) !important; }
+/* the intro header: a small spaced gold eyebrow, a large serif title, a muted lead */
+html[data-theme="nocturne"] .hero, html[data-theme="nocturne"] .editor-head { background: transparent; border-bottom: 1px solid var(--line); color: var(--nt-text); }
+html[data-theme="nocturne"] .hero h1, html[data-theme="nocturne"] .editor-head h1 { font-family: var(--nt-serif); color: var(--nt-text); font-weight: 400; line-height: 1.08; letter-spacing: -.015em; }
+html[data-theme="nocturne"] .hero .han, html[data-theme="nocturne"] .editor-head .han { color: var(--nt-gold); font-size: .78em; letter-spacing: .32em; text-transform: uppercase; }
+html[data-theme="nocturne"] .hero .lead, html[data-theme="nocturne"] .editor-head p { color: var(--muted); }
+html[data-theme="nocturne"] .hero a:not(.btn) { color: var(--nt-gold); }
+/* buttons: pills; the quiet ones an outline, the accent one a cream pill (the active choice of the screenshot) */
+html[data-theme="nocturne"] .btn:not(.btn-close):not(.btn-link) { --bs-btn-border-radius: 999px; --bs-btn-border-width: 1px; font-family: var(--nt-sans); font-size: .95rem; letter-spacing: .01em; transition: background-color .2s, color .2s, border-color .2s; }
+html[data-theme="nocturne"] .btn-cinnabar, html[data-theme="nocturne"] .btn-accent { --bs-btn-bg: var(--nt-primary); --bs-btn-color: var(--nt-primary-ink); --bs-btn-border-color: var(--nt-primary-line); --bs-btn-hover-bg: var(--nt-primary-hover); --bs-btn-hover-color: var(--nt-primary-ink); --bs-btn-hover-border-color: var(--nt-primary-line-hover); --bs-btn-active-bg: var(--nt-primary-hover); --bs-btn-active-color: var(--nt-primary-ink); --bs-btn-active-border-color: var(--nt-primary-line-hover); }
+html[data-theme="nocturne"] .btn-quiet, html[data-theme="nocturne"] .btn-ink, html[data-theme="nocturne"] .btn-pill, html[data-theme="nocturne"] .btn[class*="btn-outline-"] { --bs-btn-bg: var(--nt-panel); --bs-btn-color: var(--nt-text); --bs-btn-border-color: rgba(241, 234, 217, .18); --bs-btn-hover-bg: var(--nt-raise); --bs-btn-hover-color: #fff; --bs-btn-hover-border-color: rgba(241, 234, 217, .4); --bs-btn-active-bg: var(--nt-raise); --bs-btn-active-color: #fff; --bs-btn-active-border-color: rgba(241, 234, 217, .4); }
+html[data-theme="nocturne"] .btn-cinnabar.btn-pill, html[data-theme="nocturne"] .btn-accent.btn-pill { --bs-btn-bg: var(--nt-primary); --bs-btn-color: var(--nt-primary-ink); --bs-btn-border-color: var(--nt-primary-line); }
+/* forms */
+html[data-theme="nocturne"] .form-select { --bs-border-radius: 999px; --bs-border-color: var(--field); background-color: var(--nt-panel); color: var(--nt-text); --bs-form-select-bg-img: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23e3bd74' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e"); }
+html[data-theme="nocturne"] .form-select option, html[data-theme="nocturne"] .form-select optgroup { background: var(--nt-panel); color: var(--nt-text); }
+html[data-theme="nocturne"] .form-control, html[data-theme="nocturne"] textarea, html[data-theme="nocturne"] #field, html[data-theme="nocturne"] .sample { border: 1px solid var(--field); border-radius: 14px; background-color: #0f1524; color: var(--nt-text); }
+html[data-theme="nocturne"] .form-control::placeholder, html[data-theme="nocturne"] textarea::placeholder { color: rgba(140, 147, 166, .75); }
+html[data-theme="nocturne"] .form-control:focus, html[data-theme="nocturne"] textarea:focus, html[data-theme="nocturne"] .form-select:focus { border-color: var(--nt-gold); box-shadow: 0 0 0 .2rem rgba(227, 189, 116, .18); outline: none; background-color: #0f1524; color: var(--nt-text); }
+html[data-theme="nocturne"] .form-check-input { background-color: var(--nt-panel); border: 1px solid rgba(241, 234, 217, .35); }
+html[data-theme="nocturne"] .form-check-input:checked { background-color: var(--nt-gold); border-color: var(--nt-gold); }
+html[data-theme="nocturne"] input[type="range"] { accent-color: var(--nt-gold); }
+/* panels: dark, with a fine light edge and rounded corners */
+html[data-theme="nocturne"] .card, html[data-theme="nocturne"] .card-box, html[data-theme="nocturne"] .alert, html[data-theme="nocturne"] .editor, html[data-theme="nocturne"] .content-container, html[data-theme="nocturne"] .sticky-card, html[data-theme="nocturne"] .panel, html[data-theme="nocturne"] .output-pane { background: var(--nt-panel); color: var(--nt-text); border: 1px solid var(--line); border-radius: 24px; box-shadow: 0 1px 0 rgba(255, 255, 255, .04) inset, 0 .8rem 2rem rgba(0, 0, 0, .25); }
+html[data-theme="nocturne"] .dropdown-menu, html[data-theme="nocturne"] .modal-content, html[data-theme="nocturne"] dialog#variants { background: var(--nt-panel); color: var(--nt-text); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 1rem 2.5rem rgba(0, 0, 0, .45); }
+html[data-theme="nocturne"] .dropdown-menu { --bs-dropdown-link-color: var(--nt-text); --bs-dropdown-link-hover-color: #fff; --bs-dropdown-link-hover-bg: var(--nt-raise); --bs-dropdown-link-active-bg: rgba(227, 189, 116, .2); --bs-dropdown-divider-bg: var(--line); }
+html[data-theme="nocturne"] .btn-close { filter: invert(1) grayscale(100%) brightness(200%); }
+html[data-theme="nocturne"] #pending, html[data-theme="nocturne"] #pending .glyph, html[data-theme="nocturne"] .pane-title { color: var(--nt-text) !important; }
+html[data-theme="nocturne"] .table { --bs-table-bg: var(--nt-panel); --bs-table-color: var(--nt-text); --bs-table-border-color: var(--line); color: var(--nt-text); }
+html[data-theme="nocturne"] .rule, html[data-theme="nocturne"] .powered-by, html[data-theme="nocturne"] .powered-by a { color: var(--muted) !important; }
+html[data-theme="nocturne"] .rule::before, html[data-theme="nocturne"] .rule::after { border-top: 1px solid var(--line); }
+html[data-theme="nocturne"] hr { border-top: 1px solid var(--line); opacity: 1; }
+html[data-theme="nocturne"] .glyph-strip { color: var(--nt-text); }
+html[data-theme="nocturne"] .glyph-strip tt { color: var(--nt-gold); }
+html[data-theme="nocturne"] .glyph-strip .g[data-code] { border: 1px solid var(--line); border-radius: 16px; background: var(--nt-raise); color: var(--nt-text); transition: border-color .15s; }
+html[data-theme="nocturne"] .glyph-strip .g[data-code]:hover, html[data-theme="nocturne"] .glyph-strip .g[data-code]:focus-visible { border-color: var(--nt-gold); outline: none; }
+html[data-theme="nocturne"] #variants .speak { border: 1px solid var(--line); background: var(--nt-raise); color: var(--nt-gold); }
+html[data-theme="nocturne"] #variants .var { border: 1px solid var(--line); border-radius: 14px; background: var(--nt-raise); color: var(--nt-text); }
+html[data-theme="nocturne"] #variants .var.hit { border-color: var(--nt-gold); background: rgba(227, 189, 116, .14); }
+html[data-theme="nocturne"] .search-bar { background: rgba(11, 14, 23, .92); border-bottom-color: var(--line); }
+html[data-theme="nocturne"] .search-bar .input-group { border-radius: 999px; }
+html[data-theme="nocturne"] .search-bar .input-group-text, html[data-theme="nocturne"] .search-bar .form-control { border-color: var(--field); background: #0f1524; color: var(--nt-text); }
+html[data-theme="nocturne"] .controls { border: 1px solid var(--line); border-radius: 24px; background: var(--nt-panel); }
+html[data-theme="nocturne"] .controls label { color: var(--nt-text); }
+/* boxes the pages draw light of their own (cells, game buttons, chips, notes) turn dark here, their text light */
+html[data-theme="nocturne"] .cell, html[data-theme="nocturne"] .gbtn, html[data-theme="nocturne"] .tone-box, html[data-theme="nocturne"] .chip, html[data-theme="nocturne"] .detail .box, html[data-theme="nocturne"] .bar, html[data-theme="nocturne"] .card.task, html[data-theme="nocturne"] .card.task.solved {
+  background: var(--nt-raise); background-image: none; color: var(--nt-text); border-color: var(--line); }
+html[data-theme="nocturne"] .gbtn { border-radius: 999px; }
+html[data-theme="nocturne"] .gbtn.ok:disabled { background: rgba(120, 200, 150, .18); color: #a8e6c0; border-color: rgba(120, 200, 150, .5); }
+html[data-theme="nocturne"] .gbtn.bad:disabled { background: rgba(217, 115, 92, .2); color: #f2b3a4; border-color: rgba(217, 115, 92, .6); }
+html[data-theme="nocturne"] .cell.near { background: rgba(227, 189, 116, .12); color: rgba(241, 234, 217, .5); }
+html[data-theme="nocturne"] .cell.solved { background: rgba(120, 200, 150, .2); color: #a8e6c0; }
+html[data-theme="nocturne"] .glyph-strip .lab, html[data-theme="nocturne"] #variants .head, html[data-theme="nocturne"] .bar .form-check-label, html[data-theme="nocturne"] .bar label, html[data-theme="nocturne"] .notes, html[data-theme="nocturne"] .notes em, html[data-theme="nocturne"] .fmt-text, html[data-theme="nocturne"] #output .empty, html[data-theme="nocturne"] #output .reading, html[data-theme="nocturne"] .editor-head p { color: var(--muted) !important; }
+html[data-theme="nocturne"] .notes h4, html[data-theme="nocturne"] .notes b, html[data-theme="nocturne"] .fmt-text strong, html[data-theme="nocturne"] h2.sub { color: var(--nt-text); }
+html[data-theme="nocturne"] .form-text { color: var(--muted); }
+/* images of Nôm characters of the Chunom site are dark on white: light on this dark background */
+html[data-theme="nocturne"] :is(img[src*="/chunom-assets/generated/"], img[src*="/chunom-assets/animations/"], img[src*="/chunom-assets/glyph-composer/"]) { filter: invert(1) hue-rotate(180deg); mix-blend-mode: lighten; }
+/* the login dialog follows Bootstrap (js/login.js); only its main button takes the primary colours of this theme */
+html[data-theme="nocturne"] .qatt-login button.main { background: var(--nt-primary); color: var(--nt-primary-ink); border-color: var(--nt-primary-line); }
+html[data-theme="nocturne"] .qatt-login button.main:hover { background: var(--nt-primary-hover); }
+/* the menu bar and the bottom bar (js/navigation.js): the navy of the background, a fine gold edge */
+html[data-theme="nocturne"] { --nav-bg: #0e1321; --nav-line: rgba(227, 189, 116, .22); }

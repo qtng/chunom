@@ -1,0 +1,22 @@
+/* What all pages of QATT share, whatever the theme. The look itself is in a theme file that js/navigation.js loads: css/theme-classic.css (the default),
+   css/theme-retro.css, css/theme-popart.css (chosen in license.html; localStorage.theme). Every theme is complete, none builds on or overrides another, so a page does
+   not need to know which one is on. Pages keep their layout in their own <style>; colours, outlines, shadows and corners of buttons, dropdowns and the other shared
+   elements belong in the theme files. Load this file after Bootstrap: <link rel="stylesheet" href="css/site.css"> (the path as for vendor/).
+   Bootstrap draws its buttons from --bs-btn-* variables, so set those (not border-color) to change the colours of a button. */
+:root { --ink: #2b2118; --cinnabar: #a8362a; --retro-hover: #fff1c9; --retro-active: #ffe39a; }
+
+/* The CJK font of both websites (Chữ Nôm, Chinese characters): one place. Use font-family: var(--font-cjk) (or behind a Latin font: Georgia, var(--font-cjk)).
+   The family Pen is defined by js/fonts.js, which js/navigation.js loads on every page (its CJK in small slices, fonts/web/pen-NN.woff2 of qtng/cdn,
+   each with its unicode-range, so a page loads only the slices of the characters it shows): a page without navigation.js has no Pen. */
+:root { --font-cjk: "Pen"; }
+.han { font-family: var(--font-cjk); }   /* the Nôm label of a hero or of the editor head */
+.btn { white-space: nowrap; }   /* a button never wraps its text, whatever the language */
+.btn-pill { padding: .5rem 1.3rem; }   /* the shape of the button comes from the theme */
+
+/* a button that only admins see (the buttons of the admin pages): bright yellow in every theme */
+.btn.admin-yellow { background: #ffe600 !important; color: #111 !important; border: 2px solid #111 !important; font-weight: 600; }
+.btn.admin-yellow:hover, .btn.admin-yellow:focus-visible { background: #fff176 !important; }
+
+/* a block in one language only: data-only="en" or "vi" on any tag; Lang (js/navigation.js) keeps <html lang> in step with the language,
+   and a page that is not Vietnamese counts as English (vi.html has lang="vi" in its HTML, so a crawler sees the right block too) */
+html[lang="vi"] [data-only="en"], html:not([lang="vi"]) [data-only="vi"] { display: none !important; }

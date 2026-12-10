@@ -1,0 +1,153 @@
+/* Theme "popart": flat Lichtenstein colours, thick black outlines, hard offset shadows, Ben-Day dots (a lighter tint of the background, not a second colour, so that text stays easy to read). A complete theme of its own: the first part is the retro look
+   (copied from theme-retro.css, keep them in step when retro changes), the second part, under html[data-theme="popart"] (more specific than the rules of the pages), is
+   what is pop art. Loaded by js/navigation.js (Theme). */
+/* every Bootstrap button: a 2px dark outline and a hard 2px shadow that the button presses into when it is clicked.
+   Bootstrap draws its buttons from --bs-btn-* variables, so only these are set (the colours of btn-primary, btn-danger, … stay). */
+.btn:not(.btn-close):not(.btn-link) {
+  --bs-btn-border-width: 2px;
+  --bs-btn-border-radius: .55rem;   /* square with softly rounded corners, like the Skip button of spell.html */
+  --bs-btn-border-color: var(--ink);
+  --bs-btn-hover-border-color: var(--ink);
+  --bs-btn-active-border-color: var(--ink);
+  --bs-btn-disabled-border-color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 2px 0 var(--ink);
+  transition: transform .12s, box-shadow .12s, background-color .15s, color .15s;
+}
+.btn:not(.btn-close):not(.btn-link):hover:not(:disabled):not(.disabled) { transform: translateY(-1px); }
+.btn:not(.btn-close):not(.btn-link):active:not(:disabled):not(.disabled),
+.btn:not(.btn-close):not(.btn-link).active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
+.btn:not(.btn-close):not(.btn-link):focus-visible { box-shadow: 0 2px 0 var(--ink), 0 0 0 .2rem rgba(168, 54, 42, .25); }
+.btn:not(.btn-close):not(.btn-link):disabled,
+.btn:not(.btn-close):not(.btn-link).disabled { box-shadow: none; }
+
+/* the outline buttons are cream with a yellow hover (Bootstrap would fill them grey) */
+.btn[class*="btn-outline-"] {
+  --bs-btn-bg: #fffdf8;
+  --bs-btn-hover-bg: var(--retro-hover);
+  --bs-btn-active-bg: var(--retro-active);
+  --bs-btn-hover-color: var(--bs-btn-color);
+  --bs-btn-active-color: var(--bs-btn-color);
+}
+.btn-outline-secondary,
+.btn-outline-dark { --bs-btn-color: var(--ink); }
+
+/* buttons of the site */
+.btn-cinnabar,
+.btn-accent {
+  --bs-btn-bg: var(--cinnabar); --bs-btn-color: #fff;
+  --bs-btn-hover-bg: #8c2c22; --bs-btn-hover-color: #fff;
+  --bs-btn-active-bg: #7a261d; --bs-btn-active-color: #fff;
+}
+.btn-quiet,
+.btn-ink {
+  --bs-btn-bg: #fffdf8; --bs-btn-color: var(--ink);
+  --bs-btn-hover-bg: var(--retro-hover); --bs-btn-hover-color: var(--ink);
+  --bs-btn-active-bg: var(--retro-active); --bs-btn-active-color: var(--ink);
+}
+
+/* dropdowns: the same outline, corners and hard shadow as the buttons */
+.form-select {
+  --bs-border-width: 2px;
+  --bs-border-color: var(--ink);
+  --bs-border-radius: .55rem;
+  background-color: #fffdf8;
+  color: var(--ink);
+  box-shadow: 0 2px 0 var(--ink);
+}
+.form-select:focus { border-color: var(--ink); box-shadow: 0 2px 0 var(--ink), 0 0 0 .2rem rgba(168, 54, 42, .25); }
+.form-select:disabled { box-shadow: none; }
+
+/* the symbol buttons of symbols.html and the boxes of its variants: squares with the outline and the shadow of the buttons */
+.glyph-strip .g[data-code] { border: 2px solid var(--ink); border-radius: .55rem; box-shadow: 0 2px 0 var(--ink); transition: opacity .15s, color .15s, background-color .15s, transform .12s, box-shadow .12s; }
+.glyph-strip .g[data-code]:hover, .glyph-strip .g[data-code]:focus-visible { transform: translateY(-1px); outline: none; }
+.glyph-strip .g[data-code]:focus-visible { box-shadow: 0 2px 0 var(--ink), 0 0 0 .2rem rgba(168, 54, 42, .25); }
+.glyph-strip .g[data-code]:active { transform: translateY(2px); box-shadow: none; filter: none; }
+#variants .speak { border: 2px solid var(--ink); box-shadow: 0 2px 0 var(--ink); }
+#variants .var { border: 2px solid var(--ink); border-radius: .55rem; box-shadow: 0 2px 0 var(--ink); background: #fffdf8; }
+#variants .var.hit { border-color: var(--cinnabar); background: #f6e3de; box-shadow: 0 2px 0 var(--cinnabar), 0 0 0 2px rgba(168, 54, 42, .35); }
+/* the search bar of wiki.html, the box of the controls of decodings.html: soft corners instead of pills */
+.search-bar .input-group { border-radius: .55rem; }
+.search-bar .input-group-text { border-radius: .55rem 0 0 .55rem; }
+.search-bar .btn { border-radius: 0 .55rem .55rem 0; }
+.controls { border-radius: .55rem; }
+
+/* ---- pop art: flat Lichtenstein colours, thick black outlines, hard offset shadows, Ben-Day dots ---- */
+html[data-theme="popart"] {
+  --ink: #111; --accent: #e8212b; --cinnabar: #e8212b; --paper: #ffd500; --line: #111; --field: #111; --muted: #222;
+  --retro-hover: #fff; --retro-active: #ffd500;
+  --pop-yellow: #ffd500; --pop-red: #e8212b; --pop-blue: #1e5bd8; --pop-cyan: #2cc4f0; --pop-pink: #ff5fa8;
+  --pop-title: Impact, "Arial Black", sans-serif;
+  --rule: #111; --rule-width: 3px;   /* the lines between the sections of a page (index.html): heavy, like the outlines */
+}
+html[data-theme="popart"] body {
+  background-color: var(--pop-yellow);
+  background-image: radial-gradient(circle, rgba(255, 255, 255, .38) 22%, transparent 24%);
+  background-size: 16px 16px;
+  color: var(--ink);
+  font-weight: 700;
+}
+html[data-theme="popart"] h1, html[data-theme="popart"] h2, html[data-theme="popart"] h3 { font-family: var(--pop-title); font-weight: 400; text-transform: uppercase; letter-spacing: .04em; }
+html[data-theme="popart"] :where(main, p, td, .alert) a:not(.btn):not([class*="nav"]) { color: var(--pop-blue); }
+html[data-theme="popart"] .text-secondary, html[data-theme="popart"] .text-muted, html[data-theme="popart"] .note { color: var(--ink) !important; }
+/* the header of a page: a blue panel with lighter blue dots (only a tint, so that the text stays easy to read), the title like a comic cover */
+html[data-theme="popart"] .hero {
+  background-color: var(--pop-blue);
+  background-image: radial-gradient(circle, rgba(255, 255, 255, .16) 22%, transparent 24%);
+  background-size: 14px 14px;
+  border-bottom: 5px solid var(--ink);
+  color: #fff;
+}
+html[data-theme="popart"] .hero h1 {
+  font-size: clamp(2.2rem, 8vw, 3.8rem);
+  color: var(--pop-yellow); -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill;
+  text-shadow: 5px 5px 0 var(--ink), 8px 8px 0 var(--pop-red);
+  display: inline-block; transform: rotate(-2deg); margin-top: .4rem;
+}
+html[data-theme="popart"] .hero .han { color: #fff; background: var(--pop-red); border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); display: inline-block; padding: .1rem .9rem .1rem 1.4rem; transform: rotate(1.5deg); }
+html[data-theme="popart"] .hero .lead { color: #fff; background: var(--ink); display: block; width: fit-content; max-width: 34rem; margin-left: auto !important; margin-right: auto !important; padding: .4rem .9rem; font-weight: 700; font-size: 1rem; box-shadow: 5px 5px 0 var(--pop-red); }
+html[data-theme="popart"] .hero a:not(.btn) { color: var(--pop-yellow); }
+/* small grey labels of the pages (hard-coded colours there) */
+html[data-theme="popart"] .rule, html[data-theme="popart"] .pane-title, html[data-theme="popart"] .powered-by, html[data-theme="popart"] .powered-by a { color: var(--ink) !important; }
+html[data-theme="popart"] .hero .rule { color: #fff !important; }
+html[data-theme="popart"] .rule::before, html[data-theme="popart"] .rule::after { border-top: 3px solid var(--ink); }
+html[data-theme="popart"] .hero .rule::before, html[data-theme="popart"] .hero .rule::after { border-top-color: #fff; }
+html[data-theme="popart"] ::placeholder { color: #333 !important; opacity: .65; }
+/* the head and the two panes of admin/font/qatt-editor.html */
+html[data-theme="popart"] .editor-head h1 { font-size: clamp(2rem, 7vw, 3rem); color: var(--pop-blue); -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill; text-shadow: 4px 4px 0 var(--ink), 7px 7px 0 var(--pop-red); display: inline-block; transform: rotate(-2deg); }
+html[data-theme="popart"] .editor-head .han { color: #fff; background: var(--pop-red); border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); display: inline-block; padding: .1rem .9rem .1rem 1.4rem; transform: rotate(1.5deg); }
+html[data-theme="popart"] .editor-head p { color: var(--ink); }
+html[data-theme="popart"] .editor { background: #fff; border: 5px solid var(--ink); border-radius: 0; box-shadow: 10px 10px 0 var(--ink); }
+/* buttons: flat colour, black outline, hard shadow; they jump up on hover and are pressed into the shadow on a click */
+html[data-theme="popart"] .btn:not(.btn-close):not(.btn-link) {
+  --bs-btn-border-width: 3px; --bs-btn-border-radius: 0;
+  font-family: var(--pop-title); font-weight: 400; text-transform: uppercase; letter-spacing: .06em;
+  box-shadow: 4px 4px 0 var(--ink);
+}
+html[data-theme="popart"] .btn:not(.btn-close):not(.btn-link):hover:not(:disabled):not(.disabled) { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--ink); }
+html[data-theme="popart"] .btn:not(.btn-close):not(.btn-link):active:not(:disabled):not(.disabled), html[data-theme="popart"] .btn:not(.btn-close):not(.btn-link).active:not(:disabled) { transform: translate(4px, 4px); box-shadow: 0 0 0 var(--ink); }
+html[data-theme="popart"] .btn:not(.btn-close):not(.btn-link):disabled, html[data-theme="popart"] .btn:not(.btn-close):not(.btn-link).disabled { box-shadow: none; opacity: .5; }
+html[data-theme="popart"] .btn-cinnabar, html[data-theme="popart"] .btn-accent { --bs-btn-bg: var(--pop-red); --bs-btn-color: #fff; --bs-btn-hover-bg: var(--pop-pink); --bs-btn-hover-color: var(--ink); --bs-btn-active-bg: var(--pop-red); --bs-btn-active-color: #fff; }
+html[data-theme="popart"] .hero .btn-cinnabar + .btn-cinnabar { --bs-btn-bg: var(--pop-cyan); --bs-btn-color: var(--ink); --bs-btn-hover-bg: #fff; --bs-btn-active-bg: var(--pop-cyan); --bs-btn-active-color: var(--ink); }
+html[data-theme="popart"] .btn-quiet, html[data-theme="popart"] .btn-ink { --bs-btn-bg: #fff; --bs-btn-hover-bg: var(--pop-yellow); --bs-btn-active-bg: var(--pop-cyan); }
+html[data-theme="popart"] .btn[class*="btn-outline-"] { --bs-btn-bg: #fff; --bs-btn-hover-bg: var(--pop-yellow); --bs-btn-active-bg: var(--pop-cyan); --bs-btn-active-color: var(--ink); --bs-btn-color: var(--ink); }
+/* panels and fields */
+html[data-theme="popart"] .card, html[data-theme="popart"] .card-box, html[data-theme="popart"] .modal-content, html[data-theme="popart"] .dropdown-menu, html[data-theme="popart"] .alert {
+  background: #fff; border: 4px solid var(--ink); border-radius: 0; box-shadow: 8px 8px 0 var(--ink);
+}
+html[data-theme="popart"] .alert { color: var(--ink); }
+html[data-theme="popart"] .table { --bs-table-bg: #fff; --bs-table-border-color: var(--ink); color: var(--ink); border: 3px solid var(--ink); }
+html[data-theme="popart"] .form-select { --bs-border-width: 3px; --bs-border-radius: 0; background-color: var(--pop-yellow); box-shadow: 3px 3px 0 var(--ink); font-weight: 700; }
+html[data-theme="popart"] .form-select:focus { box-shadow: 3px 3px 0 var(--ink), 0 0 0 .2rem rgba(232, 33, 43, .45); }
+html[data-theme="popart"] .form-control, html[data-theme="popart"] textarea, html[data-theme="popart"] input[type="text"] { border: 3px solid var(--ink); border-radius: 0; background-color: #fff; }
+html[data-theme="popart"] textarea:focus, html[data-theme="popart"] .form-control:focus { outline: 4px solid var(--pop-red); outline-offset: 2px; box-shadow: none; }
+html[data-theme="popart"] input[type="range"] { accent-color: var(--pop-red); }
+html[data-theme="popart"] .form-check-input { border: 3px solid var(--ink); }
+html[data-theme="popart"] .form-check-input:checked { background-color: var(--pop-red); border-color: var(--ink); }
+html[data-theme="popart"] .form-check-label { font-weight: 900; }
+html[data-theme="popart"] hr { border-top: 4px solid var(--ink); opacity: 1; }
+@media (max-width: 575.98px) {
+  html[data-theme="popart"] .card-box { border-width: 4px 0; box-shadow: none; }
+}
+/* the menu bar and the bottom bar (js/navigation.js): dark, with a tint of this theme: dark blue on top, dark red at the bottom */
+html[data-theme="popart"] { --nav-bg: #18215a; }
