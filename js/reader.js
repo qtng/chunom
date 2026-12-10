@@ -206,6 +206,11 @@
   }
 
   let shownP = 0;   // the page last drawn
+  // a page drawn anew after a save or a confirmation stays where it was: the text is replaced and the scroll position is put back (also after the layout has settled)
+  async function keepScroll(fn) {
+    const x = scrollX, y = scrollY;
+    try { await fn(); } finally { scrollTo(x, y); requestAnimationFrame(() => { scrollTo(x, y); setTimeout(() => scrollTo(x, y), 120); }); }
+  }
   async function render() {
     const cv = canvases[p - 1];
     $("reader").querySelector("input").value = urlPage();
@@ -217,7 +222,7 @@
     state();
     const n = textPage(), box = $("text"), mine = p, again = shownP === p;   // again: the same page drawn anew (after a save): no loader, the text stays until it is replaced
     shownP = p;
-    $("page-img").src = cv ? imageUrl(cv) : "";
+    { const src = cv ? imageUrl(cv) : "", im = $("page-img"); if (im.getAttribute("src") !== src) im.src = src; }   // the same scan again (after a save): no reload, the layout does not collapse
     $("boxes").replaceChildren();
     if (!cv) { loading(null); return; }
     if (n < 1 || n > entry.pages) {
@@ -542,7 +547,7 @@
         cur.own[li].cells[ci] = [id, g, uns, nt, chk, oc[5], gm, g ? "owner" : oc[7]];   // oc[7]: shape_checked; a save confirms the shown character too
         const lc = cur.lines[li].cells[ci]; lc[0] = q; lc[3] = pb; lc[4] = pa; lc[5] = qm; lc[6] = nt; lc[7] = gm; lc[8] = gm || qm || nt ? g : null;
         closePop();   // saved: the popover closes, nothing else opens (the owner, 2026-11-30)
-        await render();   // the footnotes are numbered on the page
+        await keepScroll(render);   // the footnotes are numbered on the page; the page stays where it was
       } catch (e) { err.textContent = t("Not saved: ", "Chưa lưu: ") + e.message; err.hidden = false; }
     };
     const form = el("form", { class: "tx-edit" },
@@ -773,7 +778,7 @@
                      `Xác nhận ${what} đang hiện của ${open} vị trí trên trang này? Các chữ chưa có và các chữ chưa chắc vẫn để mở.`))) return;
       try { await srpc("text_page_confirm", { p_item: entry.item, p_page: n, p_qn: qsOn, p_shape: nomOn }); }
       catch (err) { alert(t("Not saved: ", "Chưa lưu: ") + err.message); return; }
-      ownPages.delete(n); closePop(); await render();
+      ownPages.delete(n); closePop(); await keepScroll(render);
     });
     reader.querySelector('[data-act="qscan"]').addEventListener("click", () => { qsOn = !qsOn; store.set({ qscan: qsOn }); ownerUi(); render(); });
     document.addEventListener("keydown", e => {
