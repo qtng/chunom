@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Statistics</title>
+  <link rel="stylesheet" href="../vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="../css/site.css">
+  <script src="../js/navigation.js"></script>
+  <script src="../vendor/supabase/supabase.min.js"></script>
+  <script src="../js/supabase.js"></script>
+  <script src="../js/login.js"></script>
+  <script src="admin.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <style>
+    body { background: #f7efdc; color: var(--bs-body-color); }
+    h1, h2 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; }
+    h2 { margin-top: 2rem; font-size: 1.3rem; border-bottom: 1px solid var(--bs-border-color); padding-bottom: .25rem; }
+    .note { color: var(--bs-secondary-color); font-size: .85rem; }
+    .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: .8rem; }
+    .tile { background: var(--bs-body-bg); border: 2px solid var(--ink); border-radius: .55rem; box-shadow: 0 2px 0 var(--ink); padding: .6rem .8rem; }
+    .tile b { display: block; font: 400 2rem/1.1 Georgia, "Times New Roman", serif; }
+    .tile span { font-size: .85rem; color: var(--bs-secondary-color); }
+    table { background: var(--bs-body-bg); font-size: .9rem; }
+    th { font-weight: 600; color: var(--bs-secondary-color); }
+    .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: 1rem; }
+    .chart { background: var(--bs-body-bg); border: 2px solid var(--ink); border-radius: .55rem; box-shadow: 0 2px 0 var(--ink); padding: .6rem .8rem .4rem; }
+    .chart h3 { font-size: .95rem; font-weight: 600; margin: 0 0 .3rem; }
+    .chart div { position: relative; height: 15rem; }
+    td, th { text-align: right; } td:first-child, th:first-child { text-align: left; white-space: nowrap; }
+  </style>
+</head>
+<body>
+<main class="container py-4" style="max-width: 48rem">
+  <h1>Statistics</h1>
+  <p class="note" id="account"></p>
+  <div id="denied" class="alert alert-warning" hidden></div>
+
+  <div id="content" hidden>
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+      <label for="hours" class="me-1">Last</label>
+      <select id="hours" class="form-select form-select-sm w-auto">
+        <option value="1">1 hour</option><option value="4" selected>4 hours</option><option value="12">12 hours</option><option value="24">24 hours</option>
+        <option value="48">2 days</option><option value="72">3 days</option><option value="168">7 days</option><option value="720">30 days</option>
+        <option value="2160">3 months</option><option value="4320">6 months</option>
+      </select>
+      <button type="button" class="btn btn-sm btn-quiet" id="reload">Reload</button>
+      <span class="note ms-2" id="at"></span>
+    </div>
+
+    <h2>In the selected time</h2>
+    <div class="tiles" id="windowTiles"></div>
+    <p class="note mt-2">People, not clicks. "Not signed in" are visitors of a page with a login who are not signed in, "with account" signed in with Google or e-mail. The translator counts only since the time of its last use was stored (16 Oct 2026), earlier use is only in the daily table.</p>
+
+    <h2>Total</h2>
+    <div class="tiles" id="totalTiles"></div>
+
+    <h2>Spell it!</h2>
+    <div class="tiles" id="spellTiles"></div>
+    <p class="note mt-2">Signed-in players only (the points of visitors stay in their browser). Days are UTC.</p>
+    <div class="table-responsive">
+      <table class="table table-sm mb-0">
+        <thead><tr><th>Day</th><th>Players</th><th>Words solved</th></tr></thead>
+        <tbody id="spell"></tbody>
+      </table>
+    </div>
+
+    <h2>Sessions</h2>
+    <p class="note">Visitors and sessions per day, site and kind (definitions in the footnote at the bottom). Counting started on 16 Oct 2026.</p>
+    <div class="table-responsive">
+      <table class="table table-sm mb-0">
+        <thead><tr><th>Day</th><th>Site</th><th>Visitors not signed in</th><th>Visitors account</th><th>Sessions not signed in</th><th>Sessions account</th></tr></thead>
+        <tbody id="visits"></tbody>
+      </table>
+    </div>
+
+    <h2>Pages</h2>
+    <p class="note">Page views of the last 14 days (the first use of a page counts one; bots and admins not), the pages with most views first. Path only, no parameters (tools/db/page_views.sql). Time: the active seconds of a page that was used (visible and in use), sent when the page is left; a page closed too fast may be missing there (tools/db/page_time.sql).</p>
+    <div class="table-responsive">
+      <table class="table table-sm mb-0">
+        <thead><tr><th>Site</th><th>Page</th><th>Views</th><th>Vietnamese</th><th>Phone</th><th>Vietnam</th><th>Mean time</th><th>Over 1 min</th></tr></thead>
+        <tbody id="pages"></tbody>
+      </table>
+    </div>
+    <p class="note mb-0" id="pagesMore"></p>
+
+    <h2>Events</h2>
+    <p class="note">The last 30 days: downloads of fonts and apps, installations, the rhyme tables that were switched to (tools/db/events.sql). The country is the one of the request (two letters, XX = unknown); the time zone is the one of the browser.</p>
+    <div class="table-responsive">
+      <table class="table table-sm mb-0">
+        <thead><tr><th>Event</th><th>Detail</th><th>Count</th><th>Countries</th><th>Time zones</th></tr></thead>
+        <tbody id="events"></tbody>
+      </table>
+    </div>
+    <p class="note mb-0" id="eventsMore"></p>
+
+    <h2>Countries</h2>
+    <p class="note">Sessions of the last 30 days by country and time zone (the time zone tells more where the country is large). Country from the request, no IP address is kept.</p>
+    <div class="table-responsive">
+      <table class="table table-sm mb-0">
+        <thead><tr><th>Country</th><th>Sessions</th><th>Share</th><th>Time zones</th></tr></thead>
+        <tbody id="geo"></tbody>
+      </table>
+    </div>
+
+    <h2>History</h2>
+    <p class="note">One row per UTC day, written at 23:55 UTC (from 16 Oct 2026). Answers and words learned are the change since the day before.</p>
+    <div class="table-responsive">
+      <table class="table table-sm mb-0">
+        <thead><tr><th>Day</th><th>New accounts</th><th>Signed in</th><th>Practised</th><th>Answers</th><th>Correct</th><th>Words learned</th><th>Deck takeovers</th><th>Translator people</th><th>Translator calls</th></tr></thead>
+        <tbody id="history"></tbody>
+      </table>
+    </div>
+
+    <h2>Translator</h2>
+    <p class="note">One row per call, numbers only (no text, no user). Time in seconds for the whole call; "own" = characters the model chose itself, not from the list.</p>
+    <div class="table-responsive">
+      <table class="table table-sm mb-2">
+        <thead><tr><th>Day</th><th>Calls</th><th>OK</th><th>Fallback</th><th>Errors</th><th>Failed tries</th><th>Avg s</th><th>95% s</th><th>Own</th><th>Tokens in</th><th>Tokens out</th></tr></thead>
+        <tbody id="tdaily"></tbody>
+      </table>
+    </div>
+    <p class="note mb-0" id="tmore"></p>
+    <p class="note mt-1"><a href="models.html">Evaluation of the models</a> · <a href="translator.html">Languages and gaps of the dictionary</a></p>
+
+    <h2>Last 14 days</h2>
+    <p class="note">From the tables themselves (also before the history started): new accounts, translator.</p>
+    <div class="table-responsive">
+      <table class="table table-sm mb-0">
+        <thead><tr><th>Day (UTC)</th><th>New accounts</th><th>Translator people</th><th>Translator calls</th></tr></thead>
+        <tbody id="daily"></tbody>
+      </table>
+    </div>
+
+    <h2>Over time</h2>
+    <p class="note">From the daily rows (written from 16 Oct 2026) and the session counter. Practice numbers are the change since the day before.</p>
+    <div class="charts">
+      <div class="chart"><h3>New accounts per day</h3><div><canvas id="chNew"></canvas></div></div>
+      <div class="chart"><h3>Active people per day</h3><div><canvas id="chActive"></canvas></div></div>
+      <div class="chart"><h3>Practice per day</h3><div><canvas id="chPractice"></canvas></div></div>
+      <div class="chart"><h3>Visitors per site and sessions per day</h3><div><canvas id="chVisits"></canvas></div></div>
+    </div>
+
+    <hr class="mt-4">
+    <p class="note mb-1"><b>Definitions</b> (the sessions and visitors come from the counter in js/navigation.js, tools/db/visits.sql)</p>
+    <p class="note mb-1"><b>Session</b> (= "visits" in the database and in the code)<b>:</b> a period of use of one browser on one site that ends after more than 30 minutes without activity, like a session in Google Analytics. It is counted on the first tap, key or mouse wheel, so it is closer to an "engaged session" there; bots that name themselves, admins and browsers with <code>qv_off</code> are left out, at most 200 counts per minute are accepted.</p>
+    <p class="note mb-1"><b>Visitor:</b> a browser that used a site on that UTC day, counted once per day. The same person on three days is three visitors, so do not add the days; the same person on two devices is two visitors.</p>
+    <p class="note mb-1"><b>Kind:</b> "account" = the browser is signed in with Google or e-mail, "anonymous" = everybody else, also the first session before the visitor has one (shown as "not signed in"). The other numbers (accounts, practice, translator) count people with an account of the database and come from the daily rows.</p>
+  </div>
+</main>
+
+<script>
+  window.addEventListener('DOMContentLoaded', async () => {
+    const $ = id => document.getElementById(id);
+    const sp = new SupabaseService();
+    await sp.init();
+    QattLogin.status(sp, $('account'), '[Sign in] with your admin account.', '[Đăng nhập] bằng tài khoản quản trị.');
+
+    const denied = text => { $('content').hidden = true; $('denied').hidden = false; $('denied').textContent = text; };
+
+    const tile = (box, value, label) => {
+      const t = document.createElement('div'); t.className = 'tile';
+      const b = document.createElement('b'); b.textContent = value;
+      const s = document.createElement('span'); s.textContent = label;
+      t.append(b, s); box.append(t);
+    };
+
+    // the time charts (Chart.js from the CDN; without it the tables are enough)
+    const charts = {};
+    const INK = '#2b2118', COLORS = { blue: '#3b6ea5', red: '#a8362a', green: '#2e7d4f', orange: '#d08a2e', grey: '#7b6c58' };
+    function drawCharts(rows, visits) {
+      if (typeof Chart === 'undefined') return;
+      Chart.defaults.font.family = 'system-ui, -apple-system, sans-serif'; Chart.defaults.color = INK;
+      const asc = rows.slice().reverse(), labels = asc.map(r => r.day.slice(5));   // oldest first, as MM-DD
+      const change = f => asc.map((r, i) => i ? r[f.a] + (f.b ? r[f.b] : 0) - (asc[i - 1][f.a] + (f.b ? asc[i - 1][f.b] : 0)) : null);
+      const line = (label, data, color, extra = {}) => ({ label, data, borderColor: color, backgroundColor: color, borderWidth: 2, pointRadius: 3, tension: .2, spanGaps: true, ...extra });
+      const make = (id, config) => {
+        if (charts[id]) charts[id].destroy();
+        charts[id] = new Chart(document.getElementById(id), { ...config, options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true, ticks: { precision: 0 } }, ...(config.scales || {}) } } });
+      };
+      make('chNew', { type: 'line', data: { labels, datasets: [line('New accounts', asc.map(r => r.new_accounts), COLORS.red)] } });
+      make('chActive', { type: 'line', data: { labels, datasets: [line('Signed in', asc.map(r => r.signed_in_accounts), COLORS.red), line('Practised', asc.map(r => r.practised_users), COLORS.green),
+        line('Translator', asc.map(r => r.translate_users), COLORS.blue), line('Took over a deck', asc.map(r => r.deck_takeovers), COLORS.orange)] } });
+      make('chPractice', { type: 'bar', data: { labels, datasets: [
+        { label: 'Answers', data: change({ a: 'answers_correct', b: 'answers_wrong' }), backgroundColor: COLORS.green + 'aa', borderColor: COLORS.green, borderWidth: 2, yAxisID: 'y' },
+        line('Words learned', change({ a: 'words_known' }), COLORS.red, { type: 'line', yAxisID: 'y1' })] },
+        scales: { y1: { position: 'right', beginAtZero: true, grid: { drawOnChartArea: false }, ticks: { precision: 0 } } } });
+      // visitors per day and site (stacked bars, the stack is the total) and the sessions of all sites as the red line
+      const SITES = [['qatt.org', COLORS.blue], ['chunom.org', COLORS.orange]];
+      const perDay = new Map();
+      for (const v of visits) {
+        const e = perDay.get(v.day) || { visits: 0, sites: {} };
+        e.visits += v.visits; e.sites[v.site] = (e.sites[v.site] || 0) + v.visitors; perDay.set(v.day, e);
+      }
+      const vdays = [...perDay.keys()].sort(), vlabels = vdays.map(d => d.slice(5));
+      make('chVisits', { type: 'bar', data: { labels: vlabels, datasets: [
+        ...SITES.map(([site, color]) => ({ label: 'Visitors ' + site, data: vdays.map(d => perDay.get(d).sites[site] || 0), backgroundColor: color + 'cc', borderColor: color, borderWidth: 2, stack: 'visitors' })),
+        line('Sessions (all)', vdays.map(d => perDay.get(d).visits), COLORS.red, { type: 'line', stack: 'visits' })] },
+        scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } } });
+    }
+
+    let allowed = false;
+    async function load() {
+      if (!allowed) return;
+      const { data, error } = await sp.client.rpc('admin_stats', { p_hours: Number($('hours').value) });
+      if (error) return denied(error.code === '42501' ? 'This account is not an admin (sign out and in again if you just became one).' : 'Could not load the numbers: ' + error.message);
+      $('denied').hidden = true; $('content').hidden = false;
+      $('at').textContent = 'as of ' + new Date(data.at).toLocaleTimeString();
+      const w = data.window, t = data.total;
+      $('windowTiles').replaceChildren(); $('totalTiles').replaceChildren();
+      [[w.new_with_account, 'new accounts'], [w.signed_in_with_account, 'signed in with an account'],
+       [w.translated, 'used the translator'], [w.practised, 'practised'], [w.changed_a_deck, 'created or changed a deck'], [w.took_over_a_deck, 'took over a public deck']]
+        .forEach(([v, l]) => tile($('windowTiles'), v, l));
+      [[t.with_account, 'accounts'], [t.practising, 'people who practised'], [t.decks, 'decks'], [t.public_decks, 'public decks']]
+        .forEach(([v, l]) => tile($('totalTiles'), v, l));
+      const sps = await sp.client.rpc('admin_spell', { p_days: 14 });
+      if (sps.data) {
+        $('spellTiles').replaceChildren();
+        [[sps.data.total.players, 'players'], [sps.data.total.words, 'words solved'], [sps.data.total.players_10_words, 'with 10+ words'], [sps.data.total.players_100_words, 'with 100+ words']]
+          .forEach(([v, l]) => tile($('spellTiles'), v, l));
+        $('spell').replaceChildren(...sps.data.daily.map(d => {
+          const tr = document.createElement('tr');
+          [d.day, d.players, d.words].forEach(v => { const td = document.createElement('td'); td.textContent = v; tr.append(td); });
+          return tr;
+        }));
+      }
+      const vis = await sp.client.rpc('admin_visits', { p_days: 60 });
+      const cutoff = new Date(Date.now() - 14 * 86400000).toISOString().slice(0, 10);
+      const byDay = new Map();
+      for (const r of (vis.data || []).filter(r => r.day > cutoff)) {   // one row per day and site, the two kinds side by side
+        const key = r.day + ' ' + r.site, e = byDay.get(key) || { day: r.day, site: r.site, anonymous: { visitors: 0, visits: 0 }, account: { visitors: 0, visits: 0 } };
+        e[r.kind] = { visitors: r.visitors, visits: r.visits }; byDay.set(key, e);
+      }
+      $('visits').replaceChildren(...[...byDay.values()].map(e => {
+        const tr = document.createElement('tr');
+        [e.day, e.site, e.anonymous.visitors, e.account.visitors, e.anonymous.visits, e.account.visits].forEach(v => { const td = document.createElement('td'); td.textContent = v; tr.append(td); });
+        return tr;
+      }));
+      // events and countries (tools/db/events.sql)
+      const top = (m, n) => [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, v]) => (k || '?') + ' ' + v).join(', ');
+      const cell = (tr, v) => { const td = document.createElement('td'); td.textContent = v; tr.append(td); };
+      const ev = await sp.client.rpc('admin_events', { p_days: 30 });
+      if (ev.data) {
+        const groups = new Map();
+        for (const r of ev.data) {
+          const k = r.event + '|' + r.detail, g = groups.get(k) || { event: r.event, detail: r.detail, n: 0, c: new Map(), z: new Map() };
+          g.n += r.n; g.c.set(r.country, (g.c.get(r.country) || 0) + r.n); g.z.set(r.tz, (g.z.get(r.tz) || 0) + r.n);
+          groups.set(k, g);
+        }
+        $('events').replaceChildren(...[...groups.values()].sort((a, b) => a.event.localeCompare(b.event) || b.n - a.n).map(g => {
+          const tr = document.createElement('tr'); [g.event, g.detail, g.n, top(g.c, 4), top(g.z, 3)].forEach(v => cell(tr, v)); return tr;
+        }));
+        $('eventsMore').textContent = groups.size ? '' : 'No events yet.';
+      } else { $('eventsMore').textContent = 'Not available (run tools/db/events.sql in Supabase).'; }
+      const geo = await sp.client.rpc('admin_geo', { p_days: 30 });
+      if (geo.data) {
+        const by = new Map(); let all = 0;
+        for (const r of geo.data) { const g = by.get(r.country) || { n: 0, z: new Map() }; g.n += r.visits; g.z.set(r.tz, (g.z.get(r.tz) || 0) + r.visits); by.set(r.country, g); all += r.visits; }
+        $('geo').replaceChildren(...[...by.entries()].sort((a, b) => b[1].n - a[1].n).map(([c, g]) => {
+          const tr = document.createElement('tr'); [c, g.n, all ? Math.round(100 * g.n / all) + ' %' : '', top(g.z, 4)].forEach(v => cell(tr, v)); return tr;
+        }));
+      }
+      const tm = await sp.client.rpc('admin_time', { p_days: 14 });
+      const timeOf = new Map();   // site + page -> { n, sec, long }
+      for (const r of tm.data || []) { const k = r.site + ' ' + r.page, t = timeOf.get(k) || { n: 0, sec: 0, long: 0 }; t.n += r.views; t.sec += Number(r.seconds); if (['m1_3', 'm3_10', 'm10_plus'].includes(r.band)) t.long += r.views; timeOf.set(k, t); }
+      const pv = await sp.client.rpc('admin_views', { p_days: 14 });   // page views: needs tools/db/page_views.sql in Supabase
+      if (pv.data) {
+        const pages = new Map(), by = { lang: {}, device: {}, region: {} };
+        let total = 0;
+        for (const r of pv.data) {
+          const key = r.site + ' ' + r.page, e = pages.get(key) || { site: r.site, page: r.page, views: 0, vi: 0, phone: 0, vietnam: 0 };
+          e.views += r.views; if (r.lang === 'vi') e.vi += r.views; if (r.device === 'phone') e.phone += r.views; if (r.region === 'vietnam') e.vietnam += r.views;
+          pages.set(key, e); total += r.views;
+          for (const f of ['lang', 'device', 'region']) by[f][r[f]] = (by[f][r[f]] || 0) + r.views;
+        }
+        const pct = (n, m) => m ? Math.round(100 * n / m) + ' %' : '';
+        $('pages').replaceChildren(...[...pages.values()].sort((a, b) => b.views - a.views).slice(0, 40).map(e => {
+          const tr = document.createElement('tr');
+          const t = timeOf.get(e.site + ' ' + e.page), mean = t && t.n ? (t.sec / t.n >= 90 ? (t.sec / t.n / 60).toFixed(1) + ' min' : Math.round(t.sec / t.n) + ' s') : '';
+          [e.site, e.page, e.views, pct(e.vi, e.views), pct(e.phone, e.views), pct(e.vietnam, e.views), mean, t && t.n ? pct(t.long, t.n) : ''].forEach(v => { const td = document.createElement('td'); td.textContent = v; tr.append(td); });
+          return tr;
+        }));
+        const list = o => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, n]) => k + ' ' + pct(n, total)).join(', ') || 'none';
+        $('pagesMore').textContent = total + ' views. Language: ' + list(by.lang) + '. Device: ' + list(by.device) + '. Region: ' + list(by.region) + '.';
+      } else { $('pagesMore').textContent = 'No page views yet (run tools/db/page_views.sql in Supabase).'; }
+      const hist = await sp.client.rpc('admin_history', { p_days: 60 });
+      const rows = (hist.data || []);   // newest first; one row more than the 60 shown, for the change of the totals of the oldest
+      $('history').replaceChildren(...(rows.length > 60 ? rows.slice(0, 60) : rows).map((r, i) => {
+        const prev = rows[i + 1];
+        const answers = prev ? (r.answers_correct + r.answers_wrong) - (prev.answers_correct + prev.answers_wrong) : null;
+        const right = prev ? r.answers_correct - prev.answers_correct : null;
+        const learned = prev ? r.words_known - prev.words_known : null;
+        const tr = document.createElement('tr');
+        [r.day, r.new_accounts, r.signed_in_accounts, r.practised_users, answers, answers ? Math.round(100 * right / answers) + ' %' : '', learned,
+         r.deck_takeovers, r.translate_users, r.translate_calls].forEach(v => { const td = document.createElement('td'); td.textContent = v === null || v === undefined ? '' : v; tr.append(td); });
+        return tr;
+      }));
+      const tr14 = await sp.client.rpc('admin_translate', { p_days: 14 });
+      if (tr14.data) {
+        const t = tr14.data;
+        $('tdaily').replaceChildren(...t.daily.map(d => {
+          const tr = document.createElement('tr');
+          [d.day, d.calls, d.ok, d.fallback, d.errors, d.failed_tries, d.avg_ms === null ? '' : (d.avg_ms / 1000).toFixed(1), d.p95_ms === null ? '' : (d.p95_ms / 1000).toFixed(1),
+           d.words ? Math.round(100 * d.own_words / d.words) + ' %' : '', d.tokens_in, d.tokens_out].forEach(v => { const td = document.createElement('td'); td.textContent = v; tr.append(td); });
+          return tr;
+        }));
+        const list = rows => rows.map(r => r.k + ' ' + r.n).join(', ') || 'none';
+        $('tmore').textContent = 'Models: ' + list(t.by_model.map(m => ({ k: m.model, n: m.calls }))) + '. Languages: ' + list(t.by_lang.map(l => ({ k: l.lang, n: l.calls })))
+          + '. Results: ' + list(t.by_status.map(x => ({ k: x.status, n: x.calls }))) + '.';
+      }
+      drawCharts(rows, vis.data || []);
+      $('daily').replaceChildren(...data.daily.map(d => {
+        const tr = document.createElement('tr');
+        [d.day, d.new_with_account, d.translate_users, d.translate_calls].forEach(v => { const td = document.createElement('td'); td.textContent = v; tr.append(td); });
+        return tr;
+      }));
+    }
+
+    $('hours').addEventListener('change', load);
+    $('reload').addEventListener('click', load);
+    const state = await Admin.check(sp);
+    if (state === 'admin') { allowed = true; load(); }
+    else denied(state === 'signin' ? 'Sign in with your admin account to see the statistics.' : 'This account is not an admin.');
+  });
+</script>
+</body>
+</html>

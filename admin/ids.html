@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>IDS renderer</title>
+  <link rel="stylesheet" href="../vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="../vendor/bootstrap-icons/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="../css/site.css">
+  <script src="../js/navigation.js"></script>
+  <script src="../js/kage-engine.min.js"></script>
+  <script src="../js/ids-render.js"></script>
+  <style>
+    .note { color: var(--bs-secondary-color); font-size: .9rem; }
+    .cmp { display: flex; flex-wrap: wrap; gap: 1rem; margin: 1rem 0; }
+    .cmp figure { margin: 0; text-align: center; }
+    .cmp figcaption { font-size: .85rem; color: var(--bs-secondary-color); }
+    .box { width: 10rem; height: 10rem; border: 1px solid var(--bs-border-color); border-radius: .5rem; display: flex; align-items: center; justify-content: center; background: var(--bs-body-bg); }
+    .box svg { width: 100%; height: 100%; }
+    .box.text { font-size: 1.1rem; word-break: break-all; padding: .5rem; }
+    .mix { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; max-width: 32rem; margin-top: .75rem; }
+    .mix input[type=range] { flex: 1 1 10rem; }
+    .mix output { min-width: 3.5rem; font-variant-numeric: tabular-nums; }
+    .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: .5rem; }
+    .gallery button { border: 1px solid var(--bs-border-color); border-radius: .5rem; background: var(--bs-body-bg); padding: .3rem; color: inherit; }
+    .gallery button:hover { border-color: var(--bs-body-color); }
+    .gallery .pair { display: flex; justify-content: center; gap: .2rem; }
+    .gallery .pair span { width: 3.6rem; height: 3.6rem; display: inline-flex; }
+    .gallery .pair svg { width: 100%; height: 100%; }
+    .gallery small { display: block; font-size: .75rem; color: var(--bs-secondary-color); word-break: break-all; }
+  </style>
+</head>
+<body>
+<main class="container py-4">
+  <h1 class="h3"><span data-vi="Vẽ chuỗi IDS">IDS renderer</span></h1>
+  <p class="note">Any IDS sequence (Ideographic Description Sequence) drawn by <code>js/ids-render.js</code>, laid out by a web service (the Edge Function ids_render).
+    Left: the drawing of the Bookshelf until now (whole glyphs in fixed halves). Middle: every part read live from GlyphWiki, none of our data
+    (also what happens to a part that our data does not have yet).</p>
+  <div class="input-group" style="max-width: 32rem">
+    <input id="ids" class="form-control form-control-lg" value="⿰氵⿱宀子" aria-label="IDS" spellcheck="false">
+    <button id="go" class="btn btn-cinnabar"><span data-vi="Vẽ">Draw</span></button>
+  </div>
+  <div class="mix">
+    <label for="mix"><span data-vi="Thiết lập thử">Test setting</span></label>
+    <input type="range" id="mix" min="0" max="100" step="5" value="0" aria-describedby="mixNote">
+    <output id="mixOut">Auto</output>
+    <button id="mixAuto" class="btn btn-sm btn-pill btn-quiet"><span data-vi="Tự động">Auto</span></button>
+  </div>
+  <p class="note" id="mixNote">A test setting of the layout (0–100 %); Auto is what the renderer uses. Changes "New" and the examples
+    (a sequence that is a character of its own keeps its glyph).</p>
+  <div class="cmp">
+    <figure><div class="box" id="old"></div><figcaption><span data-vi="Trước đây">Before</span></figcaption></figure>
+    <figure><div class="box" id="gw"></div><figcaption><span data-vi="Chỉ GlyphWiki">Only GlyphWiki</span></figcaption></figure>
+    <figure><div class="box" id="new"></div><figcaption><span data-vi="Mới">New</span></figcaption></figure>
+  </div>
+  <p class="note" id="msg"></p>
+  <h2 class="h5 mt-4"><span data-vi="Ví dụ">Examples</span></h2>
+  <p class="note">IDS sequences of the Bookshelf and a few made-up ones; before | new. A click puts it in the field.</p>
+  <div class="gallery" id="gallery"></div>
+</main>
+<script>
+  // the drawing of the Bookshelf until now (chunom/js/shelf.js): whole GlyphWiki glyphs in fixed boxes, read live from GlyphWiki
+  const Old = (() => {
+    const FULL = [0, 0, 200, 200];
+    const BOX = { '⿰': [[0, 0, 100, 200], [100, 0, 200, 200]], '⿱': [[0, 0, 200, 100], [0, 100, 200, 200]],
+      '⿲': [[0, 0, 67, 200], [67, 0, 133, 200], [133, 0, 200, 200]], '⿳': [[0, 0, 200, 67], [0, 67, 200, 133], [0, 133, 200, 200]],
+      '⿴': [FULL, [50, 50, 150, 150]], '⿵': [FULL, [50, 70, 150, 200]], '⿶': [FULL, [50, 0, 150, 130]], '⿷': [FULL, [70, 50, 200, 150]],
+      '⿸': [FULL, [70, 70, 200, 200]], '⿹': [FULL, [0, 70, 130, 200]], '⿺': [FULL, [70, 0, 200, 130]], '⿻': [FULL, FULL] };
+    const cache = {}, pending = {};
+    const name = (ch) => 'u' + ch.codePointAt(0).toString(16);
+    function load(n) {
+      return pending[n] ||= fetch('https://glyphwiki.org/api/glyph?name=' + n).then((r) => r.json()).then((j) => {
+        if (!j || !j.data) throw 0; cache[n] = j.data;
+        return Promise.all(j.data.split('$').map((l) => l.split(':')).filter((f) => f[0] === '99' && f[7]).map((f) => load(f[7].split('@')[0])));
+      });
+    }
+    function compose(t, buhin, parts, key) {
+      if (t.ch !== undefined) { parts[name(t.ch)] = 1; return name(t.ch); }
+      buhin[key] = t.args.map((a, i) => '99:0:0:' + ((BOX[t.op] || [])[i] || FULL).join(':') + ':' + compose(a, buhin, parts, key + '_' + i)).join('$');
+      return key;
+    }
+    return async function (ids) {
+      const t = IdsRender.parse(ids); if (!t || t.ch !== undefined) return '';
+      const buhin = {}, parts = {}, top = compose(t, buhin, parts, 'x');
+      await Promise.all(Object.keys(parts).map(load));
+      const k = new Kage(); k.kShotai = k.kMincho;
+      Object.keys(cache).forEach((n) => k.kBuhin.push(n, cache[n])); Object.keys(buhin).forEach((n) => k.kBuhin.push(n, buhin[n]));
+      const p = new Kage.Polygons(); k.makeGlyph(p, top);
+      return p.generateSVG().replace(/fill="black"/g, 'fill="currentColor"').replace('<svg ', '<svg fill="currentColor" ');
+    };
+  })();
+
+  const $ = (id) => document.getElementById(id);
+  let mix = null;   // null = Auto (the renderer's default), else 0–1
+  const opts = (o) => Object.assign({ size: '100%' }, mix == null ? {} : { mix: mix }, o || {});
+  async function show() {
+    const ids = $('ids').value.trim();
+    history.replaceState(null, '', '?ids=' + encodeURIComponent(ids));
+    $('msg').textContent = ''; $('new').innerHTML = ''; $('old').innerHTML = ''; $('gw').innerHTML = '';
+    const notes = [];
+    try {
+      const r = await IdsRender.draw(ids, opts());
+      $('new').innerHTML = r.svg;
+      if (r.fromGlyphWiki) notes.push(r.fromGlyphWiki + ' part(s) not in our data: read from GlyphWiki.');
+      if (r.missing) notes.push(r.missing + ' part(s) without data, not on GlyphWiki either.');
+    } catch (e) { notes.push(String(e.message || e)); }
+    $('msg').textContent = notes.join(' ');
+    IdsRender.draw(ids, opts({ onlyGlyphWiki: true, wholeChar: false })).then((r) => { $('gw').innerHTML = r.svg || '—'; }).catch(() => { $('gw').textContent = '—'; });
+    Old(ids).then((s) => { $('old').innerHTML = s; }).catch(() => { $('old').textContent = '—'; });
+  }
+  $('go').addEventListener('click', show);
+  function setMix(v) {
+    mix = v; $('mixOut').textContent = v == null ? 'Auto' : Math.round(v * 100) + ' %';
+    $('mixAuto').disabled = v == null;
+    show(); drawGallery();
+  }
+  $('mix').addEventListener('input', () => { $('mixOut').textContent = $('mix').value + ' %'; });
+  $('mix').addEventListener('change', () => setMix($('mix').value / 100));
+  $('mixAuto').addEventListener('click', () => setMix(null));
+  $('mixAuto').disabled = true;
+  $('ids').addEventListener('keydown', (e) => { if (e.key === 'Enter') show(); });
+  const q = new URLSearchParams(location.search).get('ids'); if (q) $('ids').value = q;
+  show();
+
+  const EXAMPLES = ['⿰氵⿱宀子', '⿱艹⿰亻尔', '⿵門⿱日一', '⿺辶⿱山水', '⿰⿱人上𡿨', '⿰⿱罒𪜀異', '⿰⿳䒑人朩老', '⿰ソ帛', '⿰個里', '⿱宀⿰女女',
+    '⿴囗⿱十口', '⿸广⿰木木', '⿰口⿱艹⿰亻尔', '⿲亻言寸', '⿳亠口小', '⿰⿻丨二丶', '⿰㫗月', '⿱⿰丿丿⿰十十', '⿰金⿱山⿰石石', '⿹勹⿱十口', '⿰⿱宀竜下', '⿰口⿱免⺀', '⿰扌⿱白工', '⿱⿰牙攵正'];
+  const galleryNew = [];
+  function drawGallery() {
+    galleryNew.forEach(([ids, n]) => IdsRender.draw(ids, opts()).then((r) => { n.innerHTML = r.svg; }).catch(() => {}));
+  }
+  (async () => {
+    for (const ids of EXAMPLES) {
+      const b = document.createElement('button'), pair = document.createElement('span'), o = document.createElement('span'), n = document.createElement('span');
+      pair.className = 'pair'; pair.append(o, n); b.append(pair); const s = document.createElement('small'); s.textContent = ids; b.append(s);
+      b.addEventListener('click', () => { $('ids').value = ids; show(); scrollTo(0, 0); });
+      $('gallery').append(b);
+      galleryNew.push([ids, n]);
+      IdsRender.draw(ids, opts()).then((r) => { n.innerHTML = r.svg; }).catch(() => {});
+      Old(ids).then((x) => { o.innerHTML = x; }).catch(() => {});
+    }
+  })();
+</script>
+</body>
+</html>

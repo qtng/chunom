@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Translator data</title>
+  <link rel="stylesheet" href="../vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="../css/site.css">
+  <script src="../js/navigation.js"></script>
+  <script src="../vendor/supabase/supabase.min.js"></script>
+  <script src="../js/supabase.js"></script>
+  <script src="../js/login.js"></script>
+  <script src="admin.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <style>
+    body { background: #f7efdc; color: var(--bs-body-color); }
+    h1, h2 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; }
+    h2 { margin-top: 2rem; font-size: 1.3rem; border-bottom: 1px solid var(--bs-border-color); padding-bottom: .25rem; }
+    .note { color: var(--bs-secondary-color); font-size: .85rem; }
+    table { background: var(--bs-body-bg); font-size: .9rem; }
+    th { font-weight: 600; color: var(--bs-secondary-color); }
+    td, th { text-align: right; white-space: nowrap; } td:first-child, th:first-child { text-align: left; }
+    td.l, th.l { text-align: left; }
+    td.han { font-family: var(--font-cjk); font-size: 1.3rem; }   /* the Nôm font of the translator */
+    td.l b { background: var(--bs-warning-bg-subtle); border-radius: .25rem; padding: 0 .2rem; }   /* the word of the gap inside its sentence */
+    .chart { background: var(--bs-body-bg); border: 2px solid var(--ink); border-radius: .55rem; box-shadow: 0 2px 0 var(--ink); padding: .6rem .8rem .4rem; }
+    .chart h3 { font-size: .95rem; font-weight: 600; margin: 0 0 .3rem; }
+    .chart div { position: relative; height: 15rem; }
+  </style>
+</head>
+<body>
+<main class="container py-4" style="max-width: 56rem">
+  <h1>Translator data</h1>
+  <p class="note"><a href="index.html">Admin</a> · <a href="stats.html">Statistics</a> · <a href="models.html">Gemini models</a></p>
+  <p class="note" id="account"></p>
+  <div id="denied" class="alert alert-warning" hidden></div>
+
+  <div id="content" hidden>
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+      <label for="days" class="me-1">Last</label>
+      <select id="direction" class="form-select form-select-sm w-auto" aria-label="Direction">
+        <option value="qn_to_nom" selected>Quốc Ngữ → Chữ Nôm</option><option value="nom_to_qn">Chữ Nôm → Quốc Ngữ (draft)</option>
+      </select>
+      <select id="days" class="form-select form-select-sm w-auto">
+        <option value="1">24 hours</option><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option><option value="365">1 year</option>
+      </select>
+      <button type="button" class="btn btn-sm btn-quiet" id="reload">Reload</button>
+      <span class="note ms-2" id="at"></span>
+    </div>
+
+    <h2>Languages of the free translation</h2>
+    <p class="note">"-" = no translation was asked for.</p>
+    <div class="table-responsive">
+      <table class="table table-sm mb-0">
+        <thead><tr><th>Language</th><th>Translations</th><th>Share</th><th>OK</th><th>Fallback</th><th>Errors</th><th>Errors %</th><th>Average s</th><th>Own characters</th></tr></thead>
+        <tbody id="langs"></tbody>
+      </table>
+    </div>
+    <div class="chart mt-3"><h3>Translations per day and language</h3><div><canvas id="chLang"></canvas></div></div>
+
+    <h2>Language and model</h2>
+    <div class="table-responsive">
+      <table class="table table-sm mb-0">
+        <thead><tr><th>Language</th><th class="l">Model that answered</th><th>Translations</th><th>Errors</th><th>Fallback</th><th>Whole call average s</th></tr></thead>
+        <tbody id="langModel"></tbody>
+      </table>
+    </div>
+
+    <h2>Words that are missing in the dictionary</h2>
+    <div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="noAdmin" checked><label class="form-check-label" for="noAdmin">Without admins (your own tests): for both tables and the number</label></div>
+    <p class="note">For these words (in the direction Chữ Nôm → Quốc Ngữ: the Chữ Nôm word and the reading the model gave, "?" = it knew none) the model had to use a character of its own, because the dictionary had none or none that fitted. <span id="gapSummary"></span></p>
+    <p class="d-flex flex-wrap gap-2"><button type="button" class="btn btn-sm btn-quiet" id="csvRows">Download as CSV</button> <a class="btn btn-sm btn-quiet" href="https://chunom.org/chunom/translate.html">Open the translator</a></p>
+
+    <h3 class="h6">Most frequent</h3>
+    <div class="table-responsive">
+      <table class="table table-sm mb-0">
+        <thead><tr><th>Word</th><th class="l">Character the model chose</th><th>Times</th><th class="l">The dictionary has</th></tr></thead>
+        <tbody id="gaps"></tbody>
+      </table>
+    </div>
+
+    <h3 class="h6 mt-4">Newest, with the surrounding words <span class="note">(2 on each side only from users who agreed to help improve the model, otherwise 1)</span></h3>
+    <div class="table-responsive">
+      <table class="table table-sm mb-0">
+        <thead><tr><th class="l">Time</th><th class="l">In the sentence</th><th class="l">As characters</th></tr></thead>
+        <tbody id="recent"></tbody>
+      </table>
+    </div>
+    <p class="d-flex flex-wrap gap-2 align-items-center mt-2"><button type="button" class="btn btn-sm btn-quiet" id="moreRecent">Show 50 more</button> <span class="note" id="recentCount"></span></p>
+
+    <hr class="mt-4">
+    <p class="note mb-1"><b>Definitions</b> (tools/db/translate_log.sql)</p>
+    <p class="note mb-1"><b>Missing word:</b> a word for which the model gave a character of its own (or "?" when it knew none) because the list of the page had no suitable character. "The dictionary has: nothing" = no character at all for this word, "n characters" = it has some, but none fitted. In the newest list the word is marked, with the words before and after it (2 on each side if the user has the switch "Help improve the model" on, else 1; fewer or nothing there = the word is near the start or end of the sentence). Only these words are stored, not the whole sentence. Words that cannot be Quốc Ngữ (a syllable that is not onset + 1 to 3 vowels + one of the endings c, ch, m, n, ng, nh, p, t, e.g. no vowel, a consonant between two vowels, f, j, w, z, or another script) are not stored; this catches names, English words, addresses and Chinese text, but not every foreign word (since 16 Oct 2026).</p>
+    <p class="note mb-1"><b>Language:</b> the language of the free translation that was asked for. <b>Errors</b> = no answer (busy, over quota, ...). <b>Fallback</b> = the model's answer was unusable twice. <b>Own characters</b> = share of the words that are missing in the dictionary. Recorded since 16 Oct 2026.</p>
+  </div>
+</main>
+
+<script>
+  window.addEventListener('DOMContentLoaded', async () => {
+    const $ = id => document.getElementById(id);
+    const sp = new SupabaseService();
+    await sp.init();
+    QattLogin.status(sp, $('account'), '[Sign in] with your admin account.', '[Đăng nhập] bằng tài khoản quản trị.');
+    const denied = text => { $('content').hidden = true; $('denied').hidden = false; $('denied').textContent = text; };
+    const sec = ms => ms === null || ms === undefined ? '' : (ms / 1000).toFixed(1);
+    const pct = (a, b) => b ? Math.round(100 * a / b) + ' %' : '';
+    // cells: values, or { v, cls } for a class
+    const fill = (id, rows) => $(id).replaceChildren(...rows.map(cells => {
+      const tr = document.createElement('tr');
+      cells.forEach(c => { const td = document.createElement('td'); const o = c !== null && typeof c === 'object' ? c : { v: c }; td.textContent = o.v === null || o.v === undefined ? '' : o.v; if (o.cls) td.className = o.cls; tr.append(td); });
+      return tr;
+    }));
+    const COLORS = ['#a8362a', '#3b6ea5', '#2e7d4f', '#d08a2e', '#7b6c58', '#8a5ba8', '#2b8a8a', '#c0638f', '#6b7b2a', '#4a4a8a', '#a86b2a', '#999999'];
+    let chart = null;
+    function drawLang(daily) {
+      if (typeof Chart === 'undefined') return;
+      Chart.defaults.font.family = 'system-ui, -apple-system, sans-serif'; Chart.defaults.color = '#2b2118';
+      const days = [...new Set(daily.map(d => d.day))].sort(), langs = [...new Set(daily.map(d => d.lang))];
+      if (chart) chart.destroy();
+      chart = new Chart($('chLang'), { type: 'bar', data: { labels: days.map(d => d.slice(5)), datasets: langs.map((l, i) => ({ label: l, stack: 'l', backgroundColor: COLORS[i % COLORS.length] + 'cc', borderColor: COLORS[i % COLORS.length], borderWidth: 2,
+        data: days.map(d => { const r = daily.find(x => x.day === d && x.lang === l); return r ? r.calls : 0; }) })) },
+        options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } } },
+          scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } } } });
+    }
+
+    const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+    const dict = n => n === 0 ? 'nothing' : n + (n === 1 ? ' character' : ' characters');
+    // the sentence part: word before, the word (marked), word after
+    function sentence(before, word, after) {
+      const td = el('td', 'l');
+      if (before) td.append(before + ' ');
+      td.append(el('b', '', word));
+      if (after) td.append(' ' + after);
+      return td;
+    }
+    const csvDownload = (name, header, rows) => {
+      const q = v => '"' + String(v === null || v === undefined ? '' : v).replace(/"/g, '""') + '"';
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob(['\ufeff' + [header.join(',')].concat(rows.map(r => r.map(q).join(','))).join('\n')], { type: 'text/csv;charset=utf-8' }));
+      a.download = name; a.click(); URL.revokeObjectURL(a.href);
+    };
+
+    let allowed = false;
+    async function load() {
+      if (!allowed) return;
+      const days = Number($('days').value), dir = $('direction').value;
+      const [lang, list] = await Promise.all([sp.client.rpc('admin_languages', { p_days: days, p_direction: dir }), sp.client.rpc('admin_gap_export', { p_days: days, p_direction: dir })]);
+      const error = lang.error || list.error;
+      if (error) return denied(error.code === '42501' ? 'This account is not an admin (sign out and in again if you just became one).' : 'Could not load the numbers: ' + error.message);
+      $('denied').hidden = true; $('content').hidden = false;
+      $('at').textContent = 'as of ' + new Date().toLocaleTimeString();
+
+      const L = lang.data, total = L.by_lang.reduce((n, r) => n + r.calls, 0);
+      fill('langs', L.by_lang.map(r => [r.lang, r.calls, pct(r.calls, total), r.ok, r.fallback, r.errors, pct(r.errors, r.calls), sec(r.avg_ms), pct(r.own_words, r.words)]));
+      fill('langModel', L.by_lang_model.map(r => [r.lang, { v: r.model, cls: 'l' }, r.calls, r.errors, r.fallback, sec(r.avg_ms)]));
+      drawLang(L.daily);
+
+      // Chữ Nôm → Quốc Ngữ: the table has the Chữ Nôm word in word_char and the reading of the model in word_qn: turned around so that the word comes first, as above
+      recentRows = dir === 'nom_to_qn' ? list.data.map(r => ({ ...r, word_qn: r.word_char, word_char: r.word_qn, ctx_qn: r.ctx_chars, ctx_chars: r.ctx_qn })) : list.data;   // all rows of the time (at most 5000), newest first: the list below shows them 50 at a time, the CSV has all
+      shown = PAGE;
+      showGaps();
+      showRecent();
+    }
+    const PAGE = 50;
+    let recentRows = [], shown = PAGE;
+    function showGaps() {   // the number and the table of the most frequent words, made in the browser from the rows (the box leaves the admins out)
+      const rows = recentRows.filter(r => !($('noAdmin').checked && r.is_admin)), byWord = new Map();
+      for (const r of rows) {
+        const w = byWord.get(r.word_qn) || { word: r.word_qn, n: 0, options: 0, chars: new Map() };
+        w.n++; w.options = Math.max(w.options, r.n_options || 0); w.chars.set(r.word_char, (w.chars.get(r.word_char) || 0) + 1);
+        byWord.set(r.word_qn, w);
+      }
+      $('gapSummary').textContent = rows.length ? rows.length + ' times in this time, ' + byWord.size + ' different words.' + (recentRows.length >= 5000 ? ' (of the newest 5000)' : '') : 'None in this time.';
+      const table = [];
+      for (const w of [...byWord.values()].sort((a, b) => b.n - a.n).slice(0, 200)) for (const [c, n] of w.chars) table.push({ word: w.word, ch: c, n, options: w.options });
+      table.sort((a, b) => b.n - a.n);
+      fill('gaps', table.map(r => [r.word, { v: r.ch, cls: 'l han' }, r.n, { v: dict(r.options), cls: 'l' }]));
+    }
+    function showRecent() {   // the newest list; the calls of admins are marked in the data, here they are hidden if the box is checked
+      const rows = recentRows.filter(r => !($('noAdmin').checked && r.is_admin));
+      $('recent').replaceChildren(...rows.slice(0, shown).map(r => {
+        const tr = el('tr');
+        const around = (list, idx) => [list.slice(0, idx - 1).join(' '), list[idx - 1], list.slice(idx).join(' ')];   // before, the word of the gap, after
+        tr.append(el('td', 'l', new Date(r.at).toLocaleString() + (r.is_admin ? ' (admin)' : '')), sentence(...around(r.ctx_qn, r.idx)), sentence(...around(r.ctx_chars, r.idx)));
+        tr.lastChild.classList.add('han');
+        return tr;
+      }));
+      $('moreRecent').hidden = shown >= rows.length;
+      $('recentCount').textContent = rows.length ? 'showing ' + Math.min(shown, rows.length) + ' of ' + rows.length + (recentRows.length >= 5000 ? ' (the newest 5000 are loaded)' : '') : 'none in this time';
+    }
+
+    $('csvRows').addEventListener('click', async () => {
+      const data = recentRows;
+      csvDownload('missing-words.csv', ['time', 'word', 'character_chosen', 'characters_in_dictionary', 'context_words', 'context_characters', 'index_of_the_word_in_the_context', 'position_in_sentence', 'words_in_sentence', 'model', 'admin'],
+        data.map(r => [r.at, r.word_qn, r.word_char, r.n_options, (r.ctx_qn || []).join(' | '), (r.ctx_chars || []).join(' | '), r.idx, r.pos, r.n_words, r.model, r.is_admin ? 'yes' : '']));
+    });
+    $('days').addEventListener('change', load);
+    $('direction').addEventListener('change', load);
+    $('noAdmin').addEventListener('change', () => { shown = PAGE; showGaps(); showRecent(); });
+    $('moreRecent').addEventListener('click', () => { shown += PAGE; showRecent(); });
+    $('reload').addEventListener('click', load);
+    const state = await Admin.check(sp);
+    if (state === 'admin') { allowed = true; load(); }
+    else denied(state === 'signin' ? 'Sign in with your admin account to see the translator data.' : 'This account is not an admin.');
+  });
+</script>
+</body>
+</html>

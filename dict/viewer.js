@@ -568,7 +568,7 @@ export class DictionaryViewer {
 		const { ui, config: c } = this;
 
 		ui.number.value = page;
-		if (ui.markLink) ui.markLink.href = `https://qatt.org/admin/view.html?f=dict-index&p=admin/mark.html#${page}`;
+		if (ui.markLink) ui.markLink.href = `/chunom/admin/view.html?f=dict-index&p=admin/mark.html#${page}`;
 		ui.prev.disabled = ui.prev2.disabled = page <= this.min;
 		ui.next.disabled = ui.next2.disabled = page >= this.max;
 		document.title = `${c.short} · p. ${page} | Chunom.org`;

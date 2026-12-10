@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Gemini models</title>
+  <link rel="stylesheet" href="../vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="../css/site.css">
+  <script src="../js/navigation.js"></script>
+  <script src="../vendor/supabase/supabase.min.js"></script>
+  <script src="../js/supabase.js"></script>
+  <script src="../js/login.js"></script>
+  <script src="admin.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <style>
+    body { background: #f7efdc; color: var(--bs-body-color); }
+    h1, h2 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; }
+    h2 { margin-top: 2rem; font-size: 1.3rem; border-bottom: 1px solid var(--bs-border-color); padding-bottom: .25rem; }
+    .note { color: var(--bs-secondary-color); font-size: .85rem; }
+    table { background: var(--bs-body-bg); font-size: .9rem; }
+    th { font-weight: 600; color: var(--bs-secondary-color); }
+    td, th { text-align: right; white-space: nowrap; } td:first-child, th:first-child { text-align: left; }
+    .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: 1rem; }
+    .chart { background: var(--bs-body-bg); border: 2px solid var(--ink); border-radius: .55rem; box-shadow: 0 2px 0 var(--ink); padding: .6rem .8rem .4rem; }
+    .chart h3 { font-size: .95rem; font-weight: 600; margin: 0 0 .3rem; }
+    .chart div { position: relative; height: 15rem; }
+  </style>
+</head>
+<body>
+<main class="container py-4" style="max-width: 56rem">
+  <h1>Gemini models</h1>
+  <p class="note"><a href="index.html">Admin</a> · <a href="stats.html">Statistics</a> · <a href="translator.html">Translator data</a></p>
+  <p class="note" id="account"></p>
+  <div id="denied" class="alert alert-warning" hidden></div>
+
+  <div id="content" hidden>
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+      <label for="days" class="me-1">Last</label>
+      <select id="direction" class="form-select form-select-sm w-auto" aria-label="Direction">
+        <option value="qn_to_nom" selected>Quốc Ngữ → Chữ Nôm</option><option value="nom_to_qn">Chữ Nôm → Quốc Ngữ (draft)</option>
+      </select>
+      <select id="days" class="form-select form-select-sm w-auto">
+        <option value="1">24 hours</option><option value="7" selected>7 days</option><option value="30">30 days</option><option value="90">90 days</option><option value="180">6 months</option>
+      </select>
+      <button type="button" class="btn btn-sm btn-quiet" id="reload">Reload</button>
+      <span class="note ms-2" id="at"></span>
+    </div>
+
+    <h2>Tries per model</h2>
+    <p class="note">Every time the function asks a model counts as one try. A translation can need several (the next model is asked when one fails).</p>
+    <div class="table-responsive">
+      <table class="table table-sm mb-0">
+        <thead><tr><th>Model</th><th>Tries</th><th>Worked</th><th>Over quota (429)</th><th>Overloaded (503)</th><th>Other</th><th>Average s</th><th>Median s</th><th>95% s</th><th>Tokens in</th><th>Tokens out</th><th>Last try</th></tr></thead>
+        <tbody id="tries"></tbody>
+      </table>
+    </div>
+
+    <h2>Answers</h2>
+    <p class="note">The translations that a model answered: how long the whole call took (with the tries before) and how often the model chose a character of its own instead of one from the list.</p>
+    <div class="table-responsive">
+      <table class="table table-sm mb-0">
+        <thead><tr><th>Model</th><th>Translations</th><th>Whole call average s</th><th>Words</th><th>Own characters</th><th>Fallback</th></tr></thead>
+        <tbody id="answers"></tbody>
+      </table>
+    </div>
+
+    <h2>Over time</h2>
+    <div class="charts">
+      <div class="chart"><h3>Outcome of the tries per model</h3><div><canvas id="chOutcome"></canvas></div></div>
+      <div class="chart"><h3>Average time of a working try per day (s)</h3><div><canvas id="chTime"></canvas></div></div>
+    </div>
+
+    <hr class="mt-4">
+    <p class="note mb-1"><b>Definitions</b> (tools/db/translate_log.sql)</p>
+    <p class="note mb-1"><b>Try:</b> one request of the function to one model of Gemini. <b>Worked</b> = status 200. <b>Over quota</b> = 429, the key has no more requests for that model at the moment (the model is skipped for a minute afterwards). <b>Overloaded</b> = 503, the model has too much demand. <b>Other</b> = every other status and tries without an answer. The times are those of working tries.</p>
+    <p class="note mb-1"><b>Translation:</b> one call of the translator page. <b>Whole call</b> = from the request to the answer, including tries that failed before. <b>Own characters</b> = share of the words for which the model gave a character that is not in the list of the page. <b>Fallback</b> = the model's answer was unusable twice and the page got the first option of every syllable.</p>
+    <p class="note mb-1">Tries are recorded since the function version of 16 Oct 2026, translations a few hours earlier. No text of a sentence and no user is stored.</p>
+  </div>
+</main>
+
+<script>
+  window.addEventListener('DOMContentLoaded', async () => {
+    const $ = id => document.getElementById(id);
+    const sp = new SupabaseService();
+    await sp.init();
+    QattLogin.status(sp, $('account'), '[Sign in] with your admin account.', '[Đăng nhập] bằng tài khoản quản trị.');
+    const denied = text => { $('content').hidden = true; $('denied').hidden = false; $('denied').textContent = text; };
+    const sec = ms => ms === null || ms === undefined ? '' : (ms / 1000).toFixed(1);
+    const fill = (id, rows) => $(id).replaceChildren(...rows.map(cells => {
+      const tr = document.createElement('tr');
+      cells.forEach(v => { const td = document.createElement('td'); td.textContent = v === null || v === undefined ? '' : v; tr.append(td); });
+      return tr;
+    }));
+    const pct = (a, b) => b ? Math.round(100 * a / b) + ' %' : '';
+
+    const COLORS = ['#a8362a', '#3b6ea5', '#2e7d4f', '#d08a2e', '#7b6c58', '#8a5ba8'];
+    const charts = {};
+    function draw(id, config) {
+      if (typeof Chart === 'undefined') return;
+      Chart.defaults.font.family = 'system-ui, -apple-system, sans-serif'; Chart.defaults.color = '#2b2118';
+      if (charts[id]) charts[id].destroy();
+      charts[id] = new Chart($(id), { ...config, options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+        plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } } }, ...config.options } });
+    }
+
+    let allowed = false;
+    async function load() {
+      if (!allowed) return;
+      const { data, error } = await sp.client.rpc('admin_models', { p_days: Number($('days').value), p_direction: $('direction').value });
+      if (error) return denied(error.code === '42501' ? 'This account is not an admin (sign out and in again if you just became one).' : 'Could not load the numbers: ' + error.message);
+      $('denied').hidden = true; $('content').hidden = false;
+      $('at').textContent = 'as of ' + new Date().toLocaleTimeString();
+
+      fill('tries', data.tries.map(t => [t.model, t.tries, pct(t.ok, t.tries), t.quota, t.overloaded, t.other, sec(t.avg_ms), sec(t.p50_ms), sec(t.p95_ms), t.avg_tokens_in, t.avg_tokens_out,
+        t.last_at ? new Date(t.last_at).toLocaleString() : '']));
+      fill('answers', data.answers.map(a => [a.model, a.calls, sec(a.avg_call_ms), a.words, pct(a.own_words, a.words), a.fallback]));
+
+      draw('chOutcome', { type: 'bar', data: { labels: data.tries.map(t => t.model), datasets: [
+        { label: 'Worked', data: data.tries.map(t => t.ok), backgroundColor: '#2e7d4fcc', borderColor: '#2e7d4f', borderWidth: 2 },
+        { label: 'Over quota (429)', data: data.tries.map(t => t.quota), backgroundColor: '#d08a2ecc', borderColor: '#d08a2e', borderWidth: 2 },
+        { label: 'Overloaded (503)', data: data.tries.map(t => t.overloaded), backgroundColor: '#a8362acc', borderColor: '#a8362a', borderWidth: 2 },
+        { label: 'Other', data: data.tries.map(t => t.other), backgroundColor: '#7b6c58cc', borderColor: '#7b6c58', borderWidth: 2 }] },
+        options: { scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } } } });
+
+      const days = [...new Set(data.daily.map(d => d.day))].sort(), models = [...new Set(data.daily.map(d => d.model))];
+      draw('chTime', { type: 'line', data: { labels: days.map(d => d.slice(5)), datasets: models.map((m, i) => ({ label: m, spanGaps: true, borderColor: COLORS[i % COLORS.length], backgroundColor: COLORS[i % COLORS.length],
+        borderWidth: 2, pointRadius: 3, tension: .2, data: days.map(d => { const r = data.daily.find(x => x.day === d && x.model === m); return r && r.avg_ms !== null ? r.avg_ms / 1000 : null; }) })) },
+        options: { scales: { x: { grid: { display: false } }, y: { beginAtZero: true } } } });
+    }
+
+    $('days').addEventListener('change', load);
+    $('direction').addEventListener('change', load);
+    $('reload').addEventListener('click', load);
+    const state = await Admin.check(sp);
+    if (state === 'admin') { allowed = true; load(); }
+    else denied(state === 'signin' ? 'Sign in with your admin account to see the models.' : 'This account is not an admin.');
+  });
+</script>
+</body>
+</html>

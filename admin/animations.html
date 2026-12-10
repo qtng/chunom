@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quốc Âm Tân Tự – intro</title>
+<meta name="description" content="How Quốc Âm Tân Tự writes a Vietnamese syllable: an onset and a rhyme join into one character.">
+<meta name="robots" content="noindex">
+<link href="../vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+<link href="../css/site.css" rel="stylesheet">
+<script src="/chunom/js/navigation.js"></script>
+<script src="/chunom/js/parser.js"></script>
+<script src="/chunom/js/qatt.js"></script>
+<script src="/chunom/js/qatt-text.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/animejs@4.5.0/dist/bundles/anime.umd.min.js"></script>
+<style>
+  .intro { max-width: 40rem; margin: 0 auto; padding: 2.5rem 1rem 3rem; text-align: center; }
+  .intro h1 { font-family: Georgia, serif; font-weight: 400; font-size: clamp(1.9rem, 6vw, 2.8rem); margin-bottom: .3rem; }
+  .intro .lead { color: var(--muted, #6c757d); margin-bottom: 1.5rem; }
+  .stage { position: relative; margin: 0 auto; width: min(18rem, 70vw); aspect-ratio: 1; display: grid; place-items: center; }
+  .stage::before { content: ""; position: absolute; inset: 8%; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--accent, #c0392b) 14%, transparent), transparent 70%); opacity: 0; transition: opacity .6s; }
+  .stage.glow::before { opacity: 1; }
+  .stage tt { font-size: min(9rem, 36vw); line-height: 1; }
+  .stage svg { stroke-width: 2.2px; }
+  .stage use { transform-box: view-box; }
+  .part-onset { color: #2a7fb8; }
+  .part-rhyme { color: #c0392b; }
+  .part-tone { color: #d08a12; }
+  .spelling { font-size: clamp(1.6rem, 6vw, 2.2rem); font-family: Georgia, serif; min-height: 3.2rem; display: flex; justify-content: center; align-items: baseline; gap: .4rem; }
+  .spelling span { opacity: .15; transition: opacity .4s, color .6s; }
+  .spelling span.on { opacity: 1; }
+  .spelling .plus { font-size: .7em; color: var(--muted, #6c757d); }
+  .spelling .word { margin-left: .4rem; font-weight: 600; }
+  .legend { display: flex; justify-content: center; gap: 1.2rem; font-size: .9rem; color: var(--muted, #6c757d); margin: .6rem 0 1.6rem; }
+  .legend i { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; margin-right: .35rem; vertical-align: baseline; }
+  .intro-actions { display: flex; justify-content: center; gap: .6rem; flex-wrap: wrap; }
+  .show { max-width: 44rem; margin: 2.5rem auto 0; display: grid; gap: 1.6rem; }
+  .show-card { border: 1px solid color-mix(in srgb, currentColor 16%, transparent); border-radius: 1rem; background: color-mix(in srgb, currentColor 4%, transparent); padding: 1rem 1rem 1.2rem; text-align: center; overflow: hidden; }
+  .show-card h2 { font-family: Georgia, serif; font-weight: 400; font-size: 1.25rem; margin: .1rem 0 .6rem; }
+  .show-card canvas { width: 100%; height: 21rem; display: block; touch-action: none; }
+  .show-card .cap { min-height: 2.2rem; font-family: Georgia, serif; font-size: 1.5rem; }
+  .qg { font-family: "Pen Medium", "Pen", sans-serif; line-height: 1; }
+  /* the slot machine */
+  .reels { display: flex; justify-content: center; gap: .8rem; margin: .4rem 0 1rem; }
+  .reel { position: relative; width: 5.6rem; height: 7rem; overflow: hidden; border-radius: .7rem; background: var(--bs-body-bg, #fff); border: 2px solid color-mix(in srgb, currentColor 35%, transparent); box-shadow: inset 0 0 1rem rgba(0,0,0,.25); }
+  .reel::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(rgba(0,0,0,.45), transparent 28%, transparent 72%, rgba(0,0,0,.45)); }
+  .reel .strip { will-change: transform; }
+  .reel .strip div { height: 7rem; display: grid; place-items: center; font-size: 4.6rem; }
+  .reel:nth-child(1) { color: #2a7fb8; } .reel:nth-child(2) { color: #c0392b; } .reel:nth-child(3) { color: #d08a12; }
+  .slot-out { height: 8.4rem; position: relative; }
+  .slot-out .qg { font-size: 6.4rem; display: inline-block; }
+  .pop { animation: pop .8s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes pop { 0% { transform: scale(.2) rotate(-12deg); opacity: 0; filter: blur(6px); } 100% { transform: none; opacity: 1; filter: none; } }
+  .ring { position: absolute; left: 50%; top: 50%; width: 1rem; height: 1rem; margin: -.5rem; border-radius: 50%; border: 3px solid #d08a12; pointer-events: none; animation: ring .9s ease-out forwards; }
+  @keyframes ring { to { transform: scale(14); opacity: 0; } }
+  .scr { background: radial-gradient(ellipse at 50% 40%, #1d1a28, #07080d 75%); color: #f3ede2; border-color: #2a2738; }
+  .scr h2 { color: #f3ede2; }
+  .scr-stage { position: relative; aspect-ratio: 16 / 10; max-width: 36rem; margin: 0 auto; }
+  .scr-slide { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; opacity: 0; }
+  .scr-row { display: flex; justify-content: center; }
+  .scr-slide p { margin: .2em .45em; line-height: 1; white-space: nowrap; font-size: clamp(1.5rem, 6.4vw, 2.5rem); font-family: "Pen Medium", "Pen", sans-serif; }
+  .scr-slide p { position: relative; }
+  .scr-slide p .px { position: absolute; inset: 0; opacity: 0; pointer-events: none; font-family: sans-serif; }
+  .scr-stage.short { aspect-ratio: 16 / 5; }
+  .scr-slide.stack { display: grid; place-items: center; }
+  .scr-slide.stack > * { grid-area: 1 / 1; }
+  .scr-slide p.solo { font-size: clamp(2rem, 8vw, 3.4rem); margin: 0 .35em; }
+  .show-card:not(.scr) .scr-slide p.latin { font: italic 600 clamp(2rem, 8vw, 3.4rem)/1.1 var(--boho-serif, "Cormorant Garamond", Georgia, serif); }
+  .scr-slide p.latin { font-family: Georgia, "Pen Medium", serif; }   /* the scrambled letters in the Latin phase are still QATT syllables */
+  .host { display: grid; place-items: center; min-height: 15.5rem; }
+  .namehost { display: flex; justify-content: center; gap: clamp(.4rem, 2vw, 1.2rem); perspective: 700px; min-height: 10rem; cursor: pointer; }
+  .name2-ctl { display: flex; justify-content: center; gap: .6rem; margin-top: .6rem; }
+  .name2-ctl input { max-width: 7rem; text-align: center; }
+  .name2-rng, .scr-rng { display: block; max-width: 22rem; margin: .8rem auto 0; }
+  .scr-cfg { max-width: 36rem; margin: .9rem auto 0; text-align: left; font-size: .9rem; }
+  .scr-cfg-head { display: flex; align-items: center; gap: .5rem; margin-bottom: .4rem; }
+  .scr-cfg-head .spacer { flex: 1; }
+  .scr-ent { display: grid; grid-template-columns: 15% 1fr 2.6rem; align-items: center; gap: .5rem; padding: .45rem 0; border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent); }
+  .scr-ent .ttl { grid-column: 1 / -1; display: flex; align-items: center; gap: .4rem; font-size: .8rem; min-width: 0; }
+  .scr-ent .ttl b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .scr-ent .ttl button { padding: 0 .4rem; line-height: 1.3; }
+  .scr-ent .opt { display: flex; gap: .25rem; min-width: 0; align-items: stretch; }
+  .scr-ent .opt input[type=color] { flex: 1; min-width: 0; width: auto; height: auto; padding: 0; border: 0; background: none; cursor: pointer; }
+  .scr-ent .opt select { flex: 1; min-width: 0; padding: .1rem .2rem; font-size: .75rem; background-image: none; }
+  .scr-ent .rngs { display: grid; gap: .1rem; }
+  .scr-ent .rngs label { display: grid; grid-template-columns: 3.6rem 1fr; align-items: center; gap: .4rem; margin: 0; font-size: .8rem; }
+  .scr-ent .rngs output { text-align: right; white-space: nowrap; }
+  .scr-ent .rngs input { margin: 0; }
+  .nchar { text-align: center; position: relative; }
+  .nchar .n3 { position: absolute; inset: 0; opacity: 0; }
+  .nchar .qg { font-size: clamp(3rem, 14vw, 5.4rem); }
+  .nchar small { display: block; font-family: Georgia, serif; opacity: .6; }
+  @media (prefers-reduced-motion: reduce) { .pop, .ring { animation: none; } }
+</style>
+</head>
+<body>
+<main class="intro">
+  <h1><span data-vi="Âm đầu + vần = âm tiết">Onset + rhyme = syllable</span></h1>
+  <p class="lead"><span data-vi="Hai phần ghép lại thành một chữ.">Two parts join into one character.</span></p>
+
+  <div class="stage" id="stage"><tt id="glyph"></tt></div>
+  <div class="spelling" id="spelling" aria-live="polite"></div>
+  <div class="legend">
+    <span><i style="background:#2a7fb8"></i><span data-vi="Âm đầu">Onset</span></span>
+    <span><i style="background:#c0392b"></i><span data-vi="Vần">Rhyme</span></span>
+    <span><i style="background:#d08a12"></i><span data-vi="Thanh">Tone</span></span>
+  </div>
+
+  <div class="intro-actions">
+    <button class="btn btn-quiet btn-pill" id="pause"><span data-vi="Tạm dừng">Pause</span></button>
+    <a class="btn btn-cinnabar btn-pill" href="/spell.html"><span data-vi="Thử chơi Đánh vần!">Try Spell it!</span></a>
+  </div>
+
+  <div class="show">
+
+    <section class="show-card" data-run="slot">
+      <h2><span data-vi="Quay số">Spin</span></h2>
+      <div class="reels"><div class="reel"><div class="strip" id="r0"></div></div><div class="reel"><div class="strip" id="r1"></div></div><div class="reel"><div class="strip" id="r2"></div></div></div>
+      <div class="slot-out" id="slotOut"></div>
+      <button class="btn btn-cinnabar btn-pill" id="spin"><span data-vi="Quay!">Spin!</span></button>
+    </section>
+
+    <section class="show-card" data-run="brush">
+      <h2><span data-vi="Bút lông">Brush</span></h2>
+      <canvas id="brush"></canvas>
+    </section>
+
+
+    <section class="show-card" data-run="draw"><h2><span data-vi="Nét vẽ">Line drawing</span></h2><div class="host" id="drawHost"></div><div class="cap" id="drawCap"></div></section>
+    <section class="show-card scr" data-run="scramble"><h2><span data-vi="Xáo chữ">Scramble</span></h2>
+      <div class="scr-stage" id="scrStage">
+        <div class="scr-slide" id="scr1"></div><div class="scr-slide" id="scr2"></div><div class="scr-slide" id="scr3"></div>
+      </div></section>
+    <section class="show-card scr" data-run="scramble2"><h2><span data-vi="Xáo chữ, rút gọn">Scramble, short</span></h2>
+      <div class="scr-stage short"><div class="scr-slide"></div></div>
+      <label class="scr-rng"><span><span data-vi="Tốc độ">Speed</span>: <output>100%</output></span><input type="range" class="form-range" min="25" max="400" step="5" value="100" aria-label="Speed"></label>
+    </section>
+    <section class="show-card scr" data-run="scramble4"><h2><span data-vi="Xáo chữ, một dòng">Scramble, one line</span></h2>
+      <div class="scr-stage short"><div class="scr-slide"></div></div>
+      <div class="scr-cfg">
+        <div class="scr-cfg-head"><b data-vi="Các chữ hiện ra">What is shown</b><span class="note" id="scr4Total"></span><span class="spacer"></span>
+          <button type="button" class="btn btn-quiet btn-sm btn-pill" id="scr4Reset"><span data-vi="Đặt lại">Reset</span></button>
+          <button type="button" class="btn btn-cinnabar btn-sm btn-pill" id="scr4Add"><span data-vi="Thêm">Add</span> +</button></div>
+        <div id="scr4List"></div>
+      </div>
+      <label class="scr-rng"><span><span data-vi="Tốc độ">Speed</span>: <output>100%</output></span><input type="range" class="form-range" min="25" max="400" step="5" value="100" aria-label="Speed"></label>
+    </section>
+    <section class="show-card" data-run="name"><h2><span data-vi="Tên">Name</span></h2><div class="namehost" id="nameHost"></div></section>
+    <section class="show-card" data-run="name2"><h2><span data-vi="Tên, hai chữ">Name, two characters</span></h2>
+      <div class="namehost" id="name2Host"></div>
+      <div class="name2-ctl">
+        <input type="text" class="form-control form-control-sm" id="name2A" value="quốc" aria-label="1" autocomplete="off" spellcheck="false">
+        <input type="text" class="form-control form-control-sm" id="name2B" value="âm" aria-label="2" autocomplete="off" spellcheck="false">
+        <input type="text" class="form-control form-control-sm" id="name2C" value="tự" aria-label="3" autocomplete="off" spellcheck="false">
+      </div>
+      <label class="name2-rng"><span><span data-vi="Vòng quay">Turn</span>: <output id="name2Val">25%</output></span><input type="range" class="form-range" id="name2Rng" min="0" max="100" value="25"></label>
+      <label class="name2-rng"><span><span data-vi="Tốc độ quay">Speed of the turn</span>: <output id="name2SpdVal">300%</output></span><input type="range" class="form-range" id="name2Spd" min="25" max="1000" step="5" value="300"></label>
+      <label class="name2-rng"><span><span data-vi="Thời gian chờ">Wait before the turn</span>: <output id="name2WaitVal">1.0 s</output></span><input type="range" class="form-range" id="name2Wait" min="0" max="3000" step="100" value="1000"></label>
+      <label class="name2-rng"><span><span data-vi="Thời gian chuyển mờ">Cross-fade</span>: <output id="name2FadeVal">0.2 s</output></span><input type="range" class="form-range" id="name2Fade" min="100" max="2000" step="100" value="200"></label>
+      <label class="name2-rng"><span><span data-vi="Khoảng cách">Distance</span>: <output id="name2DistVal">20 px</output></span><input type="range" class="form-range" id="name2Dist" min="0" max="300" step="5" value="20"></label>
+    </section>
+  </div>
+</main>
+<script>
+  // The words of the show: [onset, rhyme] as written in Quốc Ngữ. First single words, then a family: one rhyme, changing onsets.
+  const SHOW = [
+    { words: [['x', 'a'], ['b', 'án'], ['t', 'ốt'], ['ng', 'ười'], ['m', 'ẹ']] },
+    { family: true, words: [['b', 'an'], ['c', 'an'], ['l', 'an'], ['m', 'an'], ['t', 'an'], ['đ', 'an']] },
+  ];
+  const parser = new VietnameseParser();
+  const qatt = new Qatt();
+  const $ = id => document.getElementById(id);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  let paused = false, resume = null;
+  const gate = async ms => { await wait(ms); while (paused) await new Promise(r => resume = r); };
+
+  // the <use> elements of a character, sorted by what they stand for
+  function parts(svg, code) {
+    const onset = code.split(',')[0];
+    const out = { frame: [], onset: [], rhyme: [], tone: [] };
+    svg.querySelectorAll('use').forEach(u => {
+      const id = u.getAttribute('href').slice(1);
+      if (id === 'square') out.frame.push(u);
+      else if (/^q[ts]\d$/.test(id)) out.tone.push(u);
+      else if (onset !== '_' && id.startsWith('v2-' + onset.replace('w', '') + '-') && !id.endsWith('-medial')) out.onset.push(u);
+      else out.rhyme.push(u);
+    });
+    return out;
+  }
+
+  const anim = (els, frames, opts) => Promise.all(els.map(e => e.animate(frames, { fill: 'both', easing: 'cubic-bezier(.2,.8,.2,1)', ...opts }).finished));
+  const from = (dx, dy) => [{ opacity: 0, transform: reduce ? 'none' : `translate(${dx}px, ${dy}px)` }, { opacity: 1, transform: 'none' }];
+
+  async function play([on, rh], family, first, last) {
+    const word = on + rh;
+    const parsed = parser.parse(word);
+    const code = parsed && parsed.qatt;
+    if (!code) return;
+    const tone = +code.split(',')[3] || 0;
+    qatt.render(code, $('glyph'));
+    const svg = $('glyph').querySelector('svg');
+    const p = parts(svg, code);
+    p.onset.forEach(u => u.classList.add('part-onset'));
+    p.rhyme.forEach(u => u.classList.add('part-rhyme'));
+    p.tone.forEach(u => u.classList.add('part-tone'));
+    const all = [...p.onset, ...p.rhyme, ...p.tone];
+    all.forEach(u => u.style.opacity = 0);
+    $('stage').classList.remove('glow');
+
+    const sp = $('spelling');
+    sp.innerHTML = `<span class="part-onset">${on}</span><span class="plus">+</span><span class="part-rhyme">${rh}</span><span class="plus">=</span><span class="word">${word}</span>`;
+    const [sOn, , sRh, , sWord] = sp.children;
+    sp.querySelectorAll('.plus').forEach(s => s.classList.add('on'));
+
+    const keepRhyme = family && !first;   // in the family the rhyme stays, only the onset comes
+    if (keepRhyme) { p.rhyme.forEach(u => u.style.opacity = 1); sRh.classList.add('on'); }
+    await gate(250);
+    sOn.classList.add('on');
+    await anim(p.onset, from(-70, 0), { duration: 900 });
+    await gate(200);
+    if (!keepRhyme) {
+      sRh.classList.add('on');
+      await anim(p.rhyme, from(70, 0), { duration: 900 });
+      await gate(200);
+    }
+    if (tone) await anim(p.tone, from(0, -45), { duration: 700, easing: 'cubic-bezier(.3,1.6,.5,1)' });
+    // the fusion: the colours flow into one ink, the word is read
+    await gate(250);
+    $('stage').classList.add('glow');
+    sWord.classList.add('on');
+    all.forEach(u => u.animate([{ color: getComputedStyle(u).color }, { color: 'currentColor' }], { duration: 900, fill: 'forwards', delay: 300 }));
+    all.forEach(u => u.classList.remove('part-onset', 'part-rhyme', 'part-tone'));
+    await gate(family ? 1600 : 2400);
+    if (!family || last) await anim([svg], [{ opacity: 1 }, { opacity: 0 }], { duration: 400 });
+    else await anim(p.onset, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: reduce ? 'none' : 'translate(0, 40px)' }], { duration: 450 });
+  }
+
+  async function loop() {
+    for (;;) for (const act of SHOW) for (let i = 0; i < act.words.length; i++)
+      await play(act.words[i], act.family, i === 0, i === act.words.length - 1);
+  }
+
+  $('pause').addEventListener('click', () => {
+    paused = !paused;
+    $('pause').firstElementChild.dataset.vi = paused ? 'Phát' : 'Tạm dừng';
+    $('pause').firstElementChild.textContent = paused ? 'Play' : 'Pause';
+    document.getAnimations().forEach(a => paused ? a.pause() : a.play());
+    if (!paused && resume) { resume(); resume = null; }
+  });
+  loop();
+</script>
+<script>
+(() => {
+  // ---- shared: the strokes of a syllable as points, taken from the SVG paths of qatt.js
+  const COL = { onset: [42, 127, 184], rhyme: [192, 57, 43], tone: [208, 138, 18] };
+  const rgb = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+  const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+  const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+  const easeOut = t => 1 - Math.pow(1 - clamp(t), 3);
+  const easeIO = t => (t = clamp(t)) < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const inkOf = () => (getComputedStyle(document.body).color.match(/\d+/g) || [40, 30, 20]).slice(0, 3).map(Number);
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function strokesOf(code, step) {
+    const holder = document.createElement('div');
+    qatt.render(code, holder);
+    const svg = holder.querySelector('svg');
+    const p = parts(svg, code);
+    const out = {};
+    for (const k of ['onset', 'rhyme', 'tone']) {
+      out[k] = [];
+      for (const u of p[k]) {
+        const path = qatt._getDefById(u.getAttribute('href').slice(1));
+        if (!path) continue;
+        const len = path.getTotalLength();
+        let cur = [];
+        for (let l = 0; l <= len; l += step) {
+          const q = path.getPointAtLength(l), pt = [q.x, q.y];
+          if (cur.length && Math.hypot(pt[0] - cur[cur.length - 1][0], pt[1] - cur[cur.length - 1][1]) > step * 2.5) { out[k].push(cur); cur = []; }
+          cur.push(pt);
+        }
+        if (cur.length) out[k].push(cur);
+      }
+    }
+    return out;
+  }
+  const codeOf = w => { const r = parser.parse(w); return r && r.qatt; };
+
+  // a canvas that keeps its size in pixels, and a loop that runs only while its card is on screen
+  function stage(card, canvas, draw) {
+    const ctx = canvas.getContext('2d');
+    let vis = false, W = 0, H = 0, t0 = performance.now();
+    const fit = () => { const r = canvas.getBoundingClientRect(), d = devicePixelRatio || 1; W = r.width; H = r.height; canvas.width = W * d; canvas.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); };
+    new ResizeObserver(fit).observe(canvas); fit();
+    new IntersectionObserver(e => { vis = e[0].isIntersecting; if (vis) t0 = performance.now() - (stage.t || 0); }, { threshold: .1 }).observe(card);
+    let last = performance.now();
+    const frame = now => { if (vis && !document.hidden) { ctx.clearRect(0, 0, W, H); draw(ctx, W, H, now - last, now); } last = now; requestAnimationFrame(frame); };
+    requestAnimationFrame(frame);
+  }
+  const box = (W, H) => { const Hc = Math.min(H * .72, W * .62 * 15 / 13), Wc = Hc * 13 / 15; return { Hc, Wc, x: (W - Wc) / 2, y: (H - Hc) / 2 }; };
+  const place = (b, pt, dx = 0) => [b.x + (pt[0] + 12.5) / 125 * b.Wc + dx, b.y + (pt[1] + 12.5) / 125 * b.Hc];
+
+  // ================= 2. brush: the strokes are written one by one by a glowing tip, then a seal
+  const WORDS2 = ['quốc', 'âm', 'tân', 'tự'];
+  const brush = (() => {
+    const card = document.querySelector('[data-run=brush]'), canvas = $('brush');
+    let n = -1, segs = [], total = 0, t = 1e9, word = '', T = 0;
+    const MS = 11, GAP = 160;
+    function next() {
+      n = (n + 1) % WORDS2.length; word = WORDS2[n];
+      const st = strokesOf(codeOf(word), 1.4);
+      segs = []; total = 0;
+      for (const k of ['onset', 'rhyme', 'tone']) for (const s of st[k]) { segs.push({ k, pts: s, start: total }); total += s.length * MS + GAP; }
+      T = total + 3600; t = 0;
+    }
+    stage(card, canvas, (ctx, W, H, dt) => {
+      if (reduced) t = total + 1500 || 4000; else t += dt;
+      if (t > T || !segs.length) next();
+      const b = box(W, H), ink = inkOf(), done = clamp((t - (total + 200)) / 700);
+      ctx.lineCap = ctx.lineJoin = 'round';
+      let tip = null;
+      for (const sg of segs) {
+        const k = clamp((t - sg.start) / MS | 0, 0, sg.pts.length - 1);
+        if (t < sg.start) continue;
+        const col = mix(COL[sg.k], ink, done);
+        for (let i = 1; i <= k; i++) {
+          const a = place(b, sg.pts[i - 1]), c = place(b, sg.pts[i]), s = i / sg.pts.length;
+          const w = b.Hc * (.009 + .011 * Math.sin(Math.PI * Math.min(1, s * 1.15)) + .004 * (1 - s));
+          ctx.strokeStyle = rgb(col, .13); ctx.lineWidth = w * 1.9; ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...c); ctx.stroke();
+          ctx.strokeStyle = rgb(col, .95); ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...c); ctx.stroke();
+        }
+        if (k < sg.pts.length - 1 || t - sg.start < sg.pts.length * MS + 80) tip = { p: place(b, sg.pts[k]), col };
+      }
+      if (tip && t < total) {
+        const g = ctx.createRadialGradient(...tip.p, 0, ...tip.p, 26); g.addColorStop(0, rgb(tip.col, .85)); g.addColorStop(1, rgb(tip.col, 0));
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(...tip.p, 26, 0, 6.283); ctx.fill();
+      }
+      // the seal
+      const se = clamp((t - (total + 700)) / 450);
+      if (se > 0) {
+        const sz = b.Hc * .2 * (1 + (1 - easeOut(se)) * .8), x = b.x + b.Wc * 1.02, y = b.y + b.Hc * .95 - sz;
+        ctx.save(); ctx.globalAlpha = se; ctx.translate(x + sz / 2, y + sz / 2); ctx.rotate(-.06);
+        ctx.fillStyle = '#b8332a'; ctx.beginPath(); ctx.roundRect(-sz / 2, -sz / 2, sz, sz, sz * .12); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.font = `${sz * .42}px Georgia, serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(word, 0, 0);
+        ctx.restore();
+      }
+      if (t > T - 700) { canvas.style.opacity = clamp((T - t) / 700); } else canvas.style.opacity = 1;
+    });
+  })();
+
+  // ================= 3. slot machine: onset, rhyme and tone reels, then the character and the voice
+  const slot = (() => {
+    const POOL = ['bán', 'xa', 'tốt', 'người', 'mẹ', 'lan', 'cá', 'nhà', 'hoa', 'sách', 'sông', 'núi', 'mèo', 'gió', 'đẹp', 'thương', 'trời', 'nước', 'tôi', 'bạn', 'tân', 'chữ'];
+    const toneGlyph = n => String.fromCodePoint(0xF0000 + 155 + n);
+    const TONE_N = { 0: 1, 2: 2, 3: 3, 4: 4, 1: 5, 5: 6, 6: 7, 7: 8 };
+    const items = POOL.map(w => { const c = codeOf(w); if (!c) return null; const [o, r, , t] = c.split(','); return { w, c, o, r, t: +t || 0 }; }).filter(Boolean);
+    const uniq = (f) => [...new Map(items.map(i => [f(i).key, f(i)])).values()];
+    const reels = [
+      { el: $('r0'), list: uniq(i => ({ key: i.o, g: QattText.syllable(i.o + ',,,0') })) },
+      { el: $('r1'), list: uniq(i => ({ key: i.r, g: QattText.syllable(',' + i.r + ',,0') })) },
+      { el: $('r2'), list: [0, 1, 2, 3, 4, 5, 6, 7].map(t => ({ key: String(t), g: toneGlyph(TONE_N[t]) })) },
+    ];
+    const LAP = 3;
+    reels.forEach(r => { r.pos = 0; r.el.innerHTML = Array.from({ length: LAP }, () => r.list.map(x => `<div class="qg">${x.g}</div>`).join('')).join(''); });
+    const out = $('slotOut'), btn = $('spin');
+    let busy = false;
+    const h = () => reels[0].el.firstElementChild.getBoundingClientRect().height;
+    const setPos = (r, idx, animate, ms) => {
+      r.el.style.transition = animate ? `transform ${ms}ms cubic-bezier(.12,.8,.2,1.04)` : 'none';
+      r.el.style.transform = `translateY(${-idx * h()}px)`;
+    };
+    reels.forEach(r => setPos(r, 0, false));
+    function show(it) {
+      out.innerHTML = '';
+      const g = document.createElement('div'); g.className = 'qg pop'; g.textContent = QattText.syllable(it.c); out.append(g);
+      const ring = document.createElement('i'); ring.className = 'ring'; out.append(ring);
+      const w = document.createElement('div'); w.className = 'cap'; w.textContent = it.w; out.append(w);
+      g.style.display = 'block'; g.style.fontSize = '5.2rem'; g.style.margin = '0 auto';
+      try { const u = new SpeechSynthesisUtterance(it.w); u.lang = 'vi-VN'; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
+    }
+    async function spin() {
+      if (busy) return; busy = true; out.innerHTML = '';
+      const it = items[Math.floor(Math.random() * items.length)];
+      const keys = [it.o, it.r, String(it.t)];
+      reels.forEach((r, i) => {
+        const idx = r.list.findIndex(x => x.key === keys[i]);
+        r.el.style.transition = 'none'; r.el.style.transform = `translateY(${-(r.pos % r.list.length) * h()}px)`; r.el.offsetWidth;
+        const target = r.list.length * (LAP - 1) + idx;
+        r.pos = idx; setPos(r, target, true, 1800 + i * 700);
+      });
+      await new Promise(r => setTimeout(r, 1800 + 2 * 700 + 250));
+      show(it); busy = false;
+    }
+    btn.addEventListener('click', spin);
+    new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { o.disconnect(); setTimeout(spin, 500); } }, { threshold: .6 }).observe(document.querySelector('[data-run=slot]'));
+  })();
+
+})();
+</script>
+<script>
+// anime.js effects (https://animejs.com) with QATT glyphs: line drawing, springy letters, scramble text
+(() => {
+  const A = window.anime;
+  if (!A) return;
+  const { animate, stagger, svg, createTimeline } = A;
+  const COLORS = { onset: '#2a7fb8', rhyme: '#c0392b', tone: '#d08a12' };
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const codeOf = w => { const r = parser.parse(w); return r && r.qatt; };
+
+  // the path data of a syllable by part, from the SVG definitions of qatt.js
+  function dOf(code) {
+    const h = document.createElement('div');
+    qatt.render(code, h);
+    const p = parts(h.querySelector('svg'), code), o = {};
+    for (const k of ['onset', 'rhyme', 'tone']) o[k] = p[k].map(u => qatt._getDefById(u.getAttribute('href').slice(1))).filter(Boolean).map(e => e.getAttribute('d')).join(' ');
+    return o;
+  }
+  const NS = 'http://www.w3.org/2000/svg';
+  const mk = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent && parent.append(e); return e; };
+  function glyphSvg(host, width = 15) {   // a box like the one of qatt.js: 13 wide to 15 high
+    host.innerHTML = '';
+    const s = mk('svg', { viewBox: '-12.5 -12.5 125 125', preserveAspectRatio: 'none', fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'stroke-width': 3.4 }, host);
+    s.style.cssText = `width:${width * 13 / 15}rem;height:${width}rem;overflow:visible`;
+    return s;
+  }
+  // runs the loop only while the card is on screen
+  function whenVisible(el) {
+    let vis = false, wake = null;
+    new IntersectionObserver(e => { vis = e[0].isIntersecting; if (vis && wake) { wake(); wake = null; } }, { threshold: .25 }).observe(el);
+    return async () => { while (!vis || document.hidden) await new Promise(r => { wake = r; setTimeout(r, 600); }); };
+  }
+  const card = n => document.querySelector(`[data-run=${n}]`);
+
+  // 1. line drawing: createDrawable draws every stroke in turn
+  (async () => {
+    const host = $('drawHost'), ok = whenVisible(card('draw')), words = ['quốc', 'âm', 'tân', 'tự', 'người', 'mẹ'];
+    for (let n = 0; ; n = (n + 1) % words.length) {
+      await ok();
+      const d = dOf(codeOf(words[n])), s = glyphSvg(host, 14), els = [];
+      for (const k of ['onset', 'rhyme', 'tone']) if (d[k]) els.push(mk('path', { d: d[k], stroke: COLORS[k], class: 'draw-' + k }, s));
+      $('drawCap').textContent = '';
+      const dr = svg.createDrawable(els);
+      await animate(dr, { draw: ['0 0', '0 1'], duration: reduced ? 1 : 1100, delay: stagger(reduced ? 0 : 650), ease: 'inOutSine' });
+      $('drawCap').textContent = words[n];
+      animate(els, { stroke: getComputedStyle(document.body).color, duration: 900, ease: 'inOutQuad' });
+      animate(s, { scale: [1, 1.06, 1], duration: 900, ease: 'outElastic(1, .5)' });
+      await sleep(1800);
+      await animate(dr, { draw: ['0 1', '1 1'], duration: 700, delay: stagger(120), ease: 'inQuad' });
+    }
+  })();
+
+  // 5. springy letters: the name flies in, then waves
+  (() => {
+    const host = $('nameHost'), ok = whenVisible(card('name'));
+    const NAME = ['quốc', 'âm', 'tân', 'tự'], els = [];
+    for (const w of NAME) {
+      const d = document.createElement('div'); d.className = 'nchar';
+      d.innerHTML = `<div class="qg"></div><small></small>`; d.firstChild.textContent = QattText.word(w, parser) || ''; d.lastChild.textContent = w;
+      host.append(d); els.push(d);
+    }
+    let tl = null;
+    function play() {
+      tl && tl.pause();
+      tl = createTimeline({ defaults: { ease: 'outBack(2.2)' } });
+      tl.add(els, { translateY: [-220, 0], rotateX: [100, 0], rotateZ: [() => A.utils.random(-60, 60), 0], scale: [.2, 1], opacity: [0, 1], duration: 1100 }, stagger(160))
+        .add(els, { translateY: [0, -18, 0], duration: 900, ease: 'inOutSine' }, stagger(110, { start: 400 }))
+        .add(els, { rotateY: [0, 360], duration: 1400, ease: 'outQuad' }, stagger(140, { start: 400 }));
+    }
+    host.addEventListener('click', play);
+    (async () => { for (;;) { await ok(); play(); await sleep(7000); } })();
+  })();
+
+  // 5b. a copy of 5 with two characters (typed in the fields) and a slider: how far the turn goes (0 to 100% of the full turn; the count starts where the turn starts)
+  (() => {
+    const host = $('name2Host'), ok = whenVisible(card('name2')), rng = $('name2Rng'), inA = $('name2A'), inB = $('name2B'), inC = $('name2C'), spd = $('name2Spd'), wt = $('name2Wait'), fd = $('name2Fade'), dist = $('name2Dist');
+    let els = [], tl = null, gap = 0;
+    function build() {
+      host.textContent = ''; els = []; host.style.gap = dist.value + 'px'; $('name2DistVal').textContent = dist.value + ' px';
+      for (const w of [inA.value.trim(), inB.value.trim()]) {
+        const d = document.createElement('div'); d.className = 'nchar';
+        d.innerHTML = `<div class="qg"></div><small></small>`; d.firstChild.textContent = (w && QattText.word(w, parser)) || ''; d.lastChild.textContent = w;
+        host.append(d); els.push(d);
+      }
+      els[0].insertAdjacentHTML('beforeend', '<div class="n3"><div class="qg"></div><small></small></div>');   // the third character, laid over the first
+      const r = els.map(e => e.getBoundingClientRect()); gap = r[1].left + r[1].width / 2 - (r[0].left + r[0].width / 2);   // distance of the centres
+    }
+    function play() {
+      tl && tl.pause();
+      const f = +rng.value / 100, D = 1400 * 100 / +spd.value, W = 1300 + +wt.value, M = Math.max(D * f, 30), FADE = +fd.value * D / 1400;   // D: the full turn (a slower speed, a longer turn and fade), W: the start of the turn (after the fly-in and the wait), M: the move together
+      $('name2Val').textContent = rng.value + '%'; $('name2SpdVal').textContent = spd.value + '%'; $('name2WaitVal').textContent = (wt.value / 1000).toFixed(1) + ' s'; $('name2FadeVal').textContent = (fd.value / 1000).toFixed(1) + ' s';
+      tl = createTimeline({ defaults: { ease: 'outBack(2.2)' } });
+      tl.add(els, { translateY: [-220, 0], rotateX: [100, 0], rotateZ: [() => A.utils.random(-60, 60), 0], scale: [.2, 1], opacity: [0, 1], duration: 1100 }, stagger(160))
+        .add(els, { translateY: [0, -18, 0], duration: 900, ease: 'inOutSine' }, stagger(110, { start: 400 }))
+        .add(els, { rotateY: [0, 360], duration: D, ease: 'outQuad' }, W)
+        .add(els, { translateX: (e, i) => [0, i ? -gap / 2 : gap / 2], duration: M, ease: 'outQuad' }, W)   // the turn starts when the fly-in and the wait are over, the move together with it; the two meet when the slider value of the time is reached
+        .call(() => {   // they overlap: the first fades into the third character and the second fades out, the turn goes on to the end
+          const w = inC.value.trim(), ov = els[0].querySelector('.n3'), q = els[0].children;
+          ov.children[0].textContent = (w && QattText.word(w, parser)) || ''; ov.children[1].textContent = w;
+          const o = { duration: FADE, ease: 'inOutSine' };
+          animate([q[0], q[1], els[1]], { opacity: 0, ...o }); animate(ov, { opacity: 1, ...o });
+        }, W + M - FADE / 2);
+    }
+    const again = () => { build(); play(); };
+    rng.addEventListener('input', again); spd.addEventListener('input', again); wt.addEventListener('input', again); fd.addEventListener('input', again); dist.addEventListener('input', again); inA.addEventListener('input', again); inB.addEventListener('input', again); inC.addEventListener('input', again);
+    host.addEventListener('click', again);
+    build();
+    (async () => { await ok(); play(); })();
+  })();
+
+  // 6. scramble text (the effect of Julian Garnier's CodePen "Anime.js Scramble Text timeline", MIT): the letters flicker through random QATT syllables before they settle.
+  // The QATT glyphs lie outside the BMP (two UTF-16 units), which scrambleText would cut in half; so it scrambles one private-use letter per syllable
+  // (U+E000...) in a hidden copy of every text, and the page shows the same text with the real glyphs.
+  (() => {
+    if (!A.scrambleText) return;
+    const SC = A.scrambleText, root = card('scramble'), st = $('scrStage');
+    const POOL = 'quốc âm tân tự người nước việt nam nhà bạn tôi đẹp trời gió hoa sách chữ nôm thơ lòng thương xuân hạ thu đông sáng chiều đêm sông núi biển cá gà mèo'.split(' ');
+    const rev = [], reg = new Map();
+    const tok = glyph => { if (!reg.has(glyph)) { reg.set(glyph, String.fromCharCode(0xE000 + rev.length)); rev.push(glyph); } return reg.get(glyph); };
+    const toks = phrase => phrase.split(' ').map(w => tok(QattText.word(w, parser) || w)).join(' ');   // 'quốc âm' -> one letter per syllable
+    const show = t => [...t].map(c => { const k = c.charCodeAt(0) - 0xE000; return k >= 0 && k < rev.length ? rev[k] : c; }).join('');
+    const GL = POOL.map(w => toks(w));
+    const CHARS = GL.join(''), CUR = GL.slice(0, 3).join('');   // the cursor of the reveal wave: three syllables, not block characters (the Pen font has no blocks, no ASCII)
+    const pick = () => GL[Math.floor(Math.random() * GL.length)];
+    const cell = (text, cls, color) => { const p = document.createElement('p'); if (cls) p.className = cls; if (color) p.style.color = color; p.innerHTML = '<span class="vis"></span><span class="px"></span>'; p.lastChild.textContent = text; p.firstChild.textContent = show(text); return p; };
+    const s1 = $('scr1'), s2 = $('scr2'), s3 = $('scr3');
+    [2, 3, 4, 5, 4, 3, 2].forEach((n, r) => { const row = document.createElement('div'); row.className = 'scr-row'; for (let i = 0; i < n; i++) row.append(cell(pick(), r === 3 && i === 2 ? 'center' : '')); s1.append(row); });
+    const COL = ['#2a9fd8', '#e0524a', '#e0a020', '#5fc77a', '#c07ad8'];
+    let ci = 0;
+    [['quốc âm', 'tân tự'], ['người nước việt', 'nam'], ['âm đầu', 'vần', 'thanh']].forEach(words => { const row = document.createElement('div'); row.className = 'scr-row'; words.forEach(w => row.append(cell(toks(w), '', COL[ci++ % COL.length]))); s2.append(row); });
+    s3.innerHTML = ''; const endRow = document.createElement('div'); endRow.className = 'scr-row'; const end = cell(' ', 'latin end'); endRow.append(end); s3.append(endRow);
+    const center = s1.querySelector('p.center');
+    const mirror = () => st.querySelectorAll('p').forEach(p => { const t = show(p.lastChild.textContent); if (p.firstChild.textContent !== t) p.firstChild.textContent = t; });
+    const tl = A.createTimeline({ loop: true, autoplay: false, onUpdate: mirror });
+    const px = sel => sel + ' .px';
+    tl.add('#scr1', { opacity: { to: 1, duration: 250, ease: 'linear' }, scale: [{ from: .75, to: 1, duration: 1500, ease: 'inOut(3.5)' }] });
+    tl.add('#scr1 p.center', { scale: { from: 3 }, color: { from: '#ffd84a', to: '#f3ede2' } }, '<<');
+    tl.add(px('#scr1 p.center'), { innerHTML: SC({ chars: CHARS, text: toks('quốc'), override: ' ', ease: 'inQuad', duration: 500, from: 'center', cursor: CUR }) }, '<<');
+    tl.add('#scr1 p:not(.center)', { scale: { from: .75 }, color: { to: '#e0524a' } }, A.stagger([250, 750], { grid: true, from: 'center', ease: 'out(3)', start: '<<' }));
+    tl.add(px('#scr1 p:not(.center)'), { innerHTML: SC({ chars: CHARS, override: ' ', from: 'center', duration: 500, revealDelay: 250, cursor: CUR, perturbation: .25 }) }, A.stagger([250, 750], { grid: true, from: 'center', ease: 'out(3)', start: '<<' }));
+    tl.add(px('#scr1 p:not(.center)'), { innerHTML: SC({ chars: CHARS, text: '', override: false, from: 'center', ease: 'outQuad', reversed: true, duration: 800, cursor: CUR }) }, '<+=150');
+    tl.add('#scr1 p.center', { scale: 1.5, color: { to: '#9be15d' }, ease: 'inOutExpo', duration: 1500 }, '<<');
+    tl.add(px('#scr1 p.center'), { innerHTML: SC({ chars: CHARS, text: toks('quốc âm tân tự'), override: false, from: 'center', duration: 1000, perturbation: .25 }) }, '<<');
+    tl.add('#scr1 p.center', { scale: 1, color: '#f3ede2', ease: 'inOutExpo', duration: 1150 }, '<+=250');
+    tl.add(px('#scr1 p.center'), { innerHTML: SC({ override: false, text: 'Quốc Âm Tân Tự', from: 'right', duration: 950, settleDuration: 500, ease: 'inOut' }) }, '<<');
+    tl.call(() => center.classList.add('latin'), '<<');
+    tl.add(px('#scr1 p.center'), { innerHTML: SC({ chars: CHARS, text: '', override: false, from: 'random', reversed: true, duration: 850, perturbation: .5 }) }, '<+=500');
+    tl.set('#scr2', { opacity: 1 }, '<<');
+    tl.add(px('#scr2 p'), { innerHTML: SC({ chars: CHARS, override: ' ', from: 'center', duration: 500, revealDelay: 250, cursor: CUR, perturbation: .5 }) }, A.stagger([0, 1000], { grid: true, from: 'center', ease: 'out(3)', start: '<<+=250', reversed: true }));
+    tl.add('#scr2 p', { scale: [.8, 1] }, A.stagger([0, 150], { grid: true, from: 'center', ease: 'out(3)', start: '<<', reversed: true }));
+    tl.add(px('#scr2 p'), { innerHTML: SC({ chars: CHARS, text: '&nbsp;', override: false, from: 'center', reversed: true, duration: 500, cursor: CUR }) }, A.stagger([0, 750], { grid: true, from: 'center', ease: 'out(3)', start: '<+=1500' }));
+    tl.set('#scr3', { opacity: 1 }, '<<');
+    tl.add('#scr3 p', { color: '#f3ede2', scale: 1.5, ease: 'inOutExpo' }, '-=250');
+    tl.add(px('#scr3 p'), { innerHTML: SC({ chars: CHARS, override: ' ', from: 'center', settleDuration: 500, revealRate: 33, perturbation: .2, text: 'qatt.org' }) }, '<<');
+    tl.add('#scr3 p', { color: '#ffd84a', scale: 2, ease: 'inOutExpo', duration: 750 }, '<+=1200');
+    tl.add(px('#scr3 p'), { innerHTML: SC({ chars: CHARS, text: ' ', override: false, duration: 750, ease: 'out(2)', from: 'right' }) }, '<<');
+    tl.call(() => { center.classList.remove('latin'); center.lastChild.textContent = pick(); }, '<<');
+    tl.init();
+    let on = false, vis = false;
+    new IntersectionObserver(e => { vis = e[0].isIntersecting; if (vis && !on) { tl.play(); on = true; } if (!vis && on) { tl.pause(); on = false; } }, { threshold: .25 }).observe(root);
+  })();
+
+  // the speed slider of a scramble card: 100% is the timing as drawn, the timeline runs at the chosen speed (anime.js timeline speed)
+  function speedSlider(root, tl) {
+    const rng = root.querySelector('.scr-rng input'), out = root.querySelector('.scr-rng output');
+    rng.addEventListener('input', () => { tl.speed = rng.value / 100; out.textContent = rng.value + '%'; });
+  }
+  // 6b. a short clone of the scramble card, once dark and once light (boho colours): the name in QATT (one syllable per word), then in Latin letters (a colour per word), then qatt.org.
+  // Same technique as above: scrambleText works on one private-use letter per syllable in a hidden copy, the page shows the real glyphs.
+  function shortScramble(run, pal) {
+    if (!A.scrambleText) return;
+    const SC = A.scrambleText, root = card(run), slide = root.querySelector('.scr-slide');
+    const WORDS = ['tân', 'tự'], LAT = ['Tân', 'Tự'];
+    const POOL = 'quốc âm tân tự người nước việt nam nhà bạn tôi đẹp trời gió hoa sách chữ nôm thơ lòng thương xuân hạ thu đông sáng chiều đêm sông núi biển cá gà mèo'.split(' ');
+    const rev = [], reg = new Map();
+    const tok = w => { const g = QattText.word(w, parser) || w; if (!reg.has(g)) { reg.set(g, String.fromCharCode(0xE000 + rev.length)); rev.push(g); } return reg.get(g); };
+    const show = t => [...t].map(c => { const k = c.charCodeAt(0) - 0xE000; return k >= 0 && k < rev.length ? rev[k] : c; }).join('');
+    const GL = POOL.map(tok), CHARS = GL.join(''), CUR = GL.slice(0, 3).join('');
+    const mk = () => { const p = document.createElement('p'); p.className = 'solo'; p.innerHTML = '<span class="vis"></span><span class="px"></span>'; p.lastChild.textContent = ' '; return p; };
+    const row = document.createElement('div'); row.className = 'scr-row'; slide.classList.add('stack');
+    const ws = WORDS.map(() => mk()); row.append(...ws);
+    const end = mk(); end.classList.add('latin'); slide.append(row, end);
+    const all = [...ws, end], pxs = ws.map(p => p.lastChild), endPx = end.lastChild;
+    const mirror = () => all.forEach(p => { const t = show(p.lastChild.textContent); if (p.firstChild.textContent !== t) p.firstChild.textContent = t; });
+    const tl = A.createTimeline({ loop: true, autoplay: false, onUpdate: mirror });
+    const st = o => A.stagger([0, 450], { from: 'center', ease: 'out(2)', ...o });
+    tl.add(slide, { opacity: { to: 1, duration: 250, ease: 'linear' }, scale: [{ from: .75, to: 1, duration: 1500, ease: 'inOut(3.5)' }] });
+    tl.add(ws, { scale: [{ from: 3, to: 1.1, duration: 1500, ease: 'inOut(3)' }], color: { from: pal.start, to: pal.qatt } }, st({ start: '<<' }));
+    tl.add(pxs, { innerHTML: SC({ chars: CHARS, text: (el, i) => tok(WORDS[i]), override: ' ', ease: 'inQuad', duration: 1300, settleDuration: 900, from: 'center', perturbation: .25, cursor: CUR }) }, st({ start: '<<' }));
+    tl.call(() => ws.forEach(p => p.classList.add('latin')), '+=900');
+    tl.add(ws, { scale: 1, color: (el, i) => pal.words[i], ease: 'inOutExpo', duration: 1150 }, st({ start: '<<' }));
+    tl.add(pxs, { innerHTML: SC({ override: false, text: (el, i) => LAT[i], from: 'right', duration: 950, settleDuration: 500, ease: 'inOut' }) }, st({ start: '<<' }));
+    tl.add(pxs, { innerHTML: SC({ text: '', override: false, from: 'random', reversed: true, duration: 850, perturbation: .5 }) }, st({ start: '+=1500' }));
+    tl.call(() => ws.forEach(p => p.classList.remove('latin')), '<<');
+    tl.add(end, { scale: 1.3, color: pal.end, ease: 'inOutExpo', duration: 1000 }, '+=250');
+    tl.add(endPx, { innerHTML: SC({ chars: CHARS, override: ' ', from: 'center', settleDuration: 600, revealRate: 33, perturbation: .2, text: 'qatt.org' }) }, '<<');
+    tl.add(end, { color: pal.last, scale: 2, ease: 'inOutExpo', duration: 750 }, '+=1300');
+    tl.add(endPx, { innerHTML: SC({ chars: CHARS, text: ' ', override: false, duration: 750, ease: 'out(2)', from: 'right' }) }, '<<');
+    tl.init();
+    speedSlider(root, tl);
+    let on = false;
+    new IntersectionObserver(e => { const v = e[0].isIntersecting; if (v && !on) { tl.play(); on = true; } if (!v && on) { tl.pause(); on = false; } }, { threshold: .25 }).observe(root);
+  }
+  // the colours of the scramble card: the Latin words white, the QATT name orange, the end in white and yellow
+  shortScramble('scramble2', { start: '#ffd84a', qatt: '#e0a020', words: ['#f3ede2', '#f3ede2'], end: '#f3ede2', last: '#ffd84a' });
+  // 6c. a clone of the first scramble card, only its middle: one line of texts that scramble from one into the next (no diamond, no slide of several lines).
+  // The texts are a list that can be changed: each entry has its text and the time on the timeline of TOTAL ms at which it has settled (from) and at which it starts to scramble into the next (to);
+  // the time between `to` of one entry and `from` of the next is the scramble. A lowercase text of Quốc Ngữ syllables is shown in QATT, any other text as it is typed (the Latin phase).
+  (() => {
+    if (!A.scrambleText) return;
+    const SC = A.scrambleText, root = card('scramble4'), slide = root.querySelector('.scr-slide');
+    const TOTAL = 13.1, STEP = .1, KEY = 'introScramble4', list = $('scr4List');
+    const WHITE = '#f3ede2';
+    const SIZES = [.5, .75, 1, 1.5, 2, 3, 4, 6];   // scale of the text
+    const DEFAULT = [['tân', 0, .2, '#ffd84a', 4], ['quốc', .5, 2.9, '#9be15d', 1.5], ['quốc âm tân tự', 4, 4.4, WHITE, 1], ['Quốc Âm Tân Tự', 5.5, 7.5, WHITE, 1], ['qatt.org', 9.7, 11.2, '#ffd84a', 2], ['tân', 11.9, 13.1, '#ffd84a', 2]];
+    const fresh = () => DEFAULT.map(([text, from, to, color, size]) => ({ text, from, to, color, size }));
+    let entries = fresh();
+    try { const k = JSON.parse(localStorage.getItem(KEY)); if (Array.isArray(k) && k.length) entries = k.map(e => ({ text: String(e.text), from: +e.from || 0, to: +e.to || 0, color: /^#[0-9a-f]{6}$/i.test(e.color) ? e.color : WHITE, size: SIZES.includes(+e.size) ? +e.size : 1 })); } catch (e) {}
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify(entries)); } catch (e) {} };
+
+    const POOL = 'quốc âm tân tự người nước việt nam nhà bạn tôi đẹp trời gió hoa sách chữ nôm thơ lòng thương xuân hạ thu đông sáng chiều đêm sông núi biển cá gà mèo'.split(' ');
+    const rev = [], reg = new Map();
+    const tok = glyph => { if (!reg.has(glyph)) { reg.set(glyph, String.fromCharCode(0xE000 + rev.length)); rev.push(glyph); } return reg.get(glyph); };
+    const toks = phrase => phrase.split(' ').map(w => tok(QattText.word(w, parser) || w)).join(' ');
+    const show = t => [...t].map(c => { const k = c.charCodeAt(0) - 0xE000; return k >= 0 && k < rev.length ? rev[k] : c; }).join('');
+    const GL = POOL.map(toks), CHARS = GL.join('');
+    const isQatt = text => text === text.toLowerCase() && text.split(/\s+/).every(w => QattText.word(w, parser));
+    const p = document.createElement('p'); p.innerHTML = '<span class="vis"></span><span class="px"></span>'; p.lastChild.textContent = ' '; slide.append(p);
+    slide.style.opacity = 1;
+    const px = p.lastChild, mirror = () => { const t = show(px.textContent); if (p.firstChild.textContent !== t) p.firstChild.textContent = t; };
+
+    let tl = null, on = false, speed = 1;
+    const build = () => {
+      if (tl) tl.revert();
+      px.textContent = ' '; p.classList.remove('latin'); p.style.color = ''; p.style.transform = ''; mirror();
+      const es = entries.filter(e => e.text.trim()).map(e => ({ ...e, text: e.text.trim() })).sort((x, y) => x.from - y.from);
+      tl = A.createTimeline({ loop: true, autoplay: false, onUpdate: mirror });
+      tl.speed = speed;
+      // `at` is where the previous text ends; the scramble into the next one fills the time up to its `from`
+      let at = 0;
+      const into = (text, t1, color, size) => {
+        const q = text.trim() ? isQatt(text) : false, target = q ? toks(text) : text || ' ', t0 = at * 1000, gap = t1 * 1000 - t0;
+        tl.call(() => p.classList.toggle('latin', !q), t0);
+        if (color) tl.add(p, { color, scale: size, duration: Math.max(gap, 1), ease: 'linear' }, t0);
+        if (gap >= 60) tl.add(px, { innerHTML: SC({ chars: CHARS, text: target, override: false, from: 'center', duration: gap }), duration: gap, ease: 'linear' }, t0);
+        else tl.call(() => { px.textContent = target; mirror(); }, t1 * 1000);
+      };
+      es.forEach(e => { into(e.text, e.from, e.color, e.size); at = Math.max(e.to, e.from); });
+      if (es.length && at < TOTAL) into(' ', TOTAL);   // no colour and size: they stay until the next entry
+      tl.add(slide, { opacity: 1, duration: 1 }, TOTAL * 1000 - 1);   // the loop is TOTAL long whatever the last entry does
+      tl.init();
+      if (on) tl.play();
+    };
+
+    const fmt = v => v.toFixed(1).replace('.', ',') + ' s';
+    const render = () => {
+      $('scr4Total').textContent = '· ' + fmt(TOTAL);
+      list.replaceChildren(...entries.map((e, i) => {
+        const row = document.createElement('div'); row.className = 'scr-ent';
+        row.innerHTML = '<div class="ttl"><b></b></div>' +
+          '<div class="opt"><input type="color" class="form-control form-control-color" aria-label="Colour" data-vi-aria-label="Màu" title="Colour" data-vi-title="Màu">' +
+          '<select class="form-select form-select-sm" aria-label="Size" data-vi-aria-label="Cỡ" title="Size" data-vi-title="Cỡ">' + SIZES.map(z => '<option value="' + z + '">×' + z + '</option>').join('') + '</select></div>' +
+          '<div class="rngs"><label><output></output><input type="range" class="form-range" min="0" max="' + TOTAL + '" step="' + STEP + '" aria-label="From"></label>' +
+          '<label><output></output><input type="range" class="form-range" min="0" max="' + TOTAL + '" step="' + STEP + '" aria-label="To"></label></div>' +
+          '<button type="button" class="btn btn-quiet btn-sm btn-pill" aria-label="Edit text (empty removes the entry)" data-vi-aria-label="Sửa chữ (để trống thì xoá mục)" title="Edit text (empty removes the entry)" data-vi-title="Sửa chữ (để trống thì xoá mục)">✎</button>';
+        const head = row.querySelector('.ttl b'), edit = row.querySelector(':scope > button'), col = row.querySelector('input[type=color]'), size = row.querySelector('select'), [rf, rt] = row.querySelectorAll('input[type=range]'), [of, ot] = row.querySelectorAll('output');
+        const paint = () => {
+          rf.value = e.from; rt.value = e.to; of.textContent = fmt(e.from); ot.textContent = fmt(e.to);
+        };
+        col.value = e.color; size.value = e.size; head.textContent = e.text.trim(); paint();
+        let timer = 0; const changed = () => { save(); clearTimeout(timer); timer = setTimeout(build, 150); };
+        edit.addEventListener('click', () => { const t = prompt(Lang.t('Text', 'Chữ'), e.text); if (t === null) return;
+          if (!t.trim()) { entries.splice(i, 1); save(); render(); build(); return; }   // an empty text removes the entry
+          e.text = t; head.textContent = t.trim(); changed(); });
+        size.addEventListener('change', () => { e.size = +size.value; changed(); });
+        col.addEventListener('input', () => { e.color = col.value; changed(); });
+        rf.addEventListener('input', () => { e.from = +rf.value; if (e.to < e.from) e.to = e.from; paint(); changed(); });
+        rt.addEventListener('input', () => { e.to = +rt.value; if (e.from > e.to) e.from = e.to; paint(); changed(); });
+        return row;
+      }));
+    };
+    $('scr4Add').addEventListener('click', () => {
+      const last = Math.max(0, ...entries.map(e => e.to)), from = Math.min(last + .5, TOTAL - .5);
+      entries.push({ text: 'tự', color: WHITE, size: 1, from: +from.toFixed(1), to: +Math.min(from + .5, TOTAL).toFixed(1) });
+      save(); render(); build();
+    });
+    $('scr4Reset').addEventListener('click', () => { entries = fresh(); save(); render(); build(); });
+    const sp = root.querySelector('.scr-rng input'), out = root.querySelector('.scr-rng output');
+    sp.addEventListener('input', () => { speed = sp.value / 100; out.textContent = sp.value + '%'; if (tl) tl.speed = speed; });
+    render(); build();
+    new IntersectionObserver(e => { const v = e[0].isIntersecting; if (v && !on) { tl.play(); on = true; } if (!v && on) { tl.pause(); on = false; } }, { threshold: .25 }).observe(root);
+  })();
+})();
+</script>
+</body>
+</html>

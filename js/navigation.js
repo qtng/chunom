@@ -611,7 +611,7 @@ window.Readings = window.Readings || (function() {
                         <button type="button" aria-haspopup="true" aria-expanded="false" title="Theme" data-vi-title="Giao diện" aria-label="Theme" data-vi-aria-label="Giao diện"><i class="bi bi-palette"></i></button>
                         <div class="theme-menu" role="menu" hidden></div>
                     </div>
-                    <a class="admin-link" href="${QATT_SITE}/admin/"${isAdmin() ? '' : ' hidden'} title="Admin" data-vi-title="Quản trị" aria-label="Admin" data-vi-aria-label="Quản trị"><i class="bi bi-shield-lock"></i></a>
+                    <a class="admin-link" href="${CHUNOM_SITE}/chunom/admin/"${isAdmin() ? '' : ' hidden'} title="Admin" data-vi-title="Quản trị" aria-label="Admin" data-vi-aria-label="Quản trị"><i class="bi bi-shield-lock"></i></a>
                     <div class="readings-switch"${onChunom ? '' : ' hidden'}>
                         <button type="button" class="rp-btn" aria-haspopup="dialog" aria-expanded="false" title="Readings of Chữ Nôm" data-vi-title="Cách đọc chữ Nôm"><i class="bi bi-sliders" aria-hidden="true"></i><span class="rp-label" data-vi="Cách đọc">Readings</span><i class="bi bi-chevron-down small"></i></button>
                         <div class="rp-panel" role="dialog" aria-label="Readings of Chữ Nôm" data-vi-aria-label="Cách đọc chữ Nôm">

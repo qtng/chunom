@@ -65,7 +65,7 @@
   <div id="board" hidden>
     <section class="card-box sync">
       <div class="count" id="count"></div>
-      <a class="btn btn-cinnabar btn-pill" id="sync" href="https://qatt.org/admin/view.html?f=compounds&amp;p=admin/sync.html" title="Owner only" data-vi-title="Chỉ chủ sở hữu"><i class="bi bi-arrow-repeat" aria-hidden="true"></i> <span data-vi="Đồng bộ">Sync</span></a>
+      <a class="btn btn-cinnabar btn-pill" id="sync" href="view.html?f=compounds&amp;p=admin/sync.html" title="Owner only" data-vi-title="Chỉ chủ sở hữu"><i class="bi bi-arrow-repeat" aria-hidden="true"></i> <span data-vi="Đồng bộ">Sync</span></a>
       <div class="hint w-100" data-vi="Đồng bộ ghi từ điển (các mục, nghĩa và từ điển của bộ gõ) từ cơ sở dữ liệu lên trang; sau đó mọi khách truy cập đều thấy các thay đổi.">The sync writes the dictionary (the entries, the meanings and the dictionary of the input method) from the database to the site; then every visitor sees the changes.</div>
     </section>
     <section class="card-box">
@@ -98,7 +98,7 @@
 // All entries of the dictionary entries in the table dict_entries (tools/db/dict.sql of the private repository; admins only; the curated ones: the compounds
 // checked by AI are entries too, origin 'ai', their meanings come from the judgments): filters, search, a click opens
 // the edit page of the character (admin/entry.html). "Changed" = changed since the import (updated_at set); not yet online = changed after the last sync
-// (the time the sync wrote cdn.qatt.org/dict/dict-entries.json.sealed, its Last-Modified). The sync button opens the sync page of the owner (qatt.org/admin, feature compounds).
+// (the time the sync wrote cdn.qatt.org/dict/dict-entries.json.sealed, its Last-Modified). The sync button opens the sync page of the owner (view.html here, feature compounds).
 (async () => {
   const $ = id => document.getElementById(id), t = (en, vi) => QattLogin.t(en, vi);
   const mk = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(k => k != null)); return n; };
