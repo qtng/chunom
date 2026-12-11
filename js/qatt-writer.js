@@ -89,7 +89,7 @@ const QattWriter = (() => {
     </div>
     <div class="writer-bar">
       <div class="bar-buttons">
-        <button type="button" class="btn btn-quiet qatt-only" id="example-btn"><i class="bi bi-magic"></i> <span data-vi="Ví dụ">Example</span></button>
+        <button type="button" class="btn btn-quiet" id="example-btn"><i class="bi bi-magic"></i> <span data-vi="Mẫu">Sample</span></button>
         <button type="button" class="btn btn-quiet" id="clear-btn"><i class="bi bi-x-lg"></i> <span data-vi="Xóa">Clear</span></button>
         <button type="button" class="btn btn-quiet" id="copy-btn"><span data-vi="Sao chép">Copy</span></button>
       </div>
@@ -523,9 +523,22 @@ const QattWriter = (() => {
       typer.value = paSite ? (readable(v) ? PaText.read(v, parser) : PaText.convert(v, parser, { stacked: true })) : (readable(v) ? readAsQuocNgu(v) : toQatt(v));
       refresh();
     });
+    // Sample: one of the texts at random (not the one shown last), written in what is chosen: QATT after the table chosen, PA, else (the Chunom writer without PA) Quốc Ngữ
+    const SAMPLES = [
+      'Cây trong rừng kia ai trồng mặt trời ai lấy làm lồng cho kim ô',
+      'Khi lên bảy lên tám tuổi chơi nghịch đã có khí tướng người đứng đầu',
+      'Đêm xuân trời trong mây lặng ở nhà trọ nơi đất khách tôi tỉnh giấc giữa canh khuya',
+      'Tôi sẽ bước lên cung trăng kết duyên được với Hằng Nga mới thôi',
+      'Thắp ngọn đèn lên thấy trắng phau con cò mấp máy suốt đêm thâu',
+      'Mây tan mưa tạnh liễu xanh om qua mái thuyền quan mắt ghẻ nhòm'
+    ];
+    let lastSample = -1;
     $('example-btn').addEventListener('click', () => {
-      const text = 'Quốc âm tân tự là tiếng Việt';
-      typer.value = paSite ? PaText.convert(text, parser, { stacked: true }) : QattText.convert(text, parser).replace(/\s+/g, '');   // without the spaces
+      let i;
+      do i = Math.floor(Math.random() * SAMPLES.length); while (i === lastSample);
+      lastSample = i;
+      const text = SAMPLES[i];
+      typer.value = paSite ? (pa ? PaText.convert(text, parser, { stacked: true }) : text) : QattText.convert(text, parser).replace(/\s+/g, '');   // QATT without the spaces
       refresh();
     });
 
