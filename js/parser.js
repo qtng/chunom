@@ -149,9 +149,6 @@ class VietnameseParser {
             // Mixtures: the table of `base` (with its Hợp Thư and entering tones), but a rhyme whose coda is one of `codas` is written as in `simple`
             static HYBRID = { qa2: { base: "qatt", simple: "qa3", codas: ["i", "y", "u", "o"] } };
 
-            // old names of tables (a note or a page may still have one)
-            static RENAMED = { qath: "qa3", qagt: "qa4" };
-
             // Hợp Thư: the rhymes the tables lack (ong 2, ung 3, uông 4) are written with one shape, the one of the onset: the shape with the marking
             // stroke of the rhyme, a joiner, the plain shape (code of parse(): .hop, e.g. vong -> "v2,v,,0"; the onset field carries the stroke).
             // ông is the shape with the marking stroke 1 alone ("v1,,,0": no second letter); the plain shape alone is the onset without a syllable ("v,,,0": the bare consonant)
@@ -187,7 +184,6 @@ class VietnameseParser {
 
             // Chooses the decoding used for the "qatt" code of parse(): a name or a table.
             setDecoding(decoding) {
-                if (typeof decoding === "string" && Object.hasOwn(VietnameseParser.RENAMED, decoding)) decoding = VietnameseParser.RENAMED[decoding];
                 const own = name => typeof name === "string" && !Object.hasOwn(this.extra, name);
                 this.simple = own(decoding) && Object.hasOwn(VietnameseParser.SIMPLIFIED, decoding) ? VietnameseParser.SIMPLIFIED[decoding] : null;
                 const hybrid = own(decoding) && Object.hasOwn(VietnameseParser.HYBRID, decoding) ? VietnameseParser.HYBRID[decoding] : null;
