@@ -997,7 +997,7 @@ class ChunomDetail {
       head.replaceChildren(main
         ? el('span', { className: 'fs-2 fw-bold lh-sm d-flex justify-content-between align-items-center' }, el('span', { lang: 'vi', textContent: main }),
           el('span', { className: 'd-flex align-items-center gap-2' }, ChunomDetail.editLink(mainNom, main), ChunomDetail.speakButton(main)))
-        : el('span', { className: 'text-secondary fst-italic', textContent: 'Part of compound words' }));
+        : el('span', { className: 'fs-2 lh-sm text-secondary opacity-50', title: 'No reading known', 'data-vi-title': 'Chưa rõ cách đọc', textContent: '–' }));   // no reading (yet): a muted dash, also when none of the sources has one
       const qatt = main ? this.qattCodes(main) : [];
       const ipa = main && window.ChunomIpa ? ChunomIpa.fromQuocNgu(main) : {};
       meta.replaceChildren(...[
