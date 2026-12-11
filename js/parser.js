@@ -41,8 +41,9 @@ class VietnameseParser {
             // The tables a page offers to choose, in this order, with their names (English, Vietnamese): the style guide first, then the decodings
             static TABLES = [
                 ["qatt", "qatt.org style guide", "Sổ tay chính tả qatt.org"],
-                ["qagt", "qatt.org Giản Thể", "qatt.org Giản Thể"],
-                ["qath", "qatt.org Tham Thư", "qatt.org Tham Thư"],
+                ["qa2", "qatt.org II", "qatt.org II"],
+                ["qa3", "qatt.org III", "qatt.org III"],
+                ["qa4", "qatt.org IV", "qatt.org IV"],
                 ["qode", "qatt.org decoding", "Giải mã qatt.org"],
                 ["omniglot", "omniglot.com decoding", "Giải mã omniglot.com"]
             ];
@@ -131,11 +132,12 @@ class VietnameseParser {
             // The new orthographies with unmarked Cán only, built on the style guide (not tables of rows: not in DECODINGS). Parts: the Cán of the onset,
             // the Cán of the nucleus (the row of the rhyme in the style guide; â, uâ, ă, oă the rows NONG, TONG, THONG, NHONG) and the Cán of the coda
             // (written with the onset shapes; p with b, i/y with s, u/o with v). No Hợp Thư; c, ch, t, p take sắc and nặng (no entering tones).
-            // qath (qatt.org Tham Thư): onset J nucleus C coda (the coda above the pair). qagt (qatt.org Giản Thể): nucleus J coda C onset (the onset above);
-            // without a coda both write onset J nucleus. Code of parse(): "onset,nucleus,coda,tone" (+ ",top" when the onset stands above), e.g. tiếng ->
-            // "t,x,ng,1" (qath), "t,x,ng,1,top" (qagt). QattText.decode gives the parts in the order of the cell: _simpleQuocNgu puts them back.
+            // qa3 (qatt.org III, until 2026-12-11 qath "Tham Thư"): onset J nucleus C coda (the coda above the pair). qa4 (qatt.org IV, until 2026-12-11
+            // qagt "Giản Thể"): nucleus J coda C onset (the onset above); without a coda both write onset J nucleus. Code of parse(): "onset,nucleus,coda,tone"
+            // (+ ",top" when the onset stands above), e.g. tiếng -> "t,x,ng,1" (qa3), "t,x,ng,1,top" (qa4). QattText.decode gives the parts in the order of
+            // the cell: _simpleQuocNgu puts them back. qa2 (qatt.org II, HYBRID) is the style guide, but the rhymes with the coda i/y or u/o are written as in qa3.
             static SIMPLIFIED = {
-                qath: {
+                qa3: {
                     nucleus: { "ơ": "l", "uơ": "z", "a": "ng", "oa": "h", "e": "g", "oe": "c", "ư": "tr", "ươ": "d", "â": "n", "uâ": "t", "ă": "th", "oă": "nh",
                                "ê": "ch", "uê": "dz", "iê": "x", "uyê": "kh", "i": "s", "uy": "r", "ô": "m", "u": "b", "o": "v", "uô": "ph" },
                     coda: { m: "m", n: "n", ng: "ng", nh: "nh", c: "c", ch: "ch", t: "t", p: "b", i: "s", y: "s", u: "v", o: "v" },
@@ -143,6 +145,12 @@ class VietnameseParser {
                     split: { anh: ["ơ", "nh"], ach: ["ơ", "ch"], oanh: ["uơ", "nh"], oach: ["uơ", "ch"], ay: ["ă", "i"], au: ["ă", "u"], oay: ["oă", "i"], oau: ["oă", "u"], ao: ["a", "u"], oao: ["oa", "u"] }
                 }
             };
+
+            // Mixtures: the table of `base` (with its Hợp Thư and entering tones), but a rhyme whose coda is one of `codas` is written as in `simple`
+            static HYBRID = { qa2: { base: "qatt", simple: "qa3", codas: ["i", "y", "u", "o"] } };
+
+            // old names of tables (a note or a page may still have one)
+            static RENAMED = { qath: "qa3", qagt: "qa4" };
 
             // Hợp Thư: the rhymes the tables lack (ong 2, ung 3, uông 4) are written with one shape, the one of the onset: the shape with the marking
             // stroke of the rhyme, a joiner, the plain shape (code of parse(): .hop, e.g. vong -> "v2,v,,0"; the onset field carries the stroke).
@@ -179,15 +187,22 @@ class VietnameseParser {
 
             // Chooses the decoding used for the "qatt" code of parse(): a name or a table.
             setDecoding(decoding) {
-                this.simple = typeof decoding === "string" && Object.hasOwn(VietnameseParser.SIMPLIFIED, decoding) ? VietnameseParser.SIMPLIFIED[decoding] : null;
+                if (typeof decoding === "string" && Object.hasOwn(VietnameseParser.RENAMED, decoding)) decoding = VietnameseParser.RENAMED[decoding];
+                const own = name => typeof name === "string" && !Object.hasOwn(this.extra, name);
+                this.simple = own(decoding) && Object.hasOwn(VietnameseParser.SIMPLIFIED, decoding) ? VietnameseParser.SIMPLIFIED[decoding] : null;
+                const hybrid = own(decoding) && Object.hasOwn(VietnameseParser.HYBRID, decoding) ? VietnameseParser.HYBRID[decoding] : null;
+                this.hybrid = hybrid && { ...VietnameseParser.SIMPLIFIED[hybrid.simple], codas: hybrid.codas };   // the parts of the simple writing, used for these codas only
+                const parts = this.simple || this.hybrid;
+                if (parts) {
+                    const rev = o => { const r = {}; for (const [k, v] of Object.entries(o)) if (!(v in r)) r[v] = k; return r; };
+                    this.simpleBack = { nucleus: rev(parts.nucleus), coda: rev(parts.coda) };   // shape -> nucleus, shape -> coda (i for s, u for v)
+                }
                 if (this.simple) {
                     this.decoding = decoding;
-                    const rev = o => { const r = {}; for (const [k, v] of Object.entries(o)) if (!(v in r)) r[v] = k; return r; };
-                    this.simpleBack = { nucleus: rev(this.simple.nucleus), coda: rev(this.simple.coda) };   // shape -> nucleus, shape -> coda (i for s, u for v)
                     this.rhymes = new Map(); this.glyphs = new Map();
                     return;
                 }
-                const table = typeof decoding === "string" ? (Object.hasOwn(this.extra, decoding) ? this.extra[decoding] : VietnameseParser.DECODINGS[decoding]) : decoding;
+                const table = typeof decoding === "string" ? (Object.hasOwn(this.extra, decoding) ? this.extra[decoding] : VietnameseParser.DECODINGS[hybrid ? hybrid.base : decoding]) : decoding;
                 if (!Array.isArray(table)) throw new Error("Unknown decoding: " + decoding);
                 this.decoding = decoding;
                 this.rhymes = new Map(); // rhyme -> code of its glyph, e.g. "ư" -> "c5"
@@ -205,12 +220,15 @@ class VietnameseParser {
             }
 
             // ---------- the reverse: QATT glyph -> Quốc Ngữ ----------
-            // The spelling of a syllable given as { onset, rhyme, coda, tone, hop } (what QattText.decode makes of a cell of QATT text; coda: the shape above the pair, only qath / qagt):
+            // The spelling of a syllable given as { onset, rhyme, coda, tone, hop } (what QattText.decode makes of a cell of QATT text; coda: the shape above the pair, only qa2, qa3, qa4):
             // onset: shape of the onset ("_" none), rhyme: code of the rhyme glyph in the table, e.g. "c5" (no rhyme: ông), tone: 0 to 8 as in
             // the qatt code, hop: "ong", "ung", "uông" for the Hợp Thư writing (the onset shape carries the rhyme). null if there is no reading.
             toQuocNgu({ onset, rhyme, coda = "", tone = 0, hop }) {
                 if (this.simple) return this._simpleQuocNgu({ onset, rhyme, coda, tone, hop });
-                if (coda) return null;   // a coda above the pair: only the simplified orthography has it
+                if (coda) {   // a coda above the pair: the simple writings, and the mixtures for their codas
+                    if (!this.hybrid || !this.hybrid.codas.includes(this.simpleBack.coda[coda])) return null;
+                    return this._simpleQuocNgu({ onset, rhyme, coda, tone, hop });
+                }
                 if (!hop && rhyme === "") { // a bare consonant: the plain shape alone
                     const BARE = { dz: "d", d: "đ", z: "", "_": "" };
                     const on = onset in BARE ? BARE[onset] : onset;
@@ -236,7 +254,7 @@ class VietnameseParser {
             // the reading of a syllable of the simplified orthography: { onset, rhyme: shape of the nucleus (unmarked), coda: shape of the coda ("" none) }
             _simpleQuocNgu({ onset, rhyme, coda, tone, hop }) {
                 if (hop) return null;
-                if (coda && this.simple.onsetAbove) [onset, rhyme, coda] = [coda, onset, rhyme];   // the cell is nucleus J coda C onset
+                if (coda && (this.simple || this.hybrid).onsetAbove) [onset, rhyme, coda] = [coda, onset, rhyme];   // the cell is nucleus J coda C onset
                 if (rhyme === "" && !coda) {   // a bare consonant: the plain shape alone
                     const BARE = { dz: "d", d: "đ", z: "", "_": "" };
                     const on = onset in BARE ? BARE[onset] : onset;
@@ -398,7 +416,7 @@ class VietnameseParser {
 
             // Code of the simplified orthography: "onset,nucleus,coda,tone" (unmarked shapes), e.g. tiếng -> "t,x,ng,1", chữ -> "ch,tr,,4"; null if the rhyme does not split
             _simpleCode(res, spelling) {
-                const { nucleus, coda, split } = this.simple;
+                const { nucleus, coda, split } = this.simple || this.hybrid;
                 const parts = r => split[r] || (nucleus[r] !== undefined ? [r, ""] : (() => {
                     const m = /(ng|nh|ch|m|n|c|t|p|i|y|u|o)$/.exec(r);
                     if (!m || nucleus[r.slice(0, -m[1].length)] === undefined) return null;
@@ -416,7 +434,7 @@ class VietnameseParser {
                 const onset = VietnameseParser.QATT_ONSET_MAP[res.onset] || res.onset || "_";
                 const shape = s => s === "z" ? "_" : s;
                 return [onset, shape(nucleus[found[0]]), found[1] ? shape(coda[found[1]]) : "", VietnameseParser.TONE_INT_MAP[res.tone] || 0].join(",")
-                    + (found[1] && this.simple.onsetAbove ? ",top" : "");
+                    + (found[1] && (this.simple || this.hybrid).onsetAbove ? ",top" : "");
             }
 
             // The spellings under which a rhyme is looked up: as written, then the substitutes: after qu the glide u is written o (quen = qoen),
@@ -456,6 +474,16 @@ class VietnameseParser {
                 return mark > 1 ? [shape + mark, shape, "", tone].join(",") : [shape + mark, "", "", tone].join(",");   // ông: the form with stroke 1 alone
             }
 
+            // .qatt and .hop of parse(): the table, the simple writing, or the mixture (the simple writing where the coda is one of its codas)
+            _codes(res, spelling) {
+                if (this.simple) return { qatt: this._simpleCode(res, spelling), hop: null };
+                if (this.hybrid) {
+                    const code = this._simpleCode(res, spelling), coda = code && code.split(",")[2];
+                    if (coda && this.hybrid.codas.includes(this.simpleBack.coda[coda])) return { qatt: code, hop: null };
+                }
+                return { qatt: this._qattCode(res, spelling), hop: this._hopCode(res, spelling) };
+            }
+
             _finalize(res, toneChar, spelling) {
                 const toNFC = (s) => {
                     if (!s) return "";
@@ -478,8 +506,7 @@ class VietnameseParser {
 
                 return {
                     code: code,
-                    qatt: this.simple ? this._simpleCode(res, spelling) : this._qattCode(res, spelling),
-                    hop: this.simple ? null : this._hopCode(res, spelling),
+                    ...this._codes(res, spelling),
                     onset: res.onset,
                     glide: res.glide,
                     vowel: toNFC(res.vowel),
@@ -488,5 +515,5 @@ class VietnameseParser {
                 };
             }
 }
-// qatt.org Giản Thể: the parts of qatt.org Tham Thư, the onset above the pair of nucleus and coda (see SIMPLIFIED)
-VietnameseParser.SIMPLIFIED.qagt = { ...VietnameseParser.SIMPLIFIED.qath, onsetAbove: true };
+// qatt.org IV: the parts of qatt.org III, the onset above the pair of nucleus and coda (see SIMPLIFIED)
+VietnameseParser.SIMPLIFIED.qa4 = { ...VietnameseParser.SIMPLIFIED.qa3, onsetAbove: true };

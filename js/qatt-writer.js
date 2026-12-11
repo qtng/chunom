@@ -493,8 +493,8 @@ const QattWriter = (() => {
     // (U+2FF1) between their readings; the other way round such an IDS character between two QATT cells becomes the combiner again
     const IDS_STACK = '\u2FF1', COMBINER_CHAR = String.fromCodePoint(COMBINER), NEUTRAL_CHAR = String.fromCodePoint(NEUTRAL);
     // the QATT characters of a text read as Quốc Ngữ: every cell by its reading, separated by spaces; other text as it is
-    // the orthographies with unmarked Cán only (qath, qagt) write a stack of three: there a stack is one syllable and is read whole
-    const stacks = text => parser.simple ? [text] : text.split(COMBINER_CHAR);
+    // the orthographies qa2, qa3, qa4 write a stack of three: there a stack is one syllable and is read whole
+    const stacks = text => parser.simple || parser.hybrid ? [text] : text.split(COMBINER_CHAR);
     const readAsQuocNgu = text => stacks(text).map(piece => {
       let out = '', afterCell = false;
       for (const [part] of piece.matchAll(QattText.CELL_ANY)) {
