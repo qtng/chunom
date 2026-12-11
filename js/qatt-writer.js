@@ -352,7 +352,7 @@ const QattWriter = (() => {
     const FONTS = typeof QATT_FONTS !== 'undefined' ? QATT_FONTS.filter(f => (!f.admin || admin()) && (mode === 'nom' || f.cjk)).map(f => [f.family, f.label]) : [];
     const DEFAULT_FONT = FONTS.some(([family]) => family === options.font) ? options.font : 'Pen';   // options.font: the font chosen at the start (the Chunom writer: KhaiPhong)
     const decoding = $('decoding'), font = $('font'), size = $('size');
-    for (const [name, label, vi] of VietnameseParser.TABLES) { const o = new Option(label, name, name === 'qatt', name === 'qatt'); o.setAttribute('data-vi', vi); decoding.append(o); }
+    for (const [name, label, vi, hidden] of VietnameseParser.TABLES) { if (hidden) continue; const o = new Option(label, name, name === 'qatt', name === 'qatt'); o.setAttribute('data-vi', vi); decoding.append(o); }
     for (const [family, label] of FONTS) font.append(new Option(label, family, family === DEFAULT_FONT, family === DEFAULT_FONT));
     const heading = (select, label, vi) => { const value = select.value, g = document.createElement('optgroup'); g.label = label; g.setAttribute('data-vi-label', vi); g.append(...select.options); select.append(g); select.value = value; };
     heading(decoding, 'Choose rhyme table', 'Lựa chọn bảng vần');

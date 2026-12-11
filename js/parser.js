@@ -38,12 +38,13 @@ class VietnameseParser {
             // The 22 base shapes in the order of the rhyme tables (row i of a table = shape SHAPES[i]; z is the shape without strokes, written "_" in codes)
             static SHAPES = "l z ng h g c tr d n t th nh ch dz x kh s r m b v ph".split(" ");
 
-            // The tables a page offers to choose, in this order, with their names (English, Vietnamese): the style guide first, then the decodings
+            // The tables a page offers to choose, in this order, with their names (English, Vietnamese): the style guide first, then the decodings;
+            // a fourth element true: not offered in the selects (only decodings.html compares it; Notes shows it for a note that has it)
             static TABLES = [
                 ["qatt", "qatt.org style guide", "Sổ tay chính tả qatt.org"],
                 ["qa2", "qatt.org II", "qatt.org II"],
                 ["qa3", "qatt.org III", "qatt.org III"],
-                ["qode", "qatt.org decoding", "Giải mã qatt.org"],
+                ["qode", "qatt.org decoding", "Giải mã qatt.org", true],
                 ["omniglot", "omniglot.com decoding", "Giải mã omniglot.com"]
             ];
 
