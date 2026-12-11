@@ -43,7 +43,6 @@ class VietnameseParser {
                 ["qatt", "qatt.org style guide", "Sổ tay chính tả qatt.org"],
                 ["qa2", "qatt.org II", "qatt.org II"],
                 ["qa3", "qatt.org III", "qatt.org III"],
-                ["qa4", "qatt.org IV", "qatt.org IV"],
                 ["qode", "qatt.org decoding", "Giải mã qatt.org"],
                 ["omniglot", "omniglot.com decoding", "Giải mã omniglot.com"]
             ];
@@ -132,10 +131,8 @@ class VietnameseParser {
             // The new orthographies with unmarked Cán only, built on the style guide (not tables of rows: not in DECODINGS). Parts: the Cán of the onset,
             // the Cán of the nucleus (the row of the rhyme in the style guide; â, uâ, ă, oă the rows NONG, TONG, THONG, NHONG) and the Cán of the coda
             // (written with the onset shapes; p with b, i/y with s, u/o with v). No Hợp Thư; c, ch, t, p take sắc and nặng (no entering tones).
-            // qa3 (qatt.org III, until 2026-12-11 qath "Tham Thư"): onset J nucleus C coda (the coda above the pair). qa4 (qatt.org IV, until 2026-12-11
-            // qagt "Giản Thể"): nucleus J coda C onset (the onset above); without a coda both write onset J nucleus. Code of parse(): "onset,nucleus,coda,tone"
-            // (+ ",top" when the onset stands above), e.g. tiếng -> "t,x,ng,1" (qa3), "t,x,ng,1,top" (qa4). QattText.decode gives the parts in the order of
-            // the cell: _simpleQuocNgu puts them back. qa2 (qatt.org II, HYBRID) is the style guide, but the rhymes with the coda i/y or u/o are written as in qa3.
+            // qa3 (qatt.org III, until 2026-12-11 qath "Tham Thư"): onset J nucleus C coda (the coda above the pair); without a coda onset J nucleus.
+            // Code of parse(): "onset,nucleus,coda,tone", e.g. tiếng -> "t,x,ng,1". qa2 (qatt.org II, HYBRID) is the style guide, but the rhymes with the coda i/y or u/o are written as in qa3.
             static SIMPLIFIED = {
                 qa3: {
                     nucleus: { "ơ": "l", "uơ": "z", "a": "ng", "oa": "h", "e": "g", "oe": "c", "ư": "tr", "ươ": "d", "â": "n", "uâ": "t", "ă": "th", "oă": "nh",
@@ -216,7 +213,7 @@ class VietnameseParser {
             }
 
             // ---------- the reverse: QATT glyph -> Quốc Ngữ ----------
-            // The spelling of a syllable given as { onset, rhyme, coda, tone, hop } (what QattText.decode makes of a cell of QATT text; coda: the shape above the pair, only qa2, qa3, qa4):
+            // The spelling of a syllable given as { onset, rhyme, coda, tone, hop } (what QattText.decode makes of a cell of QATT text; coda: the shape above the pair, only qa2, qa3):
             // onset: shape of the onset ("_" none), rhyme: code of the rhyme glyph in the table, e.g. "c5" (no rhyme: ông), tone: 0 to 8 as in
             // the qatt code, hop: "ong", "ung", "uông" for the Hợp Thư writing (the onset shape carries the rhyme). null if there is no reading.
             toQuocNgu({ onset, rhyme, coda = "", tone = 0, hop }) {
@@ -250,7 +247,6 @@ class VietnameseParser {
             // the reading of a syllable of the simplified orthography: { onset, rhyme: shape of the nucleus (unmarked), coda: shape of the coda ("" none) }
             _simpleQuocNgu({ onset, rhyme, coda, tone, hop }) {
                 if (hop) return null;
-                if (coda && (this.simple || this.hybrid).onsetAbove) [onset, rhyme, coda] = [coda, onset, rhyme];   // the cell is nucleus J coda C onset
                 if (rhyme === "" && !coda) {   // a bare consonant: the plain shape alone
                     const BARE = { dz: "d", d: "đ", z: "", "_": "" };
                     const on = onset in BARE ? BARE[onset] : onset;
@@ -429,8 +425,7 @@ class VietnameseParser {
                 if (/^(c|ch|t|p)$/.test(found[1]) && res.tone != "sac" && res.tone != "nang") return null;   // a stop takes sắc or nặng only
                 const onset = VietnameseParser.QATT_ONSET_MAP[res.onset] || res.onset || "_";
                 const shape = s => s === "z" ? "_" : s;
-                return [onset, shape(nucleus[found[0]]), found[1] ? shape(coda[found[1]]) : "", VietnameseParser.TONE_INT_MAP[res.tone] || 0].join(",")
-                    + (found[1] && (this.simple || this.hybrid).onsetAbove ? ",top" : "");
+                return [onset, shape(nucleus[found[0]]), found[1] ? shape(coda[found[1]]) : "", VietnameseParser.TONE_INT_MAP[res.tone] || 0].join(",");
             }
 
             // The spellings under which a rhyme is looked up: as written, then the substitutes: after qu the glide u is written o (quen = qoen),
@@ -511,5 +506,3 @@ class VietnameseParser {
                 };
             }
 }
-// qatt.org IV: the parts of qatt.org III, the onset above the pair of nucleus and coda (see SIMPLIFIED)
-VietnameseParser.SIMPLIFIED.qa4 = { ...VietnameseParser.SIMPLIFIED.qa3, onsetAbove: true };
