@@ -230,7 +230,6 @@ body {
 }
 .dict-chip:hover { border-color: var(--cinnabar, #a8362a); }
 .dict-chip .han { font-family: var(--font-cjk, "Pen"), serif; font-size: 1.15rem; line-height: 1.2; }
-.dict-chip .rd.derived { font-style: italic; color: var(--muted); }
 .dict-chip.is-new { border-color: #d9a441; background: color-mix(in srgb, #d9a441 14%, transparent); }
 .dict-found { display: flex; align-items: center; justify-content: center; gap: .35rem; padding: 0 0 .4rem; }
 .dict-found[hidden] { display: none; }
