@@ -320,7 +320,7 @@ const QattWriter = (() => {
       set(key, value) { try { localStorage.setItem(prefix + key, value); } catch { /* storage may be blocked */ } }
     };
 
-    const parser = typeof VietnameseParser !== 'undefined' ? new VietnameseParser() : null;
+    const parser = typeof VietnameseParser !== 'undefined' ? new VietnameseParser(VietnameseParser.DEFAULT) : null;
     const haveQatt = !!parser && typeof QattText !== 'undefined', haveIme = typeof VietIme !== 'undefined';
     let havePa = !!parser && typeof PaText !== 'undefined';
     // The two sites differ in the switch. qatt.org (switch 'nom'): QATT is always on (Space and Enter convert the word before the cursor), the switch "Chữ Nôm" turns the list of
@@ -352,11 +352,11 @@ const QattWriter = (() => {
     const FONTS = typeof QATT_FONTS !== 'undefined' ? QATT_FONTS.filter(f => (!f.admin || admin()) && (mode === 'nom' || f.cjk)).map(f => [f.family, f.label]) : [];
     const DEFAULT_FONT = FONTS.some(([family]) => family === options.font) ? options.font : 'Pen';   // options.font: the font chosen at the start (the Chunom writer: KhaiPhong)
     const decoding = $('decoding'), font = $('font'), size = $('size');
-    for (const [name, label, vi, hidden] of VietnameseParser.TABLES) { if (hidden) continue; const o = new Option(label, name, name === 'qatt', name === 'qatt'); o.setAttribute('data-vi', vi); decoding.append(o); }
+    for (const [name, label, vi, hidden] of VietnameseParser.TABLES) { if (hidden) continue; const o = new Option(label, name, name === VietnameseParser.DEFAULT, name === VietnameseParser.DEFAULT); o.setAttribute('data-vi', vi); decoding.append(o); }
     for (const [family, label] of FONTS) font.append(new Option(label, family, family === DEFAULT_FONT, family === DEFAULT_FONT));
     const heading = (select, label, vi) => { const value = select.value, g = document.createElement('optgroup'); g.label = label; g.setAttribute('data-vi-label', vi); g.append(...select.options); select.append(g); select.value = value; };
     heading(decoding, 'Choose rhyme table', 'Lựa chọn bảng vần');
-    // ?table=qa3: start with that table (the end page of a level of the course links here); not stored
+    // ?table=qa1: start with that table (the end page of a level of the course links here); not stored
     const askedTable = new URLSearchParams(location.search).get('table');
     if (parser && askedTable && [...decoding.options].some(o => o.value === askedTable)) { decoding.value = askedTable; parser.setDecoding(askedTable); }
     heading(font, 'Choose QATT font', 'Lựa chọn phông chữ');
@@ -496,7 +496,7 @@ const QattWriter = (() => {
     // (U+2FF1) between their readings; the other way round such an IDS character between two QATT cells becomes the combiner again
     const IDS_STACK = '\u2FF1', COMBINER_CHAR = String.fromCodePoint(COMBINER), NEUTRAL_CHAR = String.fromCodePoint(NEUTRAL);
     // the QATT characters of a text read as Quốc Ngữ: every cell by its reading, separated by spaces; other text as it is
-    // the orthographies qa2, qa3 write a stack of three: there a stack is one syllable and is read whole
+    // the orthographies qa1, qa2 write a stack of three: there a stack is one syllable and is read whole
     const stacks = text => parser.simple || parser.hybrid ? [text] : text.split(COMBINER_CHAR);
     const readAsQuocNgu = text => stacks(text).map(piece => {
       let out = '', afterCell = false;
@@ -584,7 +584,7 @@ const QattWriter = (() => {
   //   QattWriter.attach(document.querySelector('textarea'))   (also an <input>: there Enter converts the word before the cursor and does not send the form)
   function attach(field, options = {}) {
     if (!field || typeof VietnameseParser === 'undefined' || typeof QattText === 'undefined') return null;
-    const parser = new VietnameseParser();
+    const parser = new VietnameseParser(VietnameseParser.DEFAULT);
     const ime = typeof VietIme !== 'undefined' ? new VietIme(field, { telex: true, candidates: false, returnSelect: false, spaceSelect: false }) : null;
     field.style.fontFamily = 'system-ui, "Pen Medium", sans-serif';   // the QATT font after the text font (before a generic family, or it is never used)
     const core = wire(field, { parser, on: () => true, refresh: () => {}, converted: () => ime && ime.hide(), convertOn: options.convertOn || 'enter' });
