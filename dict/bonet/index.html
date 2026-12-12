@@ -5,13 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Reading Bonet – how a dictionary of 1899 became searchable | Chunom.org</title>
-  <meta name="description" content="951 scanned pages, 7,090 headwords, 4,035 Chữ Nôm characters: how the characters of Bonet's Annamite-French dictionary of 1899 were found, read and indexed.">
+  <meta name="description" content="951 scanned pages, 8,459 places, 5,422 Chữ Nôm characters, all checked by hand: how the characters of Bonet's Annamite-French dictionary of 1899 were found, read and indexed.">
   <link rel="stylesheet" href="/chunom/vendor/bootstrap/css/bootstrap.min.css">
   <link rel="stylesheet" href="/chunom/css/site.css">
   <link rel="stylesheet" href="/chunom/vendor/bootstrap-icons/bootstrap-icons.min.css">
   <script src="/chunom/js/navigation.js"></script>
   <script defer src="/chunom/js/detail.js"></script>
-  <script src="/chunom/js/review.js"></script>
   <style>
     :root { --ink: #2b2118; --accent: #a8362a; --paper: #f7efdc; --line: #e4d9c0; --field: #cdbf9f; --muted: #7b6c58; }
     body { margin: 0; background: var(--paper); color: var(--ink); }
@@ -31,11 +30,9 @@
     h2 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: 1.55rem; margin: 0 0 .5rem; }
     h2 .no { color: var(--accent); font-size: 1rem; margin-right: .5rem; vertical-align: .15em; }
     .muted { color: var(--muted); }
-    /* the box of the review projects at the top (js/review.js, ChunomReview.board) */
+    /* the box at the top: the index checked by hand */
     #help .kick { font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); }
     #help h2 { margin-top: .15rem; }
-    #help .all { font-size: .9rem; font-weight: 600; color: var(--accent); text-decoration: none; white-space: nowrap; }
-    #help .all:hover { text-decoration: underline; }
     .han-font { font-family: var(--font-cjk), serif; }
 
     /* big numbers */
@@ -161,9 +158,9 @@
     <h1 class="mb-3"><span data-vi="Đọc Bonet">Reading Bonet</span></h1>
     <p class="lead mx-auto mb-0">How a dictionary printed in 1899 became searchable, one character at a time.</p>
     <div class="big" id="big">
-      <div><b data-n="pages">951</b><span data-vi="trang được quét">scanned pages</span></div>
-      <div><b data-n="headwords">7,090</b><span data-vi="mục từ">headwords</span></div>
-      <div><b data-n="chars">4,035</b><span data-vi="chữ Nôm tìm thấy">characters found</span></div>
+      <div><b>951</b><span data-vi="trang được quét">scanned pages</span></div>
+      <div><b>8,459</b><span data-vi="chỗ">places</span></div>
+      <div><b>5,422</b><span data-vi="chữ">characters</span></div>
     </div>
   </div>
 </header>
@@ -171,11 +168,9 @@
 <main>
 
   <section class="card-box" id="help">
-    <div class="kick"><i class="bi bi-people me-1"></i><span data-vi="Dự án đang chạy">An open project</span></div>
-    <h2><span data-vi="Giúp hoàn thiện bảng tra">Help finish the index</span></h2>
-    <p>The program and an AI read most of the book, but not without mistakes. Now people check what they read: you see one place of the scan and say whether it is right. A few minutes help, every answer counts.</p>
-    <div id="review-board"><p class="muted small" data-vi="Đang tải…">Loading…</p></div>
-    <div class="text-end mt-1"><a class="all" href="/chunom/review/"><span data-vi="Tất cả các dự án">All projects</span> <i class="bi bi-arrow-right"></i></a></div>
+    <div class="kick"><i class="bi bi-check2-circle me-1"></i><span data-vi="Đã xong">Finished</span></div>
+    <h2><span data-vi="Đã kiểm tra bằng tay">Checked by hand</span></h2>
+    <p class="mb-0">The program and an AI read most of the book, but not without mistakes. Then 61 people checked every place on the scan: 8,469 places, 25,843 answers. Wrong characters and readings were corrected by hand. The dictionary now shows only what was checked.</p>
   </section>
 
   <section class="card-box" id="book">
@@ -280,23 +275,19 @@
   </section>
 
   <section class="card-box" id="next">
-    <h2><span class="no">7</span><span data-vi="Còn lại">What is still open</span></h2>
+    <h2><span class="no">7</span><span data-vi="Chỉ mục hôm nay">The index today</span></h2>
     <ul class="open-list">
-      <li><b data-n="check">425</b> characters are still unsure, mostly rare ones that no list of candidates has.</li>
-      <li><b data-n="badcrop">205</b> crops missed the character, <b data-n="noglyph">481</b> headwords have no character found (many have none in the book).</li>
-      <li>Entries with two characters.</li>
+      <li><b>8,459</b> places on 934 pages, <b>5,422</b> different characters, each with the reading of its headword.</li>
+      <li>Where a headword has two characters (<i>A et B</i>), both are found.</li>
     </ul>
     <div class="d-flex flex-wrap gap-2 mt-3">
       <a class="btn btn-cinnabar btn-pill" href="/chunom/dict/bonet.html"><i class="bi bi-book me-1"></i><span data-vi="Mở từ điển">Open the dictionary</span></a>
-      <a class="btn btn-quiet btn-pill" href="#help"><i class="bi bi-check2-square me-1"></i><span data-vi="Giúp kiểm tra">Help check</span></a>
     </div>
   </section>
 
 </main>
 
 <script>
-  // the review projects of Bonet: progress and Start (js/review.js)
-  ChunomReview.board(document.getElementById('review-board'), { projects: ['bonet-char', 'bonet-reading'], compact: true, info: false });
 </script>
 <script type="module">
   const el = (tag, props = {}, ...children) => { const n = Object.assign(document.createElement(tag), props); n.append(...children); return n; };
