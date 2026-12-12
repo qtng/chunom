@@ -356,6 +356,9 @@ const QattWriter = (() => {
     for (const [family, label] of FONTS) font.append(new Option(label, family, family === DEFAULT_FONT, family === DEFAULT_FONT));
     const heading = (select, label, vi) => { const value = select.value, g = document.createElement('optgroup'); g.label = label; g.setAttribute('data-vi-label', vi); g.append(...select.options); select.append(g); select.value = value; };
     heading(decoding, 'Choose rhyme table', 'Lựa chọn bảng vần');
+    // ?table=qa3: start with that table (the end page of a level of the course links here); not stored
+    const askedTable = new URLSearchParams(location.search).get('table');
+    if (parser && askedTable && [...decoding.options].some(o => o.value === askedTable)) { decoding.value = askedTable; parser.setDecoding(askedTable); }
     heading(font, 'Choose QATT font', 'Lựa chọn phông chữ');
 
 
