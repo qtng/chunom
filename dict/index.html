@@ -105,13 +105,13 @@
         <input class="form-control" id="find-bonet" type="search" autocomplete="off" enterkeyhint="search" placeholder="an, nước, 安 …">
         <div class="hits" aria-live="polite"></div>
       </form>
-      <p class="small text-secondary mt-3 mb-0" data-vi="Chỉ mục đang được làm: một số chữ chưa có.">The index is a work in progress: some characters are still missing.</p>
+      <p class="small text-secondary mt-3 mb-0" data-vi="Mọi chỗ trong chỉ mục đã được kiểm tra bằng tay trên bản quét.">Every place in the index was checked by hand on the scan.</p>
     </div>
   </section>
 
   <section class="card-box" id="bonet-readings">
     <h2 class="h4 mb-1" style="font-family: Georgia, 'Times New Roman', serif; font-weight: 400"><span data-vi="Bonet đọc khác">How Bonet reads differently</span><small id="n-bonet-new"></small></h2>
-    <p class="small text-secondary mb-3">Readings read from the scan of Bonet that the input method of chunom.org does not have for the character, next to the readings known so far. Some are old spellings or readings that are no longer used; a few may be a character that the index matched wrongly: the page link shows the place.</p>
+    <p class="small text-secondary mb-3">Readings of Bonet, checked on the scan, that the input method of chunom.org does not have for the character, next to the readings known so far. Some are old spellings or readings that are no longer used; the page link shows the place.</p>
     <div class="bonet-new">
       <div class="scroll" id="t-bonet-new"></div>
     </div>
@@ -135,7 +135,7 @@
   // the places of Bonet, all checked by hand (dict/data/bonet-checked.json.sealed, ChunomDetail.loadBonet of js/detail.js): index { char: [[page, x0, y0, x1, y1], …] },
   // readings { char: [reading, …] } in the same order
   await new Promise(ok => window.ChunomDetail ? ok() : window.addEventListener('DOMContentLoaded', ok, { once: true }));
-  const { index = {}, readings = {} } = await (window.ChunomDetail?.loadBonet().catch(() => ({})) ?? {});
+  const { rows = [], index = {}, readings = {} } = await (window.ChunomDetail?.loadBonet().catch(() => ({})) ?? {});
   const readTitle = () => Lang.t('Read from the scan', 'Đọc từ bản quét');
   const readingsAt = (ch, page) => [...new Set((index[ch] || []).map((p, i) => p[0] === page ? readings[ch][i] : '').filter(Boolean))];
   const chars = Object.keys(index);
@@ -143,7 +143,7 @@
     const places = Object.values(index).flat();
     const fmt = n => n.toLocaleString(Lang?.current === 'vi' ? 'vi' : 'en');
     document.getElementById('n-chars').textContent = fmt(chars.length);
-    document.getElementById('n-places').textContent = fmt(places.length);
+    document.getElementById('n-places').textContent = fmt(rows.length);  // every frame (also those without a character); a frame of A et B is in index twice
     document.getElementById('n-pages').textContent = fmt(new Set(places.map(p => p[0])).size);
     document.getElementById('bonet-numbers').hidden = false;
   }
@@ -192,7 +192,7 @@
               if (r.length) link.append(el('span', { className: 'rd read', textContent: r.join(' / '), title: readTitle() }));
               return link;
             }))
-          : byReading(id, ch, Lang.t('Not found in the scan automatically yet. ', 'Chưa tự động tìm thấy trong bản quét. '));
+          : byReading(id, ch, Lang.t('Not in the index of Bonet. ', 'Không có trong chỉ mục Bonet. '));
       } else list = byReading(id, ch, '');
       return el('div', { className: 'hit' }, button, list);
     };
