@@ -301,17 +301,20 @@ class ChunomDetail {
 
   /** The readings of Bonet that the IME does not have for the character (once the IME is loaded): [{ char, reading, known: [the readings of the IME],
    *  places: [[page, x0, y0, x1, y1], …] }] in the order of the rows, and keys: Set of "page@x0,y0,x1,y1" of those places. Single characters only (an IDS
-   *  sequence is never in the IME); a spelling the owner left out: ONLY_SPELLING. */
+   *  sequence is never in the IME); not the same reading in another spelling (tone mark, i / y), nor ONLY_SPELLING. */
   static bonetNew() {
     const ONLY_SPELLING = new Set(['姉 tĩ']);   // = tỹ
     return ChunomDetail.#bonetNew ??= Promise.all([ChunomDetail.loadBonet(), ChunomDetail.loadIme()]).then(([{ rows = [] }]) => {
       if (!window.VietIme) return { list: [], keys: new Set() };
       const known = ch => [...new Set(VietIme.lookupGlyph(ch).filter(e => e.glyph === ch).map(e => e.reading.toLowerCase()))];
+      // the same reading in another spelling (the owner, 2026-12-12): the tone mark on another vowel (hoá / hóa) or i for y (huỳnh / huình)
+      const spelling = r => { const d = r.toLowerCase().normalize('NFD'), tone = d.replace(/[^\u0300\u0301\u0303\u0309\u0323]/g, '');
+        return d.replace(/[\u0300\u0301\u0303\u0309\u0323]/g, '').normalize('NFC').replace(/y/g, 'i') + tone; };
       const found = new Map(), keys = new Set();
       for (const [page, box, ch, reading] of rows) {
         if (!ch || !reading || [...ch].length !== 1 || ONLY_SPELLING.has(`${ch} ${reading}`)) continue;
         const k = known(ch);
-        if (k.includes(reading.toLowerCase())) continue;
+        if (k.map(spelling).includes(spelling(reading))) continue;
         const key = `${ch} ${reading}`;
         if (!found.has(key)) found.set(key, { char: ch, reading, known: k, places: [] });
         found.get(key).places.push([page, ...box]);
