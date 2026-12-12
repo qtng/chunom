@@ -28,7 +28,8 @@
   <div class="container text-center">
     <h1 class="mb-3" data-vi="Giúp kiểm tra các từ điển">Help check the dictionaries</h1>
     <p class="lead mx-auto mb-3" data-vi="Máy tính đã đọc các từ điển chữ Nôm được quét. Hãy xem từng chỗ một và cho biết máy đọc đúng hay sai.">A computer has read the scanned dictionaries of Chữ Nôm. Look at one place at a time and say whether it read it right.</p>
-    <button type="button" class="btn btn-cinnabar btn-pill" onclick="ChunomReview.open()"><i class="bi bi-play-fill me-1"></i><span data-vi="Bắt đầu">Start</span></button>
+    <button type="button" class="btn btn-cinnabar btn-pill" id="start" hidden onclick="ChunomReview.open()"><i class="bi bi-play-fill me-1"></i><span data-vi="Bắt đầu">Start</span></button>
+    <p class="fw-semibold mb-0" id="none-running" hidden data-vi="Hiện không có đợt kiểm tra nào đang diễn ra.">There are no reviews running at the moment.</p>
   </div>
 </header>
 <main>
@@ -37,6 +38,9 @@
 <script>
   // the projects with their progress and Start, and the cards of their pages (review_projects.info): js/review.js
   ChunomReview.board(document.getElementById('projects'));
+  // Start only while a project has places in progress or open; else the line "no reviews running" (the owner, 2026-12-12); on an error Start stays
+  ChunomReview.progress().then(list => list.some(g => g.items > 0 && (g.in_progress || g.open)), () => true)
+    .then(running => { document.getElementById('start').hidden = !running; document.getElementById('none-running').hidden = running; });
 </script>
 </body>
 </html>
