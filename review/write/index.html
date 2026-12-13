@@ -18,12 +18,12 @@
     .line { display: flex; gap: .8rem; flex-wrap: wrap; align-items: baseline; color: var(--muted); font-size: .9rem; margin-top: .3rem; }
     .line .count b { color: var(--ink); }
     .line a { color: var(--accent); }
-    /* the band of the places in the order of the text: a column on the phone, a row from 768 px */
-    .band { display: flex; flex-direction: column; align-items: center; gap: .45rem; padding: .8rem .5rem 65vh; }
-    .tile { width: 5.6rem; background: #fffdf8; border: 1px solid var(--line); border-radius: .5rem; overflow: hidden; flex: none; cursor: pointer; opacity: .8;
+    /* the band of the places in the order of the text: a row that scrolls sideways (also on the phone), the current place in the middle */
+    .band { display: flex; flex-direction: row; align-items: center; gap: .45rem; overflow-x: auto; padding: .8rem 50vw 1rem; scrollbar-width: thin; }
+    .tile { width: 4.6rem; background: #fffdf8; border: 1px solid var(--line); border-radius: .5rem; overflow: hidden; flex: none; cursor: pointer; opacity: .8;
       transition: width .15s, opacity .15s; }
     .tile.done { opacity: .4; }
-    .tile.cur { width: min(10.5rem, 56vw); opacity: 1; border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent), 0 .35rem 1rem rgba(60, 40, 20, .16); cursor: default; }
+    .tile.cur { width: min(12rem, 60vw); opacity: 1; border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent), 0 .35rem 1rem rgba(60, 40, 20, .16); cursor: default; }
     .tile .win { position: relative; background: #fff; }
     .tile .win canvas { display: block; width: 100%; height: 100%; }
     .tile .mine { display: block; text-align: center; font-size: .95rem; min-height: 1.5em; padding: .05rem .2rem; border-top: 1px solid var(--line);
@@ -45,8 +45,10 @@
     .zoom .pg { position: relative; max-width: 96vw; max-height: 92vh; }
     .zoom .pg img { display: block; max-width: 96vw; max-height: 92vh; }
     .zoom .pg .frame { position: absolute; border: 2px solid #e03c2c; border-radius: 3px; }
+    /* the phone: room below the band, so that the page can scroll it to the top (above the screen keyboard) */
+    @media (max-width: 767.98px) { .band { margin-bottom: 75vh; } }
     @media (min-width: 768px) {
-      .band { flex-direction: row; overflow-x: auto; padding: 1.2rem 50vw 1.4rem; min-height: 24rem; scrollbar-width: thin; }
+      .band { padding: 1.2rem 50vw 1.4rem; min-height: 24rem; }
       .tile { width: 5.2rem; }
       .tile.cur { width: 15rem; }
     }

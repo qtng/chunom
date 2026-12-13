@@ -143,20 +143,22 @@
 		t.classList.add('cur');
 		t.append(field);
 	}
-	// the current tile: in the middle of the band (desktop), at 30 % of the visible height (phone, above the screen keyboard)
+	// the current tile: in the middle of the band; on the phone the band at the top of the visible area (above the screen keyboard)
 	function show() {
 		const t = tiles.get(cur); if (!t) return;
-		requestAnimationFrame(() => {
-			if (wide()) {
-				const band = $('band');
-				band.scrollTo({ left: t.offsetLeft - band.clientWidth / 2 + t.offsetWidth / 2 });
-				const r = band.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) band.scrollIntoView({ block: 'nearest' });
-			} else {
-				const vv = window.visualViewport, h = vv ? vv.height : innerHeight, top = vv ? vv.offsetTop : 0;
-				const r = t.getBoundingClientRect();   // the whole tile (its field) above the screen keyboard, else its field at least
-				scrollBy({ top: r.top - top - Math.max(8, Math.min(.3 * h, h - r.height - 8)) });
+		const place = () => {
+			if (tiles.get(cur) !== t) return;
+			const band = $('band');
+			band.scrollTo({ left: t.offsetLeft - band.clientWidth / 2 + t.offsetWidth / 2 });
+			const r = band.getBoundingClientRect();
+			if (wide()) { if (r.top < 0 || r.bottom > innerHeight) band.scrollIntoView({ block: 'nearest' }); }
+			else {   // below the fixed menu bar of navigation.js
+				const vv = window.visualViewport, bar = document.querySelector('.navbar.fixed-top');
+				scrollBy({ top: r.top - Math.max(vv ? vv.offsetTop : 0, bar ? bar.getBoundingClientRect().bottom : 0) - 4 });
 			}
-		});
+		};
+		requestAnimationFrame(place);
+		setTimeout(place, 200);   // again once the tiles have their width (transition of .15 s)
 	}
 	if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (!wide()) show(); });
 
