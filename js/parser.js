@@ -39,12 +39,12 @@ class VietnameseParser {
             static SHAPES = "l z ng h g c tr d n t th nh ch dz x kh s r m b v ph".split(" ");
 
             // The tables a page offers to choose, in this order, with their names (English, Vietnamese): the three orthographies of qatt.org from the easiest
-            // (Basic, qa1) to the one nearest the table of the source (Style Guide, qatt; 2026-12-12 for a day "Classic"), then the decodings;
+            // (Basic, qa1) to the one nearest the table of the source (Style Guide Classic, qatt; the three are the Style Guide of qatt.org since 2026-12-13), then the decodings;
             // a fourth element true: not offered in the selects (only decodings.html compares it). DEFAULT: the one a page chooses at the start.
             static TABLES = [
-                ["qa1", "qatt.org Basic", "qatt.org Cơ bản"],
-                ["qa2", "qatt.org Advanced", "qatt.org Nâng cao"],
-                ["qatt", "qatt.org Style Guide", "qatt.org Sổ tay chính tả"],
+                ["qa1", "Style Guide Basic", "Sổ tay chính tả cơ bản"],
+                ["qa2", "Style Guide Advanced", "Sổ tay chính tả nâng cao"],
+                ["qatt", "Style Guide Classic", "Sổ tay chính tả cổ điển"],
                 ["qode", "qatt.org decoding", "Giải mã qatt.org", true],
                 ["omniglot", "omniglot.com decoding", "Giải mã omniglot.com"]
             ];
