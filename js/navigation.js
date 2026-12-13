@@ -872,13 +872,17 @@ window.Readings = window.Readings || (function() {
             @media (prefers-reduced-motion: reduce) { .help-badge.pop, .help-badge.pop .help-ring, .help-bubble, .help-bubble.out { animation: none; } }
         `;
         document.head.appendChild(style);
-        let badge = null, bubble = null, loading = null, shown = false;
+        let badge = null, bubble = null, loading = null, shown = false, opening = false, running = null;
         const load = () => loading || (loading = new Promise((ok, fail) => {
             if (window.ChunomReview) return ok();
             const sc = document.createElement('script');
             sc.src = '/chunom/js/review.js'; sc.onload = () => ok(); sc.onerror = () => { loading = null; fail(); };
             document.head.appendChild(sc);
         }));
+        // is a review running? The same test as the review page (/chunom/review/: Start only then): a project with places in progress or open;
+        // asked once per page, when the bubble is first wanted (it loads review.js and Supabase); on an error as if one were running
+        const isRunning = () => running || (running = load().then(() => window.ChunomReview.progress())
+            .then(list => (list || []).some(g => g.items > 0 && (g.in_progress || g.open)), () => true));
         // below the menu bar, whatever its height is (the bar changes between phone and desktop); the bubble below the badge
         function place() {
             const bar = document.querySelector('.navbar.fixed-top');
@@ -907,10 +911,15 @@ window.Readings = window.Readings || (function() {
             if (matchMedia('(prefers-reduced-motion: reduce)').matches) done(); else b.addEventListener('animationend', done, { once: true });
         }
         // by itself (manual false): once per page and per HELP_EVERY; from the badge (manual true): always, and it does not count for HELP_EVERY
-        function showBubble(manual = false) {
-            if (bubble || badge.classList.contains('away')) return;   // not twice, and not over the review popup
+        // without a running review (the owner, 2026-12-13) it never comes out by itself, and from the badge it says so, without Check it
+        async function showBubble(manual = false) {
+            if (bubble || opening || badge.classList.contains('away') || (!manual && shown)) return;   // not twice, and not over the review popup
+            opening = true;
+            const live = await isRunning();
+            opening = false;
+            if (bubble || badge.classList.contains('away')) return;
             if (!manual) {
-                if (shown) return;
+                if (shown || !live) return;
                 shown = true;
                 try { localStorage.setItem('helpInvite', JSON.stringify({ t: Date.now() })); } catch (e) {}
             }
@@ -919,11 +928,11 @@ window.Readings = window.Readings || (function() {
             // a picture of what is checked (static) and the request
             bubble.innerHTML = '<span class="help-scan" aria-hidden="true"></span><div class="help-main">'
                 + '<button type="button" class="help-x" aria-label="Close" data-vi-aria-label="Đóng">×</button>'
-                + '<div class="help-q"><b data-vi="Bạn kiểm tra giúp cách đọc này nhé?">Can you check this reading?</b>'
-                + '<span data-vi="Một số cách đọc trong các từ điển cổ bị sai. Mỗi câu trả lời của bạn giúp sửa lại cho mọi người.">Some readings in our old dictionaries are wrong. Every answer you give corrects them for everyone.</span></div>'
-                + '<div class="help-foot"><a class="help-all" href="/chunom/review/" data-vi="Tất cả dự án">All projects</a><button type="button" class="help-go" data-vi="Kiểm tra">Check it</button></div></div>';
+                + (live ? '<div class="help-q"><b data-vi="Bạn kiểm tra giúp cách đọc này nhé?">Can you check this reading?</b>' + '<span data-vi="Một số cách đọc trong các từ điển cổ bị sai. Mỗi câu trả lời của bạn giúp sửa lại cho mọi người.">Some readings in our old dictionaries are wrong. Every answer you give corrects them for everyone.</span></div>'
+                    : '<div class="help-q"><b data-vi="Hiện không có đợt kiểm tra nào đang diễn ra.">There are no reviews running at the moment.</b></div>')
+                + '<div class="help-foot"><a class="help-all" href="/chunom/review/" data-vi="Tất cả dự án">All projects</a>' + (live ? '<button type="button" class="help-go" data-vi="Kiểm tra">Check it</button>' : '') + '</div></div>';
             bubble.querySelector('.help-x').addEventListener('click', () => closeBubble(true));
-            bubble.querySelector('.help-go').addEventListener('click', openPopup);
+            if (live) bubble.querySelector('.help-go').addEventListener('click', openPopup);
             document.body.appendChild(bubble);
             place();
         }
