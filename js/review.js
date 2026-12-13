@@ -610,6 +610,7 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 @media (max-width: 575.98px) { .crb .project > .fix-foot { flex-direction: column; justify-content: center; text-align: center } }   /* the phone: everything in the foot centred */
 .crb .project .done-mark { display: inline-flex; align-items: center; gap: .4rem; color: var(--bs-success, #198754); font-weight: 600; font-size: 1.05rem; padding: .35rem .2rem }
 .crb .project .done-mark .bi { font-size: 1.6rem; line-height: 1 }
+.crb .project .done-mark.closed { color: var(--crb-muted) }
 .crb.compact .project .done-mark { font-size: .95rem } .crb.compact .project .done-mark .bi { font-size: 1.25rem }
 .crb .project > .done-line { grid-area: thanks; margin: .55rem 0 0; color: var(--bs-success, #198754); font-size: .92rem }
 .crb .project .line .nw { white-space: nowrap }   /* each number with its word: wrapped as a whole */
@@ -730,6 +731,7 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 			const finished = finished_(p);
 			let start;
 			if (finished) start = el('span', { className: 'go done-mark', title: T('Every place has been checked', 'Mọi chỗ đã được kiểm tra') }, el('span', { textContent: T('Review done', 'Đã kiểm tra xong') }));   // the check mark is in the foot
+			else if (p.running === false) start = el('span', { className: 'go done-mark closed', textContent: T('Review closed', 'Đã đóng') });   // a finished group with places left: no Start
 			else {
 				start = el('button', { type: 'button', className: `btn btn-cinnabar btn-pill go${opts.compact ? '' : ' btn-lg px-4'}` }, el('i', { className: 'bi bi-play-fill me-1' }), T('Start', 'Bắt đầu'));
 				start.addEventListener('click', () => open({ project: p.id }));
@@ -797,7 +799,8 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 				el('h2', { textContent: L(info.title) }),
 				info.text ? el('p', { textContent: L(info.text) }) : null,
 				el('span', { className: 'more-link' }, el('span', { textContent: L(info.link) || T('Read more', 'Đọc thêm') }), ' ', el('i', { className: 'bi bi-arrow-right' }))));
-			const a = el('a', { className: 'card-box story', href: new URL(info.url, SITE).href }, ...kids);
+			const url = new URL(info.url, SITE);   // only web addresses (the admins write info)
+			const a = el('a', { className: 'card-box story', href: /^https?:$/.test(url.protocol) ? url.href : SITE }, ...kids);
 			if (!info.image) a.style.gridTemplateColumns = '1fr';
 			return a;
 		}
