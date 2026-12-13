@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Review groups | Admin</title>
+  <link rel="stylesheet" href="../../vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="../../vendor/bootstrap-icons/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="../../css/site.css">
+  <script src="../../js/navigation.js"></script>
+  <script src="../../vendor/supabase/supabase.min.js"></script>
+  <script src="../../js/supabase.js"></script>
+  <script src="../../js/login.js"></script>
+  <script src="../../admin/admin.js"></script>
+  <style>
+    body { background: #f7efdc; color: var(--bs-body-color); }
+    h1, h2 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; }
+    a { color: var(--accent, #a8362a); }
+    .note { color: var(--bs-secondary-color); font-size: .9rem; }
+    .head { display: flex; align-items: baseline; flex-wrap: wrap; gap: .25rem 1rem; margin-bottom: 1.25rem; }
+    .head h1 { margin: 0; font-size: clamp(1.8rem, 5vw, 2.4rem); }
+    .box { background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); border-radius: .9rem; padding: 1rem; margin-bottom: 1rem; }
+    .group-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem 1rem; text-decoration: none; color: inherit; border: 1px solid var(--bs-border-color);
+      border-radius: .6rem; padding: .6rem .8rem; margin-bottom: .5rem; background: var(--bs-body-bg); }
+    .group-row:hover, .group-row:focus-visible { border-color: #111; background: var(--bs-warning-bg-subtle); color: inherit; }
+    .group-row b { flex: 1 1 auto; font-size: 1.05rem; }
+    .group-row .live { color: var(--bs-success); font-weight: 600; }
+    .group-row small { color: var(--bs-secondary-color); }
+    .grid2 { display: grid; gap: .6rem 1rem; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); }
+    label.f { display: block; font-size: .82rem; color: var(--bs-secondary-color); }
+    label.f > input, label.f > textarea { margin-top: .15rem; }
+    .dates { display: flex; gap: .3rem; align-items: center; }
+    .dates input { flex: 1 1 auto; min-width: 0; }
+    .dates .btn { padding: .2rem .6rem; font-size: .8rem; }
+    .proj { border-top: 1px solid var(--bs-border-color); padding-top: .9rem; margin-top: .9rem; }
+    .proj:first-of-type { border-top: 0; margin-top: 0; padding-top: 0; }
+    .proj h3 { font-size: 1.05rem; margin: 0; }
+    .proj .fixed-set { font-size: .82rem; color: var(--bs-secondary-color); }
+    .proj .effect { font-size: .82rem; color: var(--bs-danger); min-height: 1.1em; }
+    .proj .effect.ok { color: var(--bs-success); }
+    .proj .acts { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: .6rem; }
+    textarea.json { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .8rem; }
+  </style>
+</head>
+<body>
+<main class="container py-4" style="max-width: 60rem">
+  <div class="head">
+    <h1>Review groups</h1>
+    <p class="note mb-0"><a href="./">Overview</a> · <a href="../">The review page</a> · <a href="../../admin/">Admin</a></p>
+    <p class="note mb-0" id="account"></p>
+  </div>
+  <p id="gate" hidden></p>
+  <div id="view"></div>
+</main>
+<script>
+  // The groups of the review projects (tools/db/review.sql of the private repository: review_groups, review_admin_*): the overview (#), a group (#<id>)
+  // with its projects and their settings, a new group (#new). The projects themselves (with their places) are still made by hand.
+  const el = (tag, { dataset, ...attrs } = {}, ...kids) => {
+    const e = Object.assign(document.createElement(tag), attrs);
+    if (dataset) Object.assign(e.dataset, dataset);
+    e.append(...kids.filter(k => k != null));
+    return e;
+  };
+  const num = n => Number(n || 0).toLocaleString('en');
+  const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const stateOf = g => g.finished_on ? `Finished ${g.finished_on}` : `Running since ${g.started_on}`;
+  let sp, data = { groups: [], ungrouped: [] };
+
+  async function rpc(name, args = {}) {
+    const { data, error } = await sp.client.rpc(name, args);
+    if (error) throw new Error(error.message || String(error));
+    return data;
+  }
+  async function reload() { data = await rpc('review_admin_groups'); }
+
+  function render() {
+    const id = decodeURIComponent(location.hash.slice(1)), view = document.getElementById('view');
+    if (!id) view.replaceChildren(overview());
+    else if (id === 'new') view.replaceChildren(groupView(null));
+    else {
+      const g = data.groups.find(x => x.id === id);
+      view.replaceChildren(g ? groupView(g) : el('p', { textContent: `No group "${id}".` }));
+    }
+  }
+
+  function overview() {
+    const rows = data.groups.map(g => {
+      const hidden = g.projects.filter(p => !p.visible).length;
+      return el('a', { className: 'group-row', href: '#' + encodeURIComponent(g.id) },
+        el('b', { textContent: g.title_en }),
+        el('span', { className: g.finished_on ? '' : 'live', textContent: stateOf(g) }),
+        el('small', { textContent: [`${g.projects.length} ${g.projects.length === 1 ? 'project' : 'projects'}`, hidden ? `${hidden} invisible` : null].filter(Boolean).join(' · ') }));
+    });
+    const n = data.ungrouped.length;
+    return el('div', {},
+      el('div', { className: 'box' },
+        el('div', { className: 'd-flex justify-content-between align-items-baseline mb-2' }, el('h2', { className: 'h5 m-0', textContent: 'Groups' }),
+          el('a', { className: 'btn btn-sm btn-pill btn-cinnabar', href: '#new' }, el('i', { className: 'bi bi-plus-lg me-1' }), 'New group')),
+        el('p', { className: 'note', textContent: 'Newest first, as on the review page. A group is shown there when it has a visible project; a finished group gives no more places.' }),
+        ...(rows.length ? rows : [el('p', { className: 'note', textContent: 'No groups yet.' })])),
+      n ? el('p', { className: 'note', textContent: `${n} ${n === 1 ? 'project' : 'projects'} without a group (running, not shown on the review page): ${data.ungrouped.map(p => p.id).join(', ')}` }) : null);
+  }
+
+  // ---------- a group ----------
+  const INFO_TEXT = [['title', 'Title'], ['kicker', 'Kicker'], ['text', 'Text'], ['link', 'Link text']];
+  function groupView(g) {
+    const isNew = !g, info = (g && g.info) || {};
+    const input = (name, value, attrs = {}) => el('input', { className: 'form-control form-control-sm', name, value: value ?? '', ...attrs });
+    const field = (label, ctl) => el('label', { className: 'f' }, label, ctl);
+    const f = {
+      id: input('id', g ? g.id : '', { readOnly: !isNew, pattern: '[a-z0-9-]{2,40}', placeholder: 'e.g. genibrel' }),
+      title_en: input('title_en', g && g.title_en), title_vi: input('title_vi', g && g.title_vi),
+      started_on: input('started_on', g ? g.started_on : today(), { type: 'date' }), finished_on: input('finished_on', g && g.finished_on, { type: 'date' }),
+      url: input('info_url', info.url, { placeholder: 'chunom/dict/bonet/' }), image: input('info_image', info.image), badge: input('info_badge', info.badge),
+    };
+    const texts = INFO_TEXT.flatMap(([k, label]) => ['en', 'vi'].map(l => [k, l, input(`info_${k}_${l}`, info[k] && info[k][l]), `${label} (${l})`]));
+    const rest = {}; for (const k of Object.keys(info)) if (!['url', 'image', 'badge', ...INFO_TEXT.map(x => x[0])].includes(k)) rest[k] = info[k];
+    const json = el('textarea', { className: 'form-control form-control-sm json', name: 'info_json', rows: 3, value: Object.keys(rest).length ? JSON.stringify(rest) : '' });
+    const btn = (label, onclick, attrs = {}) => el('button', { type: 'button', className: 'btn btn-sm btn-pill btn-quiet', textContent: label, onclick, ...attrs });
+    const dateBox = name => el('div', { className: 'dates' }, f[name], btn('Today', () => { f[name].value = today(); }, { dataset: { today: name } }),
+      name === 'finished_on' ? btn('Clear', () => { f[name].value = ''; }, { dataset: { clear: name } }) : null);
+    const msg = el('span', { id: 'group-msg', className: 'note' });
+    const save = el('button', { type: 'button', id: 'save-group', className: 'btn btn-sm btn-pill btn-cinnabar', textContent: isNew ? 'Create the group' : 'Save' });
+    save.addEventListener('click', async () => {
+      let extra = {};
+      try { extra = json.value.trim() ? JSON.parse(json.value) : {}; } catch (e) { msg.textContent = 'The JSON of the picture is not valid.'; return; }
+      const inf = { ...extra };
+      for (const k of ['url', 'image', 'badge']) if (f[k].value.trim()) inf[k] = f[k].value.trim();
+      for (const [k, l, ctl] of texts) if (ctl.value.trim()) (inf[k] ||= {})[l] = ctl.value.trim();
+      const p = { id: f.id.value.trim(), title_en: f.title_en.value.trim(), title_vi: f.title_vi.value.trim(), started_on: f.started_on.value || null,
+        finished_on: f.finished_on.value || null, info: Object.keys(inf).length ? inf : null };
+      if (!/^[a-z0-9-]{2,40}$/.test(p.id)) { msg.textContent = 'The id: 2 to 40 of a–z, 0–9 and -.'; return; }
+      if (!p.title_en || !p.title_vi || !p.started_on) { msg.textContent = 'Both titles and the start date are needed.'; return; }
+      if (isNew && data.groups.some(x => x.id === p.id)) { msg.textContent = 'This id is used already.'; return; }
+      save.disabled = true; msg.textContent = 'Saving…';
+      try {
+        await rpc('review_admin_group_save', { p });
+        await reload();
+        if (isNew) { location.hash = '#' + encodeURIComponent(p.id); return; }
+        render();
+        document.getElementById('group-msg').textContent = 'Saved.';
+      } catch (e) { msg.textContent = e.message; save.disabled = false; }
+    });
+    const del = !isNew && !g.projects.length ? btn('Delete the group', async () => {
+      if (!confirm(`Delete the group "${g.title_en}"?`)) return;
+      try { await rpc('review_admin_group_delete', { p_id: g.id }); await reload(); location.hash = ''; } catch (e) { msg.textContent = e.message; }
+    }, { className: 'btn btn-sm btn-pill btn-quiet text-danger' }) : null;
+
+    const form = el('div', { className: 'box', id: 'group-form' },
+      el('h2', { className: 'h5', textContent: isNew ? 'New group' : g.title_en }),
+      isNew ? null : el('p', { className: g.finished_on ? 'note' : 'text-success fw-semibold', textContent: stateOf(g) }),
+      el('div', { className: 'grid2' },
+        field('Id (the address, cannot be changed later)', f.id),
+        field('Title (en)', f.title_en), field('Title (vi)', f.title_vi),
+        field('Started on (orders the groups)', dateBox('started_on')), field('Finished on (empty: running)', dateBox('finished_on'))),
+      el('h3', { className: 'h6 mt-3 mb-1', textContent: 'The card of the group’s page' }),
+      el('p', { className: 'note mb-2', textContent: 'Shown in the group below its projects; empty: no card.' }),
+      el('div', { className: 'grid2' }, field('Address (from the root of the site)', f.url), field('Picture (address of a scan)', f.image),
+        ...texts.map(([, , ctl, label]) => field(label, ctl)), field('Badge (on the picture, e.g. a year)', f.badge),
+        field('The picture: size, focus, box (JSON)', json)),
+      el('div', { className: 'd-flex flex-wrap gap-2 align-items-center mt-3' }, save, del, msg));
+    return el('div', {}, form, isNew ? null : projectsBox(g));
+  }
+
+  // ---------- the projects of a group ----------
+  function projectsBox(g) {
+    const add = el('select', { id: 'add-project', className: 'form-select form-select-sm', style: 'max-width: 20rem' },
+      el('option', { value: '', textContent: data.ungrouped.length ? 'A project without a group…' : 'No project without a group' }),
+      ...data.ungrouped.map(p => el('option', { value: p.id, textContent: `${p.id} (${p.title_en})` })));
+    const addBtn = el('button', { type: 'button', id: 'add-btn', className: 'btn btn-sm btn-pill btn-quiet', textContent: 'Add to this group', disabled: !data.ungrouped.length });
+    addBtn.addEventListener('click', async () => {
+      if (!add.value) return;
+      try { await rpc('review_admin_project_save', { p_id: add.value, p: { group_id: g.id } }); await reload(); render(); } catch (e) { alert(e.message); }
+    });
+    return el('div', { className: 'box' },
+      el('h2', { className: 'h5', textContent: 'Projects' }),
+      el('p', { className: 'note', textContent: 'A project (with its places) is made by hand; here its group and the settings that can change safely.' }),
+      ...(g.projects.length ? g.projects.map(p => projectCard(g, p)) : [el('p', { className: 'note', textContent: 'No projects yet.' })]),
+      el('div', { className: 'd-flex flex-wrap gap-2 align-items-center mt-3' }, add, addBtn));
+  }
+
+  function projectCard(g, p) {
+    const input = (name, value, attrs = {}) => el('input', { className: 'form-control form-control-sm', name, value: value ?? '', ...attrs });
+    const field = (label, ctl) => el('label', { className: 'f' }, label, ctl);
+    const f = { title_en: input('title_en', p.title_en), title_vi: input('title_vi', p.title_vi), question_en: input('question_en', p.question_en),
+      question_vi: input('question_vi', p.question_vi), min_answers: input('min_answers', p.min_answers, { type: 'number', min: 1, max: 100 }),
+      sort: input('sort', p.sort, { type: 'number' }) };
+    const visible = el('input', { type: 'checkbox', className: 'form-check-input', name: 'visible', checked: p.visible });
+    const effect = el('div', { className: 'effect' });
+    let timer = 0;
+    f.min_answers.addEventListener('input', () => {
+      clearTimeout(timer);
+      const n = parseInt(f.min_answers.value, 10);
+      effect.textContent = '';
+      if (!(n >= 1 && n <= 100) || n === p.min_answers) return;
+      timer = setTimeout(async () => {
+        try {
+          const r = await rpc('review_admin_min_answers_effect', { p_id: p.id, p_n: n });
+          const d = r.decided_now - r.decided_then;
+          effect.className = d > 0 ? 'effect' : 'effect ok';
+          effect.textContent = d > 0 ? `${num(d)} places would be open again` : d < 0 ? `${num(-d)} places would be decided now` : 'No place changes';
+        } catch (e) { effect.textContent = e.message; }
+      }, 300);
+    });
+    const msg = el('span', { className: 'note' });
+    const save = el('button', { type: 'button', className: 'btn btn-sm btn-pill btn-cinnabar save-proj', textContent: 'Save' });
+    save.addEventListener('click', async () => {
+      const n = parseInt(f.min_answers.value, 10);
+      if (!(n >= 1 && n <= 100)) { msg.textContent = 'Answers needed: 1 to 100.'; return; }
+      const body = { title_en: f.title_en.value.trim(), title_vi: f.title_vi.value.trim(), question_en: f.question_en.value.trim(), question_vi: f.question_vi.value.trim(),
+        min_answers: n, sort: parseInt(f.sort.value, 10) || 0, visible: visible.checked };
+      save.disabled = true; msg.textContent = 'Saving…';
+      try { await rpc('review_admin_project_save', { p_id: p.id, p: body }); await reload(); render(); }
+      catch (e) { msg.textContent = e.message; save.disabled = false; }
+    });
+    const remove = el('button', { type: 'button', className: 'btn btn-sm btn-pill btn-quiet remove-proj', textContent: 'Remove from the group' });
+    remove.addEventListener('click', async () => {
+      if (!confirm(`Remove "${p.id}" from the group? It keeps running but is no longer shown on the review page.`)) return;
+      try { await rpc('review_admin_project_save', { p_id: p.id, p: { group_id: null } }); await reload(); render(); } catch (e) { msg.textContent = e.message; }
+    });
+    const yes = v => v ? 'yes' : 'no';
+    return el('section', { className: 'proj', dataset: { id: p.id } },
+      el('h3', {}, p.title_en, ' ', el('code', { className: 'small', textContent: p.id })),
+      el('p', { className: 'fixed-set mb-1', textContent: `claim: ${p.claim_kind} · correction: ${yes(p.correction)} · box shown: ${yes(p.show_box)} · typed: ${yes(p.typed)}` }),
+      el('p', { className: 'note mb-2', textContent: `${num(p.items)} places · ${num(p.decided)} decided · ${num(p.fixed)} by the editor · ${num(p.answered)} answered · ${num(p.helpers)} helpers` }),
+      el('div', { className: 'grid2' }, field('Title (en)', f.title_en), field('Title (vi)', f.title_vi), field('Question (en)', f.question_en), field('Question (vi)', f.question_vi),
+        el('div', {}, field('Answers needed to decide a place (1–100)', f.min_answers), effect), field('Order in the group', f.sort)),
+      el('div', { className: 'acts' },
+        el('label', { className: 'form-check m-0' }, visible, el('span', { className: 'form-check-label', textContent: ' Visible (off: only the owner sees it)' })),
+        save, remove,
+        el('a', { href: `/chunom/review/fixes/#${encodeURIComponent(p.id)}`, textContent: 'Corrections' }),
+        p.typed ? el('a', { href: '/chunom/review/type/', textContent: 'Typing page' }) : null,
+        msg));
+  }
+
+  window.addEventListener('DOMContentLoaded', async () => {
+    sp = new SupabaseService();
+    await sp.init();
+    QattLogin.status(sp, document.getElementById('account'), '[Sign in] with your admin account.', '[Đăng nhập] bằng tài khoản quản trị.');
+    const state = await Admin.check(sp), gate = document.getElementById('gate');
+    if (state !== 'admin') {
+      gate.textContent = state === 'signin' ? 'Admins only. Sign in with an admin account.' : 'Admins only. This account has no admin rights.';
+      gate.hidden = false;
+      document.body.dataset.state = state;
+      return;
+    }
+    try { await reload(); } catch (e) { gate.textContent = 'The groups could not be loaded: ' + e.message; gate.hidden = false; document.body.dataset.state = 'error'; return; }
+    render();
+    addEventListener('hashchange', render);
+    document.body.dataset.state = 'admin';
+  });
+</script>
+</body>
+</html>
