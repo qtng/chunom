@@ -609,7 +609,10 @@
 			this.list.className = 'vietime';
 			this.list.setAttribute('role', 'listbox');
 			this.list.hidden = true;
-			document.body.append(this.list);
+			// in a modal <dialog> (the top layer) a list in the body would lie under it: there it goes into the dialog, placed in the viewport
+			const host = input.closest && input.closest('dialog');
+			if (host) this.list.style.position = 'fixed';
+			(host || document.body).append(this.list);
 			this.list.addEventListener('mousedown', e => e.preventDefault());   // the field keeps the focus
 
 			const target = this.target;
@@ -1051,8 +1054,9 @@
 			if (top + height > viewBottom && c.top - height >= viewTop) top = c.top - height;
 			const gap = 12; // keeps the list off the screen edges
 			const left = Math.max(viewLeft + gap, Math.min(c.left, viewRight - gap - width));
-			list.style.left = `${left + scrollX}px`;
-			list.style.top = `${top + scrollY}px`;
+			const page = list.style.position != 'fixed';   // fixed (in a dialog): viewport coordinates
+			list.style.left = `${left + (page ? scrollX : 0)}px`;
+			list.style.top = `${top + (page ? scrollY : 0)}px`;
 		}
 
 		setActive(index) {
