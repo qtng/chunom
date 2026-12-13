@@ -42,9 +42,9 @@ class VietnameseParser {
             // (Basic, qa1) to the one nearest the table of the source (Style Guide Classic, qatt; the three are the Style Guide of qatt.org since 2026-12-13), then the decodings;
             // a fourth element true: not offered in the selects (only decodings.html compares it). DEFAULT: the one a page chooses at the start.
             static TABLES = [
-                ["qa1", "Style Guide Basic", "Sổ tay chính tả cơ bản"],
-                ["qa2", "Style Guide Advanced", "Sổ tay chính tả nâng cao"],
-                ["qatt", "Style Guide Classic", "Sổ tay chính tả cổ điển"],
+                ["qa1", "Style Guide (Basic)", "Sổ tay chính tả (cơ bản)"],
+                ["qa2", "Style Guide (Advanced)", "Sổ tay chính tả (nâng cao)"],
+                ["qatt", "Style Guide (Classic)", "Sổ tay chính tả (cổ điển)"],
                 ["qode", "qatt.org decoding", "Giải mã qatt.org", true],
                 ["omniglot", "omniglot.com decoding", "Giải mã omniglot.com"]
             ];
