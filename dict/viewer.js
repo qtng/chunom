@@ -4,15 +4,14 @@
 	new DictionaryViewer(config, element)   config: see dictionaries.js
 	URL hash = displayed page, e.g. #123 or #-3 (same as the old chunom.org pages), optionally with the box of a glyph: #123@x0,y0,x1,y1
 	?q=<headword> (without a page in the hash): opens the page of that word, as the search does
-	config.glyphs (Bonet): the characters found on the pages (data/bonet-chars.json.sealed, their readings data/bonet-readings.json.sealed, the readings
-	that the IME does not have data/bonet-new.json.sealed: sealed files, read with js/sealed.js): every character is framed lightly on the scan (a click opens the detail popup of
-	js/detail.js), the strip above the page lists them (instead of the headword range "Index: a → b"), and the search takes a character too
+	config.glyphs (Bonet): the characters on the pages with their readings, all checked by hand (data/bonet-checked.json.sealed, loaded by js/detail.js): every
+	character is framed lightly on the scan (a click opens the detail popup of js/detail.js), the strip above the page lists them (instead of the headword
+	range "Index: a → b"), and the search takes a character too
 */
 
 import { COLLATORS } from './collate.js';
 import { DICTIONARIES } from './dictionaries.js';
 
-const SEALED = (() => { try { return Sealed.claim(); } catch { return null; } })();   // the reader of the sealed data files (js/sealed.js, loaded by navigation.js)
 const ZOOMS = [1, 1.5, 2, 3, 4]; // steps of the zoom buttons
 const ZOOM_MAX = 4;
 const ZOOM_SNAP = 1.08; // a pinch that ends below this zoom returns to 1
@@ -31,8 +30,6 @@ const TURN_FLIP = { outTravel: 0.12, outTilt: 0, outMs: 140, inTravel: 0.12, inT
 const WIDE = '(min-width: 1200px)'; // sidebar instead of tabs; keep in sync with dict.css
 const isHan = ch => /[\p{Script=Han}\u{F0000}-\u{FFFFD}]/u.test(ch);
 const t = (en, vi) => window.Lang ? Lang.t(en, vi) : en;
-// the owner of the site (app_metadata.is_owner in the Supabase session of this browser, as navigation.js reads is_admin); only shows a link, the page behind it checks again
-const isOwner = () => { try { return (JSON.parse(localStorage.getItem('sb-kfgqhhmdzboszpwsqkxt-auth-token')) || {}).user?.app_metadata?.is_owner === true; } catch { return false; } };
 
 const store = {
 	get(key) { try { return localStorage.getItem(`dict:${key}`); } catch { return null; } },
@@ -127,11 +124,6 @@ export class DictionaryViewer {
 		ui.zoomLabel = el('span', { className: 'btn btn-quiet disabled dict-zoom-label' });
 		ui.night = el('button', { type: 'button', className: 'btn btn-quiet', title: 'Invert page colours (N)', ariaLabel: 'Invert page colours' }, el('i', { className: 'bi bi-moon-stars' }));
 		ui.tools = el('div', { className: 'btn-group dict-tools' }, ui.zoomOut, ui.zoomLabel, ui.zoomIn, ui.night);
-		// the owner (app_metadata.is_owner in the session of this browser): a link to the marking page of the admin area, on the page shown
-		if (c.glyphs && isOwner()) {
-			ui.markLink = el('a', { className: 'btn btn-quiet', title: 'Mark characters on this page (admin)', ariaLabel: 'Mark characters on this page (admin)' }, el('i', { className: 'bi bi-bounding-box-circles' }));
-			ui.tools.append(ui.markLink);
-		}
 		if (c.glyphs) {
 			ui.search.placeholder = 'Search a word or 字';
 			ui.search.dataset.viPlaceholder = 'Tìm từ hoặc 字';
@@ -232,7 +224,7 @@ export class DictionaryViewer {
 			if (!spot) return;
 			const g = this.glyphs.byPage.get(this.page)[spot.dataset.i];
 			this.select(g, false);
-			window.ChunomDetail?.open(g.ch);
+			if (g.main) window.ChunomDetail?.open(g.main);
 		});
 		ui.onPage.addEventListener('click', e => {
 			const chip = e.target.closest('[data-i]');
@@ -568,7 +560,6 @@ export class DictionaryViewer {
 		const { ui, config: c } = this;
 
 		ui.number.value = page;
-		if (ui.markLink) ui.markLink.href = `/chunom/admin/view.html?f=dict-index&p=admin/mark.html#${page}`;
 		ui.prev.disabled = ui.prev2.disabled = page <= this.min;
 		ui.next.disabled = ui.next2.disabled = page >= this.max;
 		document.title = `${c.short} · p. ${page} | Chunom.org`;
@@ -715,23 +706,25 @@ export class DictionaryViewer {
 	// ---------- The characters found (config.glyphs) ----------
 
 	async loadGlyphs() {
-		const get = name => SEALED ? SEALED.json(new URL(`data/${name}.json.sealed`, import.meta.url)).catch(() => null) : Promise.resolve(null);
-		const [index, readings, fresh] = await Promise.all([get('bonet-chars'), get('bonet-readings'), get('bonet-new')]);
-		if (!index) return;
-		const isNew = new Set((fresh?.readings || []).flatMap(r => r.places.map(p => `${r.char}@${p.join(',')}`)));
-		const at = (kind, ch, page) => (readings?.[kind]?.[ch] || []).find(p => p[0] == page)?.slice(1) || [];
+		// every frame of dict/data/bonet-checked.json.sealed (ChunomDetail.loadBonet of js/detail.js): its character, the further glyphs of "A et B" and the reading,
+		// all checked by hand; amber when the IME does not have the reading for the character (ChunomDetail.bonetNew, once the IME is loaded)
+		const bonet = await window.ChunomDetail?.loadBonet().catch(() => null);
+		if (!bonet?.rows.length) return;
 		const byPage = new Map();
-		for (const [ch, places] of Object.entries(index)) for (const [page, ...box] of places) {
-			const read = at('read', ch, page);
-			const g = { ch, page, box, read: read.length > 0, readings: read.length ? read : at('derived', ch, page), isNew: isNew.has(`${ch}@${page},${box.join(',')}`) };
+		for (const [page, box, ch, reading, et] of bonet.rows) {
+			const g = { ch: [ch, ...(et || [])].filter(Boolean).join(' et '), main: ch, page, box, readings: reading ? [reading] : [], isNew: false };
 			if (!byPage.has(page)) byPage.set(page, []);
 			byPage.get(page).push(g);
 		}
 		// reading order: the left column, then the right one (the middle of the page image), each from the top
 		for (const list of byPage.values()) list.sort((a, b) => (a.box[0] > 711) - (b.box[0] > 711) || a.box[1] - b.box[1]);
-		this.glyphs = { index, byPage };
+		this.glyphs = { index: bonet.index, byPage };
 		this.renderGlyphs();
 		if (this.ui.search.value && Array.from(this.ui.search.value).some(isHan)) this.search(this.ui.search.value, 'replace');
+		window.ChunomDetail.bonetNew().then(({ keys }) => {
+			for (const list of byPage.values()) for (const g of list) g.isNew = keys.has(`${g.page}@${g.box.join(',')}`);
+			this.renderGlyphs();
+		});
 	}
 
 	/** the spots on the scan and the strip "On this page", once the image and the index are there */
@@ -755,10 +748,10 @@ export class DictionaryViewer {
 		if (!list.length) return;
 		ui.onPage.replaceChildren(
 			...list.map((g, i) => {
-				const kind = g.isNew ? t('A reading that the input method does not have', 'Âm đọc mà bộ gõ chưa có') : (g.read ? t('Read from the scan', 'Đọc từ bản quét') : t('Derived from the headwords of the page', 'Suy ra từ các mục từ của trang'));
+				const kind = g.isNew ? t('A reading that the input method does not have', 'Âm đọc mà bộ gõ chưa có') : t('Read from the scan', 'Đọc từ bản quét');
 				const chip = el('button', { type: 'button', className: 'dict-chip' + (g.isNew ? ' is-new' : ''), title: [g.readings.join(' / '), kind].filter(Boolean).join(' · ') }, // the whole reading too: on a phone it is cut short
 					el('span', { className: 'han', textContent: g.ch }),
-					g.readings.length ? el('span', { className: 'rd' + (g.read ? '' : ' derived'), textContent: g.readings.join(' / ') }) : '');
+					g.readings.length ? el('span', { className: 'rd', textContent: g.readings.join(' / ') }) : '');
 				chip.dataset.i = i;
 				return chip;
 			}));

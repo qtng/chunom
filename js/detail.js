@@ -1,5 +1,5 @@
 /*
-The detail popup of a character (readings, glyphs, related characters, the pages in the Bonet dictionary (dict/data/bonet-chars.json.sealed), the "Add to deck" button), shared by the pages of chunom.org.
+The detail popup of a character (readings, glyphs, related characters, the pages in the Bonet dictionary (dict/data/bonet-checked.json.sealed), the "Add to deck" button), shared by the pages of chunom.org.
 
   <script src="…/chunom/js/detail.js"></script>       the popup builds itself when it is first opened
   ChunomDetail.open('生日');                              opens it (loads the dictionary and Bootstrap on demand)
@@ -21,7 +21,7 @@ const SB_URL = 'https://kfgqhhmdzboszpwsqkxt.supabase.co', SB_KEY = 'sb_publisha
 const adminSession = () => {
   try { const s = JSON.parse(localStorage.getItem('sb-kfgqhhmdzboszpwsqkxt-auth-token')); return s?.user?.app_metadata?.is_admin === true ? s : null; } catch { return null; }
 };
-const BONET_OFFSET = 39, BONET_WIDTH = 1422;   // as in dict/dictionaries.js: image number = page + offset; the boxes of bonet-chars.json are in pixels of a page 1422 wide
+const BONET_OFFSET = 39, BONET_WIDTH = 1422;   // as in dict/dictionaries.js: image number = page + offset; the boxes of bonet-checked.json are in pixels of a page 1422 wide
 // the reader of the sealed data files (Bonet), js/sealed.js (navigation.js loads it); claimed now, while this script runs; null without it
 const SEALED = (() => { try { return window.Sealed ? Sealed.claim() : null; } catch { return null; } })();
 const sealedJson = url => SEALED ? SEALED.json(url).catch(() => ({})) : Promise.resolve({});
@@ -169,7 +169,7 @@ class ChunomDetail {
   static #data;
   static #audio;
   static #bonet;
-  static #bonetReadings;
+  static #bonetNew;
   static #meanings;
   static #csv;
   static #variants;
@@ -281,14 +281,47 @@ class ChunomDetail {
     return link;
   }
 
-  /** The places of a character in the Bonet dictionary { char: [[displayed page, x0, y0, x1, y1], …] } (dict/data/bonet-chars.json.sealed, loaded once; {} when it cannot be loaded). */
+  /** The places of the Bonet dictionary (dict/data/bonet-checked.json.sealed, loaded once): every frame on the scan with its character and reading, all
+   *  checked by hand ({ rows: [[page, [x0, y0, x1, y1], char or null, reading or null, et or null], …] }; et: the further glyphs of a headword "A et B",
+   *  which have no frame of their own: they point to the frame of A). Gives { rows, index: { char: [[page, x0, y0, x1, y1], …] }, readings: { char: [reading, …] }
+   *  in the order of its places, et: { char: [true when the place is the frame of A, …] } } ({} parts when it cannot be loaded). */
   static loadBonet() {
-    return ChunomDetail.#bonet ??= sealedJson(new URL('../dict/data/bonet-chars.json.sealed', BASE));
+    return ChunomDetail.#bonet ??= sealedJson(new URL('../dict/data/bonet-checked.json.sealed', BASE)).then(data => {
+      const index = {}, readings = {}, et = {};
+      for (const [page, box, ch, reading, more] of data?.rows || [])
+        [ch, ...(more || [])].forEach((c, i) => {
+          if (!c) return;
+          (index[c] ??= []).push([page, ...box]);
+          (readings[c] ??= []).push(reading || '');
+          (et[c] ??= []).push(i > 0);
+        });
+      return { rows: data?.rows || [], index, readings, et };
+    });
   }
 
-  /** The readings of a character in Bonet (dict/data/bonet-readings.json.sealed, loaded once): places: { char: [reading or "", …] } in the order of its places in bonet-chars.json (the popup uses these); read / derived: per page (the viewer). */
-  static loadBonetReadings() {
-    return ChunomDetail.#bonetReadings ??= sealedJson(new URL('../dict/data/bonet-readings.json.sealed', BASE));
+  /** The readings of Bonet that the IME does not have for the character (once the IME is loaded): [{ char, reading, known: [the readings of the IME],
+   *  places: [[page, x0, y0, x1, y1], …] }] in the order of the rows, and keys: Set of "page@x0,y0,x1,y1" of those places. Single characters only (an IDS
+   *  sequence is never in the IME); not the same reading in another spelling (tone mark, i / y), nor ONLY_SPELLING. */
+  static bonetNew() {
+    const ONLY_SPELLING = new Set(['姉 tĩ']);   // = tỹ
+    return ChunomDetail.#bonetNew ??= Promise.all([ChunomDetail.loadBonet(), ChunomDetail.loadIme()]).then(([{ rows = [] }]) => {
+      if (!window.VietIme) return { list: [], keys: new Set() };
+      const known = ch => [...new Set(VietIme.lookupGlyph(ch).filter(e => e.glyph === ch).map(e => e.reading.toLowerCase()))];
+      // the same reading in another spelling (the owner, 2026-12-12): the tone mark on another vowel (hoá / hóa) or i for y (huỳnh / huình)
+      const spelling = r => { const d = r.toLowerCase().normalize('NFD'), tone = d.replace(/[^\u0300\u0301\u0303\u0309\u0323]/g, '');
+        return d.replace(/[\u0300\u0301\u0303\u0309\u0323]/g, '').normalize('NFC').replace(/y/g, 'i') + tone; };
+      const found = new Map(), keys = new Set();
+      for (const [page, box, ch, reading] of rows) {
+        if (!ch || !reading || [...ch].length !== 1 || ONLY_SPELLING.has(`${ch} ${reading}`)) continue;
+        const k = known(ch);
+        if (k.map(spelling).includes(spelling(reading))) continue;
+        const key = `${ch} ${reading}`;
+        if (!found.has(key)) found.set(key, { char: ch, reading, known: k, places: [] });
+        found.get(key).places.push([page, ...box]);
+        keys.add(`${page}@${box.join(',')}`);
+      }
+      return { list: [...found.values()], keys };
+    });
   }
 
   /** For the variants of the popup (admins): the IDS table (js/ids-resolve.js), js/variants.js, its classes and js/form_pairs.json; null when not available. */
@@ -1036,27 +1069,30 @@ class ChunomDetail {
 
     if (hex) this.attachStrokeOrder(glyphBox, mainNom);   // only for a single character, not for a compound
     // The character in the scanned Bonet dictionary (1899): one glyph cut from the scan (the page image, scaled and moved in a small box; all places
-    // show the same printed glyph), beside it the readings of its places (places of bonet-readings.json, as they stand now), each once, a link to
-    // the first place with it; a click opens the page with the glyph framed (#<page>@x0,y0,x1,y1)
+    // show the same printed glyph), beside it the readings of its places, each once, a link to the first place with it; a click opens the page with
+    // the glyph framed (#<page>@x0,y0,x1,y1). A glyph B of "A et B" has the frame of A: it is linked, but not cut from the scan.
     const bonetBox = el('div', { className: 'bonet-box', hidden: true });
     const variantsBox = el('div', { className: 'variants-box d-flex flex-column gap-2', hidden: true });
-    const bonet = hex ? Promise.all([ChunomDetail.loadBonet(), ChunomDetail.loadBonetReadings()]) : Promise.resolve([{}, {}]);
-    bonet.then(([index, bonetReadings]) => {
+    const bonet = hex ? ChunomDetail.loadBonet() : Promise.resolve({});
+    bonet.then(({ index = {}, readings: bonetReadings = {}, et = {} }) => {
       if (this.currentNom !== mainNom) return;
-      const places = index[mainNom] || [], each = bonetReadings.places?.[mainNom] || [];
+      const places = index[mainNom] || [], each = bonetReadings[mainNom] || [], isEt = et[mainNom] || [];
       if (!places.length) return;
       const href = ([page, ...box]) => `${SITE}chunom/dict/bonet.html#${page}@${box.join(',')}`;
       const first = new Map();   // reading -> its first place
-      places.forEach((place, i) => (each[i] || '').split(', ').filter(Boolean).forEach(r => first.has(r) || first.set(r, place)));
-      const shown = places[each.findIndex(r => r && !r.includes(','))] || places[0];   // the glyph: a place with one reading, else the first
-      const [page, x0, y0, x1, y1] = shown;
-      const SIZE = 56, MARGIN = 6;   // the box on the page, in pixels of the coordinates (BONET_WIDTH wide)
-      const f = SIZE / Math.max(x1 - x0 + 2 * MARGIN, y1 - y0 + 2 * MARGIN);
-      bonetBox.hidden = false;
-      bonetBox.replaceChildren(
-        el('a', { className: 'bonet-cut', href: href(shown), title: `Bonet 1899, page ${page}` },
+      places.forEach((place, i) => each[i] && (first.has(each[i]) || first.set(each[i], place)));
+      const shown = places.find((p, i) => !isEt[i]);   // the glyph: its first own frame (none when it is only ever the B of "A et B")
+      let cut = '';
+      if (shown) {
+        const [page, x0, y0, x1, y1] = shown;
+        const SIZE = 56, MARGIN = 6;   // the box on the page, in pixels of the coordinates (BONET_WIDTH wide)
+        const f = SIZE / Math.max(x1 - x0 + 2 * MARGIN, y1 - y0 + 2 * MARGIN);
+        cut = el('a', { className: 'bonet-cut', href: href(shown), title: `Bonet 1899, page ${page}` },
           el('img', { src: `${SITE}chunom-dicts/bonet/${page + BONET_OFFSET}.webp`, alt: mainNom,   // not loading="lazy": the big image lies mostly outside its box, the browser takes it for hidden
-            style: `width:${BONET_WIDTH * f}px;left:${-(x0 - MARGIN) * f}px;top:${-(y0 - MARGIN) * f}px` })),
+            style: `width:${BONET_WIDTH * f}px;left:${-(x0 - MARGIN) * f}px;top:${-(y0 - MARGIN) * f}px` }));
+      }
+      bonetBox.hidden = false;
+      bonetBox.replaceChildren(cut,
         el('div', {},
           el('div', { className: 'small text-secondary', textContent: 'Bonet 1899' }),
           el('div', { lang: 'vi' }, ...[...first].flatMap(([reading, place], i) => [i ? ', ' : '',

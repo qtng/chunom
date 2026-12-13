@@ -292,6 +292,9 @@ window.Readings = window.Readings || (function() {
             { name: "Wiki", tile: "Wiki", url: "/wiki.html", icon: "bi-wikipedia" },
         ]
     };
+    // the round badge with the invitation to help check (the review projects, /chunom/review/, js/review.js): off while no project is open
+    // (the owner, 2026-12-12: Bonet is done; the menu entry "Review" stays, the helpers can see the results); true shows it again
+    const REVIEW_HELP = false;
     const nomBlock = {
         header: "Chữ Nôm",
         themeClass: "text-warning",
@@ -825,6 +828,7 @@ window.Readings = window.Readings || (function() {
     // one button and a small ×: when the popup of a character (#detailModal of detail.js) has been closed, or else 3 s into the second page view of the visit
     // (sessionStorage.helpViews). × sends it back into the badge, which then bounces (also when the review popup closes). Details: docs/sites/navigation.md (private).
     function injectHelp() {
+        if (!REVIEW_HELP) return;
         const HELP_EVERY = 24 * 60 * 60 * 1000;   // ms between two bubbles: at most once a day (the owner, 2026-12-06)
         if (location.hostname !== "chunom.org" || window.top !== window || /^\/chunom\/review\//.test(location.pathname)) return;
         const A = 'var(--accent, #a8362a)', EDGE = 'color-mix(in srgb, var(--accent, #a8362a) 45%, transparent)', BG = 'var(--bs-body-bg, #fff)';

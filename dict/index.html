@@ -105,13 +105,13 @@
         <input class="form-control" id="find-bonet" type="search" autocomplete="off" enterkeyhint="search" placeholder="an, nước, 安 …">
         <div class="hits" aria-live="polite"></div>
       </form>
-      <p class="small text-secondary mt-3 mb-0" data-vi="Chỉ mục đang được làm: một số chữ chưa có.">The index is a work in progress: some characters are still missing.</p>
+      <p class="small text-secondary mt-3 mb-0" data-vi="Mọi chỗ trong chỉ mục đã được kiểm tra bằng tay trên bản quét.">Every place in the index was checked by hand on the scan.</p>
     </div>
   </section>
 
   <section class="card-box" id="bonet-readings">
     <h2 class="h4 mb-1" style="font-family: Georgia, 'Times New Roman', serif; font-weight: 400"><span data-vi="Bonet đọc khác">How Bonet reads differently</span><small id="n-bonet-new"></small></h2>
-    <p class="small text-secondary mb-3">Readings read from the scan of Bonet that the input method of chunom.org does not have for the character, next to the readings known so far. Some are old spellings or readings that are no longer used; a few may be a character that the index matched wrongly: the page link shows the place.</p>
+    <p class="small text-secondary mb-3">Readings of Bonet, checked on the scan, that the input method of chunom.org does not have for the character, next to the readings known so far. Some are old spellings or readings that are no longer used; the page link shows the place.</p>
     <div class="bonet-new">
       <div class="scroll" id="t-bonet-new"></div>
     </div>
@@ -119,9 +119,8 @@
 
 </main>
 <script type="module">
-  const sealed = (() => { try { return Sealed.claim(); } catch { return null; } })();   // the reader of the sealed data files (js/sealed.js, loaded by navigation.js)
-  const sealedJson = url => sealed ? sealed.json(url).catch(() => null) : Promise.resolve(null);
   import { DICTIONARIES } from './dictionaries.js';
+  import { COLLATORS } from './collate.js';
 
   // the number of pages of the dictionary itself (from page 1 to the part after it in the contents, else to the last image), from the definitions of the viewer
   const pages = d => (d.toc.find(([page]) => page > 1)?.[0] ?? d.lastImage - d.offset + 1) - 1;
@@ -133,19 +132,18 @@
   setPages('genibrel-pages', DICTIONARIES.genibrel);
   setPages('bonet-pages', DICTIONARIES.bonet);
 
-  // the index of the characters of Bonet: { char: [[page, x0, y0, x1, y1], …] }, and the readings of a character on a page, read from the scan or derived
-  // from the headwords of the page { read: { char: [[page, reading, …], …] }, derived: { the same } }
-  const [index, readings] = (await Promise.all(['bonet-chars', 'bonet-readings'].map(name => sealedJson(`/chunom/dict/data/${name}.json.sealed`)))).map(d => d || {});
-  const derivedTitle = () => Lang.t('Derived from the headwords of the page', 'Suy ra từ các mục từ của trang');
+  // the places of Bonet, all checked by hand (dict/data/bonet-checked.json.sealed, ChunomDetail.loadBonet of js/detail.js): index { char: [[page, x0, y0, x1, y1], …] },
+  // readings { char: [reading, …] } in the same order
+  await new Promise(ok => window.ChunomDetail ? ok() : window.addEventListener('DOMContentLoaded', ok, { once: true }));
+  const { rows = [], index = {}, readings = {} } = await (window.ChunomDetail?.loadBonet().catch(() => ({})) ?? {});
   const readTitle = () => Lang.t('Read from the scan', 'Đọc từ bản quét');
-  const at = (kind, ch, page) => (readings[kind]?.[ch] || []).find(p => p[0] === page)?.slice(1) || [];
-  const readingsAt = (ch, page) => { const r = at('read', ch, page); return r.length ? { read: true, list: r } : { read: false, list: at('derived', ch, page) }; };
+  const readingsAt = (ch, page) => [...new Set((index[ch] || []).map((p, i) => p[0] === page ? readings[ch][i] : '').filter(Boolean))];
   const chars = Object.keys(index);
   if (chars.length) {
     const places = Object.values(index).flat();
     const fmt = n => n.toLocaleString(Lang?.current === 'vi' ? 'vi' : 'en');
     document.getElementById('n-chars').textContent = fmt(chars.length);
-    document.getElementById('n-places').textContent = fmt(places.length);
+    document.getElementById('n-places').textContent = fmt(rows.length);  // every frame (also those without a character); a frame of A et B is in index twice
     document.getElementById('n-pages').textContent = fmt(new Set(places.map(p => p[0])).size);
     document.getElementById('bonet-numbers').hidden = false;
   }
@@ -191,10 +189,10 @@
           ? el('div', { className: 'pages' }, ...own.map(([page, ...box]) => {
               const link = el('a', { href: `${viewer(id)}#${page}@${box.join(',')}`, textContent: `${Lang.t('p.', 'tr.')} ${page}` });
               const r = readingsAt(ch, page);
-              if (r.list.length) link.append(el('span', { className: 'rd' + (r.read ? ' read' : ''), textContent: r.list.join(' / '), title: r.read ? readTitle() : derivedTitle() }));
+              if (r.length) link.append(el('span', { className: 'rd read', textContent: r.join(' / '), title: readTitle() }));
               return link;
             }))
-          : byReading(id, ch, Lang.t('Not found in the scan automatically yet. ', 'Chưa tự động tìm thấy trong bản quét. '));
+          : byReading(id, ch, Lang.t('Not in the index of Bonet. ', 'Không có trong chỉ mục Bonet. '));
       } else list = byReading(id, ch, '');
       return el('div', { className: 'hit' }, button, list);
     };
@@ -213,10 +211,11 @@
   });
   document.addEventListener('langchange', () => finds.forEach(f => f.show()));
 
-  // the readings of Bonet that the IME does not have (dict/data/bonet-new.json.sealed: { readings: [{ char, reading, known, syllable, places }] }, written by the
-  // private repository from the readings read from the scan): one table in the order of Bonet
-  sealedJson('/chunom/dict/data/bonet-new.json.sealed').then(data => {
-    if (!data) { document.getElementById('bonet-readings').hidden = true; return; }
+  // the readings of Bonet that the IME does not have (ChunomDetail.bonetNew of js/detail.js, computed once the IME is loaded): one table in the order of Bonet
+  window.ChunomDetail?.bonetNew().then(({ list }) => {
+    if (!list.length) { document.getElementById('bonet-readings').hidden = true; return; }
+    const collate = COLLATORS.bonet;
+    const data = { readings: list.map(r => ({ ...r, key: collate(r.reading) })).sort((a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : a.char < b.char ? -1 : 1) };
     const KNOWN_MAX = 6;   // the known readings shown; the rest in the title
     const table = list => {
       const head = () => el('tr', {}, ...[['Char', 'Chữ'], ['Bonet', 'Bonet'], ['Known', 'Đã biết'], ['Page', 'Trang']].map(([en, vi]) => el('th', {}, (s => (s.dataset.vi = vi, s))(el('span', { textContent: en })))));
