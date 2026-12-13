@@ -205,7 +205,7 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 		body.replaceChildren(el('p', { textContent: T('Loading…', 'Đang tải…') }));
 		try { await connect(); } catch (e) { body.replaceChildren(msg(T('Could not connect. Please try again later.', 'Không kết nối được. Vui lòng thử lại sau.'))); return; }
 		if (!sp.user) { signIn(opts); return; }
-		try { list = await rpc('review_projects', {}); } catch (e) { body.replaceChildren(msg(e.message)); return; }
+		try { list = (await rpc('review_projects', {})).filter(p => p.running !== false); } catch (e) { body.replaceChildren(msg(e.message)); return; }   // not the projects of a finished group
 		if (!list.length) { body.replaceChildren(el('p', { textContent: T('There is nothing to check at the moment.', 'Hiện không có gì để kiểm tra.') })); return; }
 		if (opts.overview) { overview(); return; }
 		let p = list.find(x => x.id === opts.project);
@@ -564,6 +564,19 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 	const BOARD_STYLE = `
 .crb { --crb-muted: var(--muted, color-mix(in srgb, currentColor 62%, transparent)) }
 .crb .project h2 { font-size: 1.15rem; margin: 0 }
+/* the groups: one accordion, newest first, only the first open; the head shows the title and whether the group is running or finished */
+.crb .group { margin: 0 0 1rem }
+.crb .group[open] { margin-bottom: 2.2rem }
+.crb .group > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .9rem; list-style: none; cursor: pointer; margin: 0 }
+.crb .group > summary::-webkit-details-marker { display: none }
+.crb .group > summary .t { flex: 1 1 auto; font-family: Georgia, "Times New Roman", serif; font-size: 1.35rem }
+.crb .group > summary .st { font-size: .88rem; color: var(--crb-muted); white-space: nowrap }
+.crb .group > summary .st.live { color: var(--bs-success, #198754); font-weight: 600 }
+.crb .group > summary::after { content: ""; align-self: center; width: .55rem; height: .55rem; margin: 0 .2rem 0 .2rem; border: solid currentColor; border-width: 0 2px 2px 0;
+	transform: rotate(45deg) translateY(-25%); transition: transform .15s; opacity: .6 }
+.crb .group[open] > summary::after { transform: rotate(-135deg) translateY(-25%) }
+.crb .group[open] > summary { margin-bottom: 1rem }
+.crb .group > .gbody > .story:first-child, .crb .group > .gbody > .thanks:first-child { margin-top: 0 }
 .crb .project .head small { color: var(--crb-muted) }
 .crb .project h3 { font-size: .8rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--crb-muted); margin: .7rem 0 .3rem }
 .crb .card-box { margin: 0 0 1rem }
@@ -670,7 +683,9 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 	const L = o => o ? T(o.en || '', o.vi || o.en || '') : '';   // { en, vi } of the info of a project
 
 	/* ChunomReview.board(element, { projects, compact, info })
-	   projects: the ids to show (else all active ones); compact: rows for a box of another page (no details); info: false leaves out the cards of the
+	   Without projects and compact (the review page): the groups of review_groups() as one accordion (newest first, the first open; in each its
+	   projects, the card of its page and the thanks to its helpers; projects without a group are not shown).
+	   projects: the ids to show (else all active ones; in a compact box the running ones); compact: rows for a box of another page (no details); info: false leaves out the cards of the
 	   projects' pages (info.url of review_projects; one card per page, below its projects); thanks: false leaves out the thanks to the helpers (a cloud of
 	   their first letters, review_helpers(); never in a compact box). Redrawn on langchange. */
 	async function board(box, opts = {}) {
@@ -695,10 +710,15 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 			return el('div', { title }, sw, el('span', { className: 'l', textContent: label }), el('span', { className: 'n', textContent: `${num(n)}${total && n ? ` · ${(n / total * 100).toFixed(n / total < .01 ? 2 : 1)} %` : ''}` }));
 		}
 
-		let list, prog, helpers = null;
-		try { [list, prog, helpers] = await Promise.all([projects(), projectProgress(), opts.compact || opts.thanks === false ? null : connect().then(() => rpc('review_helpers', {})).catch(() => null)]); }
+		// the whole page (no projects named, not compact): the groups (review_groups()) as one accordion; else the projects named, or the running
+		// ones in a compact box
+		const grouped = !opts.compact && !opts.projects;
+		let list, prog, groups = null, helpers = null;
+		try { [list, prog, groups, helpers] = await Promise.all([projects(), projectProgress(), grouped ? connect().then(() => rpc('review_groups', {})) : null,
+			grouped || opts.compact || opts.thanks === false ? null : connect().then(() => rpc('review_helpers', {})).catch(() => null)]); }
 		catch (e) { box.replaceChildren(el('p', { textContent: T('The projects could not be loaded.', 'Không tải được các dự án.') })); return; }
 		if (opts.projects) list = opts.projects.map(id => list.find(p => p.id === id)).filter(Boolean);
+		else if (opts.compact) list = list.filter(p => p.running !== false);
 		const byId = new Map(prog.map(x => [x.id, x]));
 		const opened = new Set();   // the projects whose details are open (kept when the language is switched)
 
@@ -784,7 +804,7 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 
 		// the thanks (not in a compact box): review_helpers() = { helpers: [{ l, n, me }], answers }
 		const PAL = ['#b5543c', '#4f7c6b', '#c08a2e', '#6b6aa8', '#3f7fa0', '#9a5b8a', '#7a8b3c'];
-		function thanks() {
+		function thanks(helpers) {
 			const hs = helpers && helpers.helpers || [];
 			if (!hs.length) return null;
 			const cloud = el('div', { className: 'cloud' }), mine = hs.findIndex(h => h.me);
@@ -825,7 +845,36 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 			return card;
 		}
 
+		// a group: its projects, the card of its page (info of review_groups) and the thanks to the helpers of its projects (review_helpers(group),
+		// loaded when the group is first opened)
+		const openGroups = new Set(groups && groups.length ? [groups[0].id] : []), helpersOf = new Map();
+		function group(gr) {
+			const d = el('details', { className: 'group', open: openGroups.has(gr.id) });
+			const state = gr.finished_on ? el('span', { className: 'st', textContent: T(`Finished ${gr.finished_on}`, `Đã xong ${gr.finished_on}`) })
+				: el('span', { className: 'st live', textContent: T(`Running since ${gr.started_on}`, `Đang chạy từ ${gr.started_on}`) });
+			const ps = gr.projects.map(id => list.find(p => p.id === id)).filter(Boolean);
+			const slot = el('div', { className: 'thanks-slot' });
+			const fill = () => slot.replaceChildren(...[opts.thanks === false ? null : thanks(helpersOf.get(gr.id))].filter(Boolean));
+			const load = () => {
+				if (helpersOf.has(gr.id) || opts.thanks === false) return;
+				helpersOf.set(gr.id, null);
+				connect().then(() => rpc('review_helpers', { p_group: gr.id })).then(h => { helpersOf.set(gr.id, h); fill(); }, () => {});
+			};
+			const body = el('div', { className: 'gbody' },
+				...ps.filter(p => !finished_(p)).concat(ps.filter(finished_)).map(project),   // the finished projects after the open ones
+				gr.info && gr.info.url && opts.info !== false ? story(gr.info) : null, slot);
+			fill();
+			d.append(el('summary', { className: 'card-box' }, el('span', { className: 't', textContent: T(gr.title_en, gr.title_vi) }), state), body);
+			d.addEventListener('toggle', () => { if (d.open) { openGroups.add(gr.id); load(); } else openGroups.delete(gr.id); });
+			if (d.open) load();
+			return d;
+		}
+
 		const draw = () => {
+			if (grouped) {
+				box.replaceChildren(...(groups.length ? groups.map(group) : [el('p', { className: 'how', textContent: T('There are no reviews yet.', 'Chưa có đợt kiểm tra nào.') })]));
+				return;
+			}
 			const out = [];
 			const order = list.filter(p => !finished_(p)).concat(list.filter(finished_));   // the finished projects after the open ones
 			order.forEach((p, i) => {
@@ -834,7 +883,7 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 				const url = p.info && p.info.url;
 				if (url && opts.info !== false && !order.slice(i + 1).some(q => q.info && q.info.url === url)) out.push(story(p.info));
 			});
-			if (!opts.compact && opts.thanks !== false) out.push(thanks());
+			if (!opts.compact && opts.thanks !== false) out.push(thanks(helpers));
 			box.replaceChildren(...out.filter(Boolean));
 		};
 		draw();

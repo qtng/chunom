@@ -36,10 +36,10 @@
   <div id="projects"><p class="how" data-vi="Đang tải…">Loading…</p></div>
 </main>
 <script>
-  // the projects with their progress and Start, and the cards of their pages (review_projects.info): js/review.js
+  // the groups (one accordion) with their projects, the cards of their pages and the helpers: js/review.js
   ChunomReview.board(document.getElementById('projects'));
-  // Start only while a project has places in progress or open; else the line "no reviews running" (the owner, 2026-12-12); on an error Start stays
-  ChunomReview.progress().then(list => list.some(g => g.items > 0 && (g.in_progress || g.open)), () => true)
+  // Start only while a project of a running group has places in progress or open; else the line "no reviews running" (the owner, 2026-12-12); on an error Start stays
+  ChunomReview.progress().then(list => list.some(g => g.running !== false && g.items > 0 && (g.in_progress || g.open)), () => true)
     .then(running => { document.getElementById('start').hidden = !running; document.getElementById('none-running').hidden = running; });
 </script>
 </body>
