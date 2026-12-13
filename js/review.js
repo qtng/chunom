@@ -94,10 +94,16 @@ dialog.crv::backdrop { background: rgba(20, 15, 10, .55) }
 	background: var(--paper, Canvas); color: inherit }
 .crv-fix input.cjk { font-family: var(--font-cjk, "Pen"), serif }
 .crv-fix .crv-row { display: flex; gap: .5rem; margin-top: .6rem; justify-content: flex-end }
-.crv-fix.typed { background: color-mix(in srgb, currentColor 5%, transparent) }
-.crv-cands { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .5rem }
-.crv-cand { border: 1px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 2rem; background: none; color: inherit; padding: .2rem .8rem; font-size: 1.05rem; cursor: pointer }
-.crv-cand:hover { background: color-mix(in srgb, currentColor 8%, transparent) }
+.crv-fix .crv-in-row { display: flex; align-items: center; gap: .5rem }
+.crv-fix .crv-prev { font-size: 1.8rem; line-height: 1; min-width: 1em }
+.crv-fix .crv-prev svg { width: 1em; height: 1em }
+.crv-fix .crv-as { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .3rem 1rem; font-size: .85rem; margin-top: .5rem }
+.crv-fix .crv-as .links { display: inline-flex; gap: .8rem }
+.crv-fix .crv-hide { display: block; margin: .6rem auto 0; font-size: .85rem }
+.crv-ask p { margin: 0 0 .2rem; font-weight: 600 }
+.crv-offer { margin-top: .7rem; font-size: .85rem; text-align: center; opacity: .85 }
+.crv-offer .crv-link { margin-left: .4rem }
+.crv-claim svg { width: 1em; height: 1em; vertical-align: -.12em }
 .crv-fix .crv-b { padding: .5rem 1.2rem }
 /* Skip: no answer, the next place (a normal secondary button below the three answers) */
 /* Skip in the middle, Undo (back to the place answered before, up to UNDO places) left of it with some space; the third column keeps Skip centred */
@@ -193,6 +199,32 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 	}
 	const msg = text => el('div', { className: 'crv-msg', role: 'status', textContent: text || '' });
 
+	// ---------- the optional correction (2026-12-13) ----------
+	// after "Wrong" in a project with a correction: the first time a question (Yes: the field from then on; No: "Wrong" counts at once, and a line under
+	// the buttons offers the field again); the choice is kept in the browser for every project. The name or "anonymously" as on the corrections page.
+	const PREF = 'chunomReview1', ANON = 'chunomSuggestAnon';
+	const getFix = () => { try { return (JSON.parse(localStorage.getItem(PREF) || '{}') || {}).fix; } catch { return undefined; } };
+	const setFix = v => { try { const o = JSON.parse(localStorage.getItem(PREF) || '{}') || {}; o.fix = v; localStorage.setItem(PREF, JSON.stringify(o)); } catch {} };
+	const getAnon = () => { try { return localStorage.getItem(ANON) === '1'; } catch { return false; } };
+	const setAnon = v => { try { localStorage.setItem(ANON, v ? '1' : '0'); } catch {} };
+	let myName;   // the user name of the account (undefined: not asked yet)
+	const nameOf = async () => { if (myName === undefined) { try { myName = (await sp.getProfile() || {}).name || null; } catch { myName = null; } } return myName; };
+	// an IDS (a claim or a correction) drawn by js/ids-render.js
+	const isIds = v => /^[⿰-⿿㇯]/.test(v || '');
+	const IDS_ARITY = { '⿰': 2, '⿱': 2, '⿲': 3, '⿳': 3, '⿴': 2, '⿵': 2, '⿶': 2, '⿷': 2, '⿸': 2, '⿹': 2, '⿺': 2, '⿻': 2, '⿼': 2, '⿽': 2, '⿾': 1, '⿿': 1, '㇯': 2 };
+	function idsComplete(v) {
+		const cs = [...(v || '').replace(/\s+/g, '')];
+		if (!IDS_ARITY[cs[0]]) return false;
+		let need = 1;
+		for (const c of cs) { if (need <= 0) return false; need += (IDS_ARITY[c] || 0) - 1; }
+		return need === 0;
+	}
+	let idsLib = null;
+	async function drawIds(box, v) {
+		idsLib ||= window.IdsRender ? Promise.resolve() : load(QATT + 'js/ids-render.js');
+		try { await idsLib; const r = await IdsRender.draw(v, { size: '1em' }); if (r && r.svg && box.isConnected !== false) { box.innerHTML = r.svg; box.title = v; } } catch { /* the IDS as text */ }
+	}
+
 	// ---------- a session ----------
 	// state: { project, batch, n, ok, wrong, unsure, item, next, busy, fixing }
 	let state = null, list = [];
@@ -209,14 +241,19 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 		if (!list.length) { body.replaceChildren(el('p', { textContent: T('There is nothing to check at the moment.', 'Hiện không có gì để kiểm tra.') })); return; }
 		if (opts.overview) { overview(); return; }
 		let p = list.find(x => x.id === opts.project);
-		if (!p) {   // at random, weighted by what is left to judge
-			const open_ = list.filter(x => x.mine < x.items);
-			const pool = open_.length ? open_ : list;
+		if (p && p.typed) { location.href = writePage(p); return; }   // a typed project: the input page
+		if (!p) {   // at random, weighted by what is left to judge (not the typed projects: they have the input page)
+			const judged = list.filter(x => !x.typed);
+			if (!judged.length) { body.replaceChildren(el('p', { textContent: T('There is nothing to check at the moment.', 'Hiện không có gì để kiểm tra.') })); return; }
+			const open_ = judged.filter(x => x.mine < x.items);
+			const pool = open_.length ? open_ : judged;
 			let r = Math.random() * pool.reduce((s, x) => s + Math.max(1, x.items - x.judged), 0);
 			p = pool.find(x => (r -= Math.max(1, x.items - x.judged)) < 0) || pool[0];
 		}
 		start(p, opts.batch);
 	}
+
+	const writePage = p => `${SITE}chunom/review/write/?p=${encodeURIComponent(p.id)}`;
 
 	function signIn(opts) {
 		head(T('Help check the dictionaries', 'Giúp kiểm tra các từ điển'));
@@ -375,10 +412,13 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 	}
 
 	function question(p, claim) {
+		// an empty claim: the frame holds no character according to the transcription
+		if (!claim) return el('div', { className: 'crv-q' }, el('p', { textContent: T('Is there no character in the frame?', 'Trong khung không có chữ nào?') }));
 		const q = T(p.question_en, p.question_vi), [a, b] = q.split('{claim}');
-		// the sentence with "…" in the place of the claim, the claim itself large below it
-		return el('div', { className: 'crv-q' }, el('p', { textContent: a + '…' + (b ?? '') }),
-			el('span', { className: `crv-claim${p.claim_kind === 'cjk' ? ' cjk' : ''}`, textContent: claim, lang: p.claim_kind === 'cjk' ? 'zh-Hant' : 'vi' }));
+		// the sentence with "…" in the place of the claim, the claim itself large below it (an IDS drawn)
+		const c = el('span', { className: `crv-claim${p.claim_kind === 'cjk' ? ' cjk' : ''}`, textContent: claim, lang: p.claim_kind === 'cjk' ? 'zh-Hant' : 'vi' });
+		if (isIds(claim)) { c.title = claim; drawIds(c, claim); }
+		return el('div', { className: 'crv-q' }, el('p', { textContent: a + '…' + (b ?? '') }), c);
 	}
 
 	const REVEAL = 500;   // ms between the question with its buttons and the scan
@@ -390,7 +430,14 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 			btn.addEventListener('click', () => answer(v));
 			return btn;
 		};
-		s.btns = p.typed ? typedBox(d.claim) : el('div', { className: 'crv-btns' }, b('wrong', 'bi-x-lg', 'Wrong', 'Sai', -1), b('unsure', 'bi-eye-slash', 'Unreadable', 'Không đọc được', 0), b('ok', 'bi-check-lg', 'Correct', 'Đúng', 1));
+		s.btns = el('div', { className: 'crv-btns' }, b('wrong', 'bi-x-lg', 'Wrong', 'Sai', -1), b('unsure', 'bi-eye-slash', 'Unreadable', 'Không đọc được', 0), b('ok', 'bi-check-lg', 'Correct', 'Đúng', 1));
+		// the field switched off: a line under the buttons offers it again
+		let offer = null;
+		if (p.correction && getFix() === 'no') {
+			const yes = el('button', { type: 'button', className: 'crv-link crv-offer-yes', textContent: T('Yes', 'Có') });
+			yes.addEventListener('click', () => { setFix('yes'); offer.remove(); });
+			offer = el('div', { className: 'crv-offer' }, el('span', { textContent: T('Enter a correction after Wrong?', 'Nhập chữ đúng sau khi chọn Sai?') }), yes);
+		}
 		s.msg = msg();
 		const finish = el('button', { type: 'button', className: 'crv-link', textContent: T('Finish', 'Kết thúc') });
 		finish.addEventListener('click', () => thanks());
@@ -402,7 +449,7 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 		const undo = el('button', { type: 'button', className: 'crv-link crv-undo', disabled: !s.hist.length },
 			el('i', { className: 'bi bi-arrow-counterclockwise', ariaHidden: 'true' }), el('span', { textContent: T('Undo', 'Hoàn tác') }));
 		undo.addEventListener('click', undoLast);
-		body.replaceChildren(p.typed ? el('div', { className: 'crv-q' }, el('p', { textContent: T(p.question_en, p.question_vi) })) : question(p, d.claim), win, s.btns, el('div', { className: 'crv-skipline' }, undo, skip, el('span')), s.msg, el('div', { className: 'crv-foot' }, projects_, finish));
+		body.replaceChildren(question(p, d.claim), win, s.btns, offer, el('div', { className: 'crv-skipline' }, undo, skip, el('span')), s.msg, el('div', { className: 'crv-foot' }, projects_, finish));
 		s.win = win;
 		// nothing to see (not loaded, or the device could not draw it): the answers greyed out, Skip stays
 		const grey = blank => { s.btns.querySelectorAll('button').forEach(b => { b.disabled = blank || s.busy; }); if (s.btns.sync) s.btns.sync(); };
@@ -416,15 +463,20 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 	async function answer(v, correction) {
 		const s = state;
 		if (!s || s.busy || !s.item || (s.win && s.win.blank)) return;
-		if (correction == null) s.clickAt = performance.now();   // a correction keeps the time of its click on "wrong"
-		if (v === -1 && s.project.correction && correction == null) { askFix(); return; }
+		if (correction === undefined) s.clickAt = performance.now();   // a correction keeps the time of its click on "wrong"
+		if (v === -1 && s.project.correction && correction === undefined) {   // the optional correction: asked once, then as chosen
+			const f = getFix();
+			if (f === 'yes') { askFix(); return; }
+			if (f !== 'no') { askWhether(); return; }
+			correction = null;
+		}
 		const at = s.clickAt ?? performance.now();
 		const ms = s.shownAt != null && at >= s.shownAt ? Math.round(at - s.shownAt) : s.shownAt == null && s.item && at - s.cardAt < REVEAL ? -Math.max(1, Math.round(REVEAL - (at - s.cardAt))) : null;
 		s.busy = true;
 		fly(v);
 		s.btns.querySelectorAll('button').forEach(b => b.disabled = true);
 		try {
-			const r = await rpc('review_vote', { p_project: s.project.id, p_item: s.item.item, p_verdict: v, p_correction: correction ?? null, p_ms: ms });
+			const r = await rpc('review_vote', { p_project: s.project.id, p_item: s.item.item, p_verdict: v, p_correction: correction ?? null, p_ms: ms, p_anon: !!correction && (getAnon() || !myName) });
 			s.project.mine = r.mine;
 		} catch (e) {
 			s.busy = false;
@@ -452,54 +504,68 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 		setTimeout(() => plus.remove(), 900);
 	}
 
-	// a typed project (owner only so far): no claim, the value is typed (Save = verdict 1 with it) or "Unreadable" (0); data.claim holds the
-	// candidates ("a / b / c"), a tap writes one into the field
-	function typedBox(claim) {
-		const input = el('input', { type: 'text', autocomplete: 'off', spellcheck: false, autocapitalize: 'off', maxLength: 100, lang: 'vi' });
-		const save = el('button', { type: 'button', className: 'crv-b ok', textContent: T('Save', 'Lưu'), disabled: true });
-		const unsure = el('button', { type: 'button', className: 'crv-b unsure', textContent: T('Unreadable', 'Không đọc được') });
-		const cands = (claim || '').split('/').map(x => x.trim()).filter(Boolean);
-		const chips = cands.length ? el('div', { className: 'crv-cands' }, ...cands.map(c => {
-			const b = el('button', { type: 'button', className: 'crv-cand', textContent: c, lang: 'vi' });
-			b.addEventListener('click', () => { input.value = c; save.disabled = !!state.busy; input.focus(); });
-			return b;
-		})) : null;
-		const box = el('div', { className: 'crv-fix typed' },
-			el('label', { textContent: T('Type the headword as Bonet writes it (Telex: aa → â, ow → ơ, s → sắc)', 'Gõ đầu mục như Bonet viết (Telex: aa → â, ow → ơ, s → sắc)') }),
-			chips, input, el('div', { className: 'crv-row' }, unsure, save));
-		box.sync = () => { if (!input.value.trim()) save.disabled = true; };   // Save only with a value (also after the buttons are switched on again)
-		input.addEventListener('input', () => { save.disabled = !input.value.trim() || state.busy; });
-		input.addEventListener('keydown', e => { if (e.key === 'Enter' && input.value.trim() && !document.querySelector('.vietime:not([hidden])')) { e.preventDefault(); save.click(); } e.stopPropagation(); });
-		save.addEventListener('click', () => { const v = input.value.trim(); if (v) answer(1, v.toLowerCase()); });
-		unsure.addEventListener('click', () => answer(0));
-		setTimeout(() => { if (input.isConnected) input.focus(); }, REVEAL);
-		(window.VietIme ? Promise.resolve() : load(SITE + 'chunom/js/ime.js')).then(() => until(() => window.VietIme))
-			.then(ok => { if (ok && input.isConnected) new VietIme(input, { candidates: false, defer: true }); }).catch(() => {});
-		return box;
+	// the question after the first "Wrong": Yes shows the field (and keeps it), No sends "Wrong" (and keeps that)
+	function askWhether() {
+		const s = state;
+		if (s.fixing) return;
+		s.fixing = true;
+		const yes = el('button', { type: 'button', className: 'crv-b main crv-ask-yes', textContent: T('Yes', 'Có') });
+		const no = el('button', { type: 'button', className: 'crv-b quiet crv-ask-no', textContent: T('No', 'Không') });
+		const box = el('div', { className: 'crv-fix crv-ask' },
+			el('p', { textContent: T('Do you want to enter a correction?', 'Bạn có muốn nhập chữ đúng không?') }),
+			el('label', { textContent: T('You can change this later.', 'Bạn có thể đổi lại sau.') }),
+			el('div', { className: 'crv-row' }, no, yes));
+		yes.addEventListener('click', () => { setFix('yes'); box.remove(); s.fixing = false; askFix(); });
+		no.addEventListener('click', () => { setFix('no'); box.remove(); s.fixing = false; s.btns.hidden = false; answer(-1, null); });
+		s.btns.hidden = true;
+		s.btns.after(box);
+		yes.focus();
 	}
 
-	// "wrong" in a project with corrections: the right value; nothing is stored without it
+	// the field of the correction (optional): Save with the value, Continue without it, Hide the input field (from then on "Wrong" counts at once)
 	function askFix() {
 		const s = state, p = s.project;
 		if (s.fixing) return;
 		s.fixing = true;
 		const cjk = p.claim_kind === 'cjk';
 		const input = el('input', { type: 'text', className: cjk ? 'cjk' : '', autocomplete: 'off', spellcheck: false, autocapitalize: 'off', maxLength: 100, lang: cjk ? '' : 'vi' });
-		const save = el('button', { type: 'button', className: 'crv-b wrong', textContent: T('Save', 'Lưu'), disabled: true });
-		const cancel = el('button', { type: 'button', className: 'crv-b quiet', textContent: T('Cancel', 'Hủy') });
+		const prev = el('span', { className: 'crv-prev' });
+		const save = el('button', { type: 'button', className: 'crv-b wrong crv-save', textContent: T('Save', 'Lưu'), disabled: true });
+		const without = el('button', { type: 'button', className: 'crv-b quiet crv-without', textContent: T('Continue without', 'Tiếp tục không nhập') });
+		const hide = el('button', { type: 'button', className: 'crv-link crv-hide', textContent: T('Hide the input field', 'Ẩn ô nhập') });
+		const as = el('div', { className: 'crv-as' });
+		const link = (en, vi, f) => { const b = el('button', { type: 'button', className: 'crv-link', textContent: T(en, vi) }); b.addEventListener('click', f); return b; };
+		const drawAs = () => {
+			const anon = getAnon() || !myName;
+			const rename = link(myName ? 'Change user name' : 'Choose a user name', myName ? 'Đổi tên người dùng' : 'Chọn tên người dùng', async () => {
+				const n = await QattLogin.chooseName(sp, { current: myName || '' });
+				if (n) { myName = n; setAnon(false); }
+				drawAs();
+			});
+			const toggle = myName ? link(getAnon() ? 'Post with my name' : 'Post anonymously', getAnon() ? 'Gửi với tên của tôi' : 'Gửi ẩn danh', () => { setAnon(!getAnon()); drawAs(); }) : null;
+			as.replaceChildren(anon ? el('span', { textContent: T('Posted anonymously.', 'Gửi ẩn danh.') }) : el('span', {}, T('Post as ', 'Gửi với tên '), el('b', { textContent: myName })),
+				el('span', { className: 'links' }, rename, toggle));
+		};
+		drawAs();
+		nameOf().then(() => { if (as.isConnected) drawAs(); });
 		const box = el('div', { className: 'crv-fix' },
-			el('label', { textContent: cjk ? T('What is the right character?', 'Chữ đúng là chữ nào?') : T('How is the headword written? (Telex: aa → â, ow → ơ, s → sắc)', 'Đầu mục viết thế nào? (Telex: aa → â, ow → ơ, s → sắc)') }),
-			input, el('div', { className: 'crv-row' }, cancel, save));
-		input.addEventListener('input', () => { save.disabled = !input.value.trim(); });
+			el('label', { textContent: cjk ? T('What is the right character? (a character or an IDS)', 'Chữ đúng là chữ nào? (một chữ hoặc IDS)') : T('How is it written? (Telex: aa → â, ow → ơ, s → sắc)', 'Viết thế nào? (Telex: aa → â, ow → ơ, s → sắc)') }),
+			el('div', { className: 'crv-in-row' }, input, prev), as, el('div', { className: 'crv-row' }, without, save), hide);
+		input.addEventListener('input', () => {
+			const v = input.value.trim(); save.disabled = !v; prev.textContent = '';
+			if (cjk && idsComplete(v)) drawIds(prev, v).then(() => { if (input.value.trim() !== v) prev.textContent = ''; });
+		});
 		input.addEventListener('keydown', e => { if (e.key === 'Enter' && input.value.trim() && !document.querySelector('.vietime:not([hidden])')) { e.preventDefault(); save.click(); } e.stopPropagation(); });
-		save.addEventListener('click', () => { const v = input.value.trim(); if (v) answer(-1, cjk ? v : v.toLowerCase()); });
-		cancel.addEventListener('click', () => { box.remove(); s.fixing = false; s.btns.hidden = false; });
+		const done = c => { box.remove(); s.fixing = false; s.btns.hidden = false; answer(-1, c); };
+		save.addEventListener('click', () => { const v = input.value.trim(); if (v) done(cjk ? v : v.toLowerCase()); });
+		without.addEventListener('click', () => done(null));
+		hide.addEventListener('click', () => { setFix('no'); done(null); });
 		s.btns.hidden = true;
 		s.btns.after(box);
 		input.focus();
-		// Telex (and, for a character, the candidates) of ime.js of the Chunom site
+		// Telex (and, for a character, the candidates and the IDS of ime.js) of the Chunom site
 		(window.VietIme ? Promise.resolve() : load(SITE + 'chunom/js/ime.js')).then(() => until(() => window.VietIme))
-			.then(ok => { if (ok && input.isConnected) new VietIme(input, { candidates: cjk, defer: true }); }).catch(() => {});
+			.then(ok => { if (ok && input.isConnected) new VietIme(input, cjk ? { candidates: true, defer: true, ids: true, idsResolve: true } : { candidates: false, defer: true }); }).catch(() => {});
 	}
 
 	// "Other projects": the review page with all projects (every answer is already saved); on that page itself the popup just closes
@@ -732,6 +798,7 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 			let start;
 			if (finished) start = el('span', { className: 'go done-mark', title: T('Every place has been checked', 'Mọi chỗ đã được kiểm tra') }, el('span', { textContent: T('Review done', 'Đã kiểm tra xong') }));   // the check mark is in the foot
 			else if (p.running === false) start = el('span', { className: 'go done-mark closed', textContent: T('Review closed', 'Đã đóng') });   // a finished group with places left: no Start
+			else if (p.typed) start = el('a', { className: `btn btn-cinnabar btn-pill go${opts.compact ? '' : ' btn-lg px-4'}`, href: writePage(p) }, el('i', { className: 'bi bi-play-fill me-1' }), T('Start', 'Bắt đầu'));   // the input page
 			else {
 				start = el('button', { type: 'button', className: `btn btn-cinnabar btn-pill go${opts.compact ? '' : ' btn-lg px-4'}` }, el('i', { className: 'bi bi-play-fill me-1' }), T('Start', 'Bắt đầu'));
 				start.addEventListener('click', () => open({ project: p.id }));
