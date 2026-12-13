@@ -882,7 +882,7 @@ window.Readings = window.Readings || (function() {
         // is a review running? The same test as the review page (/chunom/review/: Start only then): a project with places in progress or open;
         // asked once per page, when the bubble is first wanted (it loads review.js and Supabase); on an error as if one were running
         const isRunning = () => running || (running = load().then(() => window.ChunomReview.progress())
-            .then(list => (list || []).some(g => g.items > 0 && (g.in_progress || g.open)), () => true));
+            .then(list => (list || []).some(g => g.running !== false && g.items > 0 && (g.in_progress || g.open)), () => true));   // not the projects of a finished group
         // below the menu bar, whatever its height is (the bar changes between phone and desktop); the bubble below the badge
         function place() {
             const bar = document.querySelector('.navbar.fixed-top');
