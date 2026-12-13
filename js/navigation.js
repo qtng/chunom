@@ -293,8 +293,9 @@ window.Readings = window.Readings || (function() {
             { name: "Wiki", tile: "Wiki", url: "/wiki.html", icon: "bi-wikipedia" },
         ]
     };
-    // the round badge with the invitation to help check (the review projects, /chunom/review/, js/review.js): off while no project is open
-    // (the owner, 2026-12-12: Bonet is done; the menu entry "Review" stays, the helpers can see the results); true shows it again
+    // the round badge with the invitation to help check (the review projects, /chunom/review/, js/review.js) is always there (a click shows the
+    // request, the popup says when there is nothing to check); REVIEW_HELP: the speech bubble also comes out by itself (once a day). Off while no
+    // project is open (the owner, 2026-12-12: Bonet is done; 2026-12-13: the badge stays, the bubble opens only on a click); true turns it on again
     const REVIEW_HELP = false;
     const nomBlock = {
         header: "Chữ Nôm",
@@ -307,7 +308,7 @@ window.Readings = window.Readings || (function() {
             { name: "Write Chữ Nôm", vi: "Gõ chữ Nôm", bar: "Write", barVi: "Gõ chữ", barOrder: 3, url: "/chunom/writer.html", icon: "bi-pencil-square" },
             { name: "Translate Chữ Nôm", vi: "Dịch chữ Nôm", bar: "Translate", barVi: "Dịch", barOrder: 2, url: "/chunom/translate.html", icon: "bi-translate" },
             { name: "Dictionaries", vi: "Từ điển", tile: "Dictionaries", tileVi: "Từ điển", barPrefix: "/chunom/dict/", url: "/chunom/dict/", icon: "bi-journal-bookmark" },   // the overview, the viewers of Génibrel and Bonet below it
-            { name: "Help check", vi: "Giúp kiểm tra", tile: "Review", tileVi: "Kiểm tra", url: "/chunom/review/", icon: "bi-patch-check" },
+            { name: "Review", vi: "Kiểm tra", tile: "Review", tileVi: "Kiểm tra", url: "/chunom/review/", icon: "bi-patch-check" },
             { name: "Bookshelf", vi: "Tủ sách", bar: "Bookshelf", barVi: "Tủ sách", barOrder: 5, barPrefix: "/chunom/shelf/", url: "/chunom/shelf/", icon: "bi-bookshelf" },
             { name: "Phiên âm tự (PA)", vi: "Phiên âm tự (PA)", tile: "PA", url: "/chunom/pa/", icon: "bi-type" },
         ]
@@ -825,11 +826,10 @@ window.Readings = window.Readings || (function() {
 
     // Invitation to help check the dictionaries (popup ChunomReview of /chunom/js/review.js): only on chunom.org (not qatt.org), for everybody (signed in or
     // not: the popup asks for the sign-in); not on the review page itself, not in a frame. A small round badge at the top right below the menu bar shows the
-    // bubble (a second click closes it). At most once per HELP_EVERY (localStorage.helpInvite = the time it was shown) a speech bubble comes out of the badge with a request to check a reading (a static picture of a scan on the left),
+    // bubble (a second click closes it). Only with REVIEW_HELP: at most once per HELP_EVERY (localStorage.helpInvite = the time it was shown) a speech bubble comes out of the badge with a request to check a reading (a static picture of a scan on the left),
     // one button and a small ×: when the popup of a character (#detailModal of detail.js) has been closed, or else 3 s into the second page view of the visit
     // (sessionStorage.helpViews). × sends it back into the badge, which then bounces (also when the review popup closes). Details: docs/sites/navigation.md (private).
     function injectHelp() {
-        if (!REVIEW_HELP) return;
         const HELP_EVERY = 24 * 60 * 60 * 1000;   // ms between two bubbles: at most once a day (the owner, 2026-12-06)
         if (location.hostname !== "chunom.org" || window.top !== window || /^\/chunom\/review\//.test(location.pathname)) return;
         const A = 'var(--accent, #a8362a)', EDGE = 'color-mix(in srgb, var(--accent, #a8362a) 45%, transparent)', BG = 'var(--bs-body-bg, #fff)';
@@ -944,7 +944,7 @@ window.Readings = window.Readings || (function() {
         let last = 0, views = 0;
         try { last = Number((JSON.parse(localStorage.getItem('helpInvite')) || {}).t) || 0; } catch (e) {}
         try { views = Number(sessionStorage.getItem('helpViews')) + 1; sessionStorage.setItem('helpViews', String(views)); } catch (e) {}
-        if (Date.now() - last < HELP_EVERY) return;
+        if (!REVIEW_HELP || Date.now() - last < HELP_EVERY) return;   // REVIEW_HELP off: the bubble only from the badge
         // the moment: a character popup was closed (Bootstrap's hidden.bs.modal bubbles), or the second page view of the visit
         document.addEventListener('hidden.bs.modal', e => { if (e.target.id === 'detailModal') setTimeout(showBubble, 400); });
         if (views >= 2) setTimeout(showBubble, 3000);
