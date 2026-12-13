@@ -76,7 +76,7 @@
 			win.style.aspectRatio = `${x1 - x0} / ${y1 - y0}`;
 			t = el('div', { className: 'tile' }, win, el('span', { className: 'mine', lang: 'vi' }));
 			t.dataset.seq = r.seq;
-			t.addEventListener('click', () => { if (cur !== r.seq) go(r.seq); });
+			t.addEventListener('click', () => { if (cur !== r.seq && !moving) go(r.seq); });
 			tiles.set(r.seq, t);
 			if (seen) seen.observe(t); else draw(t);
 		}
@@ -119,6 +119,14 @@
 	const field = el('div', { className: 'field' }, el('div', { className: 'row1' }, input, nextBtn),
 		el('span', { className: 'hint', textContent: T('Space or Enter: next place', 'Phím cách hoặc Enter: chỗ tiếp theo') }), whole);
 	field.addEventListener('click', e => e.stopPropagation());
+	// Telex of the Chunom site (js/ime.js; no candidates): diacritics without a Vietnamese keyboard; the switch is kept in localStorage.reviewWriteTelex
+	const telexOn = () => { try { return localStorage.getItem('reviewWriteTelex') !== '0'; } catch { return true; } };
+	let ime = null;
+	function telex() {
+		const box = $('telex'); box.checked = telexOn();
+		if (window.VietIme && !ime) ime = new VietIme(input, { telex: box.checked, candidates: false, handwriting: false });
+		box.addEventListener('change', () => { try { localStorage.setItem('reviewWriteTelex', box.checked ? '1' : '0'); } catch {} if (ime) ime.update({ telex: box.checked }); input.focus({ preventScroll: true }); });
+	}
 	input.addEventListener('keydown', e => {
 		if (e.isComposing) return;
 		if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); next(); }
@@ -185,11 +193,12 @@
 	}
 
 	// ---------- moving ----------
-	async function go(seq) {
-		if (cur != null) commit();
+	// committed: next() has stored the field already and emptied it; what was typed since then belongs to the new place
+	async function go(seq, committed = false) {
+		if (cur != null && !committed) commit();
 		cur = seq; keep(seq);
 		const r = rows.get(seq);
-		input.value = r?.mine || '';
+		if (!(committed && input.value)) input.value = r?.mine || '';
 		mark(); show();
 		input.focus({ preventScroll: true });
 		more(seq).catch(() => {});
@@ -201,6 +210,7 @@
 		moving = true;
 		try {
 			commit();
+			input.value = '';   // the next word may be typed at once, while the next place is still being fetched
 			let s = gapAfter(cur);
 			if (s == null) {   // nothing loaded ahead: the database knows (the rest of the text, then from the start)
 				const hi = loaded().pop();
@@ -213,9 +223,9 @@
 					s = n.seq;
 				}
 			}
-			if (s === cur) { input.value = rows.get(cur).mine || ''; return; }
-			await go(s);
-		} catch (e) { state(T('Not loaded: ', 'Không tải được: ') + e.message); }
+			if (s === cur) { if (!input.value) input.value = rows.get(cur).mine || ''; return; }
+			await go(s, true);
+		} catch (e) { if (!input.value) input.value = rows.get(cur)?.mine || ''; state(T('Not loaded: ', 'Không tải được: ') + e.message); }
 		finally { moving = false; }
 	}
 	async function prev() {
@@ -248,6 +258,7 @@
 			state(b);
 			return;
 		}
+		telex();
 		try {
 			const p = (await rpc('review_projects', {}) || []).find(x => x.id === P);
 			if (p) { $('title').replaceChildren(T(p.title_en, p.title_vi || p.title_en)); mineCount = p.mine ?? null; counter(); }

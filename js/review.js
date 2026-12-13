@@ -609,7 +609,10 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 		showProgress();
 		if (s.item && s.item.item !== prev.item.item) s.queue.unshift(s.item);
 		s.busy = true;
+		// the answer is taken back at once (with its correction as a suggestion, unless others voted on it): leaving the place after Undo leaves no answer
+		const back = rpc('review_unvote', { p_project: s.project.id, p_item: prev.item.item }).then(r => { if (r && typeof r.mine === 'number') s.project.mine = r.mine; }, () => {});
 		const image = await preload(prev.item.data.image);
+		await back;
 		s.busy = false;
 		if (state !== s) return;
 		s.item = prev.item; s.fixing = false;
