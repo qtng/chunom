@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
+  <meta name="robots" content="noindex">
+  <title>Type the readings | Chunom.org</title>
+  <link rel="stylesheet" href="/chunom/vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/chunom/css/site.css">
+  <link rel="stylesheet" href="/chunom/vendor/bootstrap-icons/bootstrap-icons.min.css">
+  <script src="/chunom/js/navigation.js"></script>
+  <style>
+    :root { --ink: #2b2118; --accent: #a8362a; --paper: #f7efdc; --line: #e4d9c0; --field: #cdbf9f; --muted: #7b6c58; }
+    body { margin: 0; background: var(--paper); color: var(--ink); }
+    .top { max-width: 52rem; margin: 0 auto; padding: .8rem 1rem .2rem; }
+    .top h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: clamp(1.4rem, 5vw, 1.9rem); margin: 0 0 .2rem; }
+    .how { color: var(--muted); font-size: .92rem; margin: 0; }
+    .line { display: flex; gap: .8rem; flex-wrap: wrap; align-items: baseline; color: var(--muted); font-size: .9rem; margin-top: .3rem; }
+    .line .count b { color: var(--ink); }
+    .line a { color: var(--accent); }
+    /* the band of the places in the order of the text: a column on the phone, a row from 768 px */
+    .band { display: flex; flex-direction: column; align-items: center; gap: .45rem; padding: .8rem .5rem 65vh; }
+    .tile { width: 5.6rem; background: #fffdf8; border: 1px solid var(--line); border-radius: .5rem; overflow: hidden; flex: none; cursor: pointer; opacity: .8;
+      transition: width .15s, opacity .15s; }
+    .tile.done { opacity: .4; }
+    .tile.cur { width: min(10.5rem, 56vw); opacity: 1; border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent), 0 .35rem 1rem rgba(60, 40, 20, .16); cursor: default; }
+    .tile .win { position: relative; background: #fff; }
+    .tile .win canvas { display: block; width: 100%; height: 100%; }
+    .tile .mine { display: block; text-align: center; font-size: .95rem; min-height: 1.5em; padding: .05rem .2rem; border-top: 1px solid var(--line);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tile.saving .mine { color: var(--muted); }
+    .tile.cur .mine { display: none; }
+    .tile .field { padding: .45rem; border-top: 1px solid var(--line); }
+    .tile .field .row1 { display: flex; gap: .35rem; }
+    .tile .field input { flex: 1; min-width: 0; font-size: 1.5rem; padding: .2rem .5rem; border: 1px solid var(--field); border-radius: .45rem; background: #fff; color: var(--ink); }
+    .tile .field input:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+    .tile .field .next { flex: none; }
+    .tile .field .hint { display: block; color: var(--muted); font-size: .8rem; margin-top: .3rem; }
+    .tile .field .whole { color: var(--muted); font-size: .8rem; background: none; border: 0; padding: 0; text-decoration: underline; }
+    .fold { flex: none; color: var(--muted); background: none; border: 1px dashed var(--field); border-radius: .5rem; padding: .3rem .7rem; font-size: .88rem; }
+    .fold:hover { color: var(--ink); border-color: var(--muted); }
+    .failed { max-width: 52rem; margin: .3rem auto; padding: .4rem 1rem; color: #b3261e; }
+    .failed button { margin-left: .5rem; }
+    .zoom { position: fixed; inset: 0; z-index: 2000; background: rgba(20, 14, 8, .85); display: flex; align-items: center; justify-content: center; cursor: zoom-out; }
+    .zoom .pg { position: relative; max-width: 96vw; max-height: 92vh; }
+    .zoom .pg img { display: block; max-width: 96vw; max-height: 92vh; }
+    .zoom .pg .frame { position: absolute; border: 2px solid #e03c2c; border-radius: 3px; }
+    @media (min-width: 768px) {
+      .band { flex-direction: row; overflow-x: auto; padding: 1.2rem 50vw 1.4rem; min-height: 24rem; scrollbar-width: thin; }
+      .tile { width: 5.2rem; }
+      .tile.cur { width: 15rem; }
+    }
+  </style>
+</head>
+<body>
+<div class="top">
+  <h1 id="title"><span data-vi="Gõ âm đọc">Type the readings</span></h1>
+  <p class="how"><span data-vi="Gõ âm đọc màu đỏ dưới chữ, đúng như được viết. Để trống nếu không đọc được.">Type the red reading under the character, as it is written. Leave the field empty if you cannot read it.</span></p>
+  <div class="line">
+    <span id="state"><span data-vi="Đang tải…">Loading…</span></span>
+    <span class="count" id="count" hidden></span>
+    <a href="/chunom/review/" class="ms-auto"><span data-vi="Các dự án">All projects</span></a>
+  </div>
+</div>
+<div class="failed" id="failed" hidden></div>
+<div class="band" id="band"></div>
+<script src="/chunom/vendor/supabase/supabase.min.js"></script>
+<script src="/chunom/js/supabase.js"></script>
+<script src="/chunom/js/login.js"></script>
+<script src="/chunom/js/review-write.js"></script>
+</body>
+</html>

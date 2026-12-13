@@ -230,7 +230,7 @@
         el('label', { className: 'form-check m-0' }, visible, el('span', { className: 'form-check-label', textContent: ' Visible (off: only the owner sees it)' })),
         save, remove,
         el('a', { href: `/chunom/review/fixes/#${encodeURIComponent(p.id)}`, textContent: 'Corrections' }),
-        p.typed ? el('a', { href: '/chunom/review/type/', textContent: 'Typing page' }) : null,
+        p.typed ? el('a', { href: '/chunom/review/write/?p=' + encodeURIComponent(p.id), textContent: 'Input page' }) : null,
         msg));
   }
 
