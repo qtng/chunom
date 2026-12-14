@@ -201,6 +201,7 @@
 		cur = seq; keep(seq);
 		const r = rows.get(seq);
 		if (!(committed && input.value)) input.value = r?.mine || '';
+		input.placeholder = r?.index || '';   // the reading of the index (not confirmed): only a help, an empty field still skips
 		mark(); show();
 		input.focus({ preventScroll: true });
 		more(seq).catch(() => {});
@@ -212,6 +213,7 @@
 		moving = true;
 		try {
 			commit();
+			input.placeholder = '';
 			input.value = '';   // the next word may be typed at once, while the next place is still being fetched
 			let s = gapAfter(cur);
 			if (s == null) {   // nothing loaded ahead: the database knows (the rest of the text, then from the start)
