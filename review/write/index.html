@@ -48,7 +48,7 @@
     .zoom .pg img { display: block; max-width: 96vw; max-height: 92vh; }
     .zoom .pg .frame { position: absolute; border: 2px solid #e03c2c; border-radius: 3px; }
     /* the phone: room below the band, so that the page can scroll it to the top (above the screen keyboard) */
-    @media (max-width: 767.98px) { .band { margin-bottom: 75vh; } }
+    @media (max-width: 767.98px) { .band { margin-bottom: 75vh; } .tile .field .hint { display: none; } .tile.cur .win { max-height: var(--win-max, none); } .tile.cur .win canvas { object-fit: cover; } }
     @media (min-width: 768px) {
       .band { padding: 1.2rem 50vw 1.4rem; min-height: 24rem; }
       .tile { width: 5.2rem; }

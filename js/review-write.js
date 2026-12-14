@@ -146,6 +146,16 @@
 		t.classList.add('cur');
 		t.append(field);
 	}
+	// phone: a tall scan makes a tall tile. What is too tall to fit the whole tile (scan, field, links) into the visible area (above the screen
+	// keyboard) is cut off the scan (top and bottom, object-fit: cover); "Whole page" shows all of it
+	function fit(t) {
+		const win = t.querySelector('.win');
+		win.style.removeProperty('--win-max');
+		if (wide()) return;
+		const vv = window.visualViewport, bar = document.querySelector('.navbar.fixed-top'), px = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+		const avail = (vv ? vv.height : innerHeight) - (bar ? bar.getBoundingClientRect().bottom : 0) - 12;
+		win.style.setProperty('--win-max', `${Math.max(6 * px, avail - field.offsetHeight - 4)}px`);
+	}
 	// the current tile: in the middle of the band; on the phone the band at the top of the visible area (above the screen keyboard)
 	function show() {
 		const t = tiles.get(cur); if (!t) return;
@@ -159,6 +169,7 @@
 				const vv = window.visualViewport, bar = document.querySelector('.navbar.fixed-top');
 				scrollBy({ top: r.top - Math.max(vv ? vv.offsetTop : 0, bar ? bar.getBoundingClientRect().bottom : 0) - 4 });
 			}
+			fit(t);
 		};
 		requestAnimationFrame(place);
 		setTimeout(place, 200);   // again once the tiles have their width (transition of .15 s)
