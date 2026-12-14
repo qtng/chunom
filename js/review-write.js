@@ -189,12 +189,16 @@
 	}
 	// phone: a tall scan makes a tall tile. What is too tall to fit the whole tile (scan, field, links) into the visible area (above the screen
 	// keyboard) is cut off the scan (top and bottom, object-fit: cover); "Whole page" shows all of it
+	// below the fixed menu bar and the sticky bar of the two numbers (as they are when the page is scrolled)
+	const topEdge = () => { const bar = document.querySelector('.navbar.fixed-top'); return (bar ? bar.getBoundingClientRect().bottom : 0) + $('sticky').offsetHeight; };
+	const setBar = () => { const bar = document.querySelector('.navbar.fixed-top'); document.documentElement.style.setProperty('--bar', (bar ? bar.getBoundingClientRect().height : 0) + 'px'); };
+	setBar(); addEventListener('resize', setBar); addEventListener('load', setBar);
 	function fit(t) {
 		const win = t.querySelector('.win');
 		win.style.removeProperty('--win-max');
 		if (wide()) return;
 		const vv = window.visualViewport, bar = document.querySelector('.navbar.fixed-top'), px = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-		const avail = (vv ? vv.height : innerHeight) - (bar ? bar.getBoundingClientRect().bottom : 0) - 12;
+		const avail = (vv ? vv.height : innerHeight) - topEdge() - 12;
 		win.style.setProperty('--win-max', `${Math.max(6 * px, avail - field.offsetHeight - 4)}px`);
 	}
 	// the current tile: in the middle of the band; on the phone the band at the top of the visible area (above the screen keyboard)
@@ -202,13 +206,14 @@
 		const t = tiles.get(cur); if (!t) return;
 		const place = () => {
 			if (tiles.get(cur) !== t) return;
+			setBar();
 			const band = $('band');
 			band.scrollTo({ left: t.offsetLeft - band.clientWidth / 2 + t.offsetWidth / 2 });
 			const r = band.getBoundingClientRect();
 			if (wide()) { if (r.top < 0 || r.bottom > innerHeight) band.scrollIntoView({ block: 'nearest' }); }
 			else {   // below the fixed menu bar of navigation.js
-				const vv = window.visualViewport, bar = document.querySelector('.navbar.fixed-top');
-				scrollBy({ top: r.top - Math.max(vv ? vv.offsetTop : 0, bar ? bar.getBoundingClientRect().bottom : 0) - 4 });
+				const vv = window.visualViewport;
+				scrollBy({ top: r.top - Math.max(vv ? vv.offsetTop : 0, topEdge()) - 4 });
 				fit(t);
 				// at every change: if the input row is still not visible (above the screen keyboard), scroll on until it is
 				const row = t.querySelector('.row1').getBoundingClientRect(), end = vv ? vv.offsetTop + vv.height : innerHeight;

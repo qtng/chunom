@@ -16,7 +16,10 @@
     .top h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: clamp(1.4rem, 5vw, 1.9rem); margin: 0 0 .2rem; }
     .how { color: var(--muted); font-size: .92rem; margin: 0; }
     .line { display: flex; gap: .8rem; flex-wrap: wrap; align-items: baseline; color: var(--muted); font-size: .9rem; margin-top: .3rem; }
-    .line .count b { color: var(--ink); }
+    .line .count b, .sticky .count b { color: var(--ink); }
+    /* the two numbers stay in view below the fixed menu bar (--bar: its height, set by the script) */
+    .sticky { position: sticky; top: var(--bar, 0px); z-index: 5; background: var(--paper); border-bottom: 1px solid var(--line); display: flex; gap: .8rem; flex-wrap: wrap; align-items: baseline;
+      padding: .15rem max(1rem, calc((100% - 52rem) / 2 + 1rem)); color: var(--muted); font-size: .85rem; line-height: 1.4; }
     .line a { color: var(--accent); }
     /* the band of the places in the order of the text: a row that scrolls sideways (also on the phone), the current place in the middle */
     .band { display: flex; flex-direction: row; align-items: center; gap: .45rem; overflow-x: auto; padding: .8rem 50vw 1rem; scrollbar-width: thin; }
@@ -70,11 +73,13 @@
   <h1 id="title"><span data-vi="Gõ âm đọc">Type the readings</span></h1>
   <p class="how"><span data-vi="Gõ âm đọc màu đỏ dưới chữ, đúng như được viết. Để trống nếu không đọc được.">Type the red reading under the character, as it is written. Leave the field empty if you cannot read it.</span></p>
   <div class="line">
-    <span id="state"><span data-vi="Đang tải…">Loading…</span></span>
-    <span class="count" id="count" hidden></span>
     <span class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" id="telex" checked><label class="form-check-label" for="telex">Telex</label></span>
     <a href="/chunom/review/" class="ms-auto"><span data-vi="Các dự án">All projects</span></a>
   </div>
+</div>
+<div class="sticky" id="sticky">
+  <span id="state"><span data-vi="Đang tải…">Loading…</span></span>
+  <span class="count" id="count" hidden></span>
 </div>
 <div class="failed" id="failed" hidden></div>
 <div class="band" id="band"></div>
