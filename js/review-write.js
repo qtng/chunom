@@ -168,8 +168,11 @@
 			else {   // below the fixed menu bar of navigation.js
 				const vv = window.visualViewport, bar = document.querySelector('.navbar.fixed-top');
 				scrollBy({ top: r.top - Math.max(vv ? vv.offsetTop : 0, bar ? bar.getBoundingClientRect().bottom : 0) - 4 });
+				fit(t);
+				// at every change: if the input row is still not visible (above the screen keyboard), scroll on until it is
+				const row = t.querySelector('.row1').getBoundingClientRect(), end = vv ? vv.offsetTop + vv.height : innerHeight;
+				if (row.bottom > end - 6) scrollBy({ top: row.bottom - end + 10 });
 			}
-			fit(t);
 		};
 		requestAnimationFrame(place);
 		setTimeout(place, 200);   // again once the tiles have their width (transition of .15 s)
