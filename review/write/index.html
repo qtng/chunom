@@ -36,7 +36,9 @@
     .tile .field input:focus { outline: 2px solid var(--accent); outline-offset: 0; }
     .tile .field .next { flex: none; }
     .tile .field .hint { display: block; color: var(--muted); font-size: .8rem; margin-top: .3rem; }
-    .tile .field .whole { color: var(--muted); font-size: .8rem; background: none; border: 0; padding: 0; text-decoration: underline; }
+    .tile .field .links { display: flex; justify-content: space-between; gap: .5rem; }
+    .tile .field .whole, .tile .field .take { color: var(--muted); font-size: .8rem; background: none; border: 0; padding: 0; text-decoration: underline; white-space: nowrap; }
+    .tile .field .take[hidden] { display: none; }
     .fold { flex: none; color: var(--muted); background: none; border: 1px dashed var(--field); border-radius: .5rem; padding: .3rem .7rem; font-size: .88rem; }
     .fold:hover { color: var(--ink); border-color: var(--muted); }
     .failed { max-width: 52rem; margin: .3rem auto; padding: .4rem 1rem; color: #b3261e; }

@@ -116,8 +116,10 @@
 	const nextBtn = el('button', { type: 'button', className: 'btn btn-cinnabar btn-pill next', title: T('Next place', 'Chỗ tiếp theo'), ariaLabel: T('Next place', 'Chỗ tiếp theo') },
 		el('i', { className: 'bi bi-arrow-right', ariaHidden: 'true' }));
 	const whole = el('button', { type: 'button', className: 'whole', textContent: T('Whole page', 'Cả trang') });
+	// the reading of the index (the placeholder) taken over as the input: stored marked as taken (review_votes.taken; it counts like a typed one)
+	const take = el('button', { type: 'button', className: 'take', textContent: T('Use suggestion', 'Dùng gợi ý') });
 	const field = el('div', { className: 'field' }, el('div', { className: 'row1' }, input, nextBtn),
-		el('span', { className: 'hint', textContent: T('Space or Enter: next place', 'Phím cách hoặc Enter: chỗ tiếp theo') }), whole);
+		el('span', { className: 'hint', textContent: T('Space or Enter: next place', 'Phím cách hoặc Enter: chỗ tiếp theo') }), el('div', { className: 'links' }, whole, take));
 	field.addEventListener('click', e => e.stopPropagation());
 	// Telex of the Chunom site (js/ime.js; no candidates): diacritics without a Vietnamese keyboard; the switch is kept in localStorage.reviewWriteTelex
 	const telexOn = () => { try { return localStorage.getItem('reviewWriteTelex') !== '0'; } catch { return true; } };
@@ -136,6 +138,7 @@
 	input.addEventListener('input', () => { if (/\s/.test(input.value)) { input.value = input.value.trimStart().split(/\s/)[0]; next(); } });
 	nextBtn.addEventListener('click', () => { next(); input.focus({ preventScroll: true }); });
 	whole.addEventListener('click', () => { const d = rows.get(cur)?.data; if (d) zoom(d); });
+	take.addEventListener('click', () => { const r = rows.get(cur); if (!r?.index || moving) return; input.value = r.index; r.taken = r.index; next(); input.focus({ preventScroll: true }); });
 
 	function mark() {
 		tiles.forEach(t => t.classList.remove('cur'));
@@ -165,10 +168,11 @@
 	// ---------- storing ----------
 	const retry = (fn, n = 3) => (async () => { for (let k = 0; ; k++) { try { return await fn(); } catch (e) { if (k >= n - 1) throw e; await new Promise(ok => setTimeout(ok, 1000 * (k + 1))); } } })();
 	function send(r, v) {
+		const taken = !!v && r.taken === v;
 		const t = tiles.get(r.seq);
 		pending.add(r.seq); failed.delete(r.seq); listFailed();
 		if (t) { t.classList.add('saving'); t.classList.remove('saved'); }
-		r.chain = (r.chain || Promise.resolve()).then(() => retry(() => v ? rpc('review_vote', { p_project: P, p_item: r.item, p_verdict: 1, p_correction: v, p_ms: null })
+		r.chain = (r.chain || Promise.resolve()).then(() => retry(() => v ? rpc('review_vote', { p_project: P, p_item: r.item, p_verdict: 1, p_correction: v, p_ms: null, ...(taken ? { p_taken: true } : {}) })
 			: rpc('review_unvote', { p_project: P, p_item: r.item })))
 			.then(res => { if (res && typeof res.mine === 'number') { mineCount = res.mine; counter(); } if (t) t.classList.add('saved'); },
 				() => { failed.set(r.seq, v); })
@@ -189,6 +193,7 @@
 		const r = rows.get(cur); if (!r) return;
 		const v = input.value.trim(), old = r.mine || '';
 		if (v === old) return;
+		if (r.taken !== v) delete r.taken;   // typed (or changed after taking it): not taken
 		if (v) { r.mine = v; r.state = 'mine'; } else { delete r.mine; r.state = 'gap'; }
 		tile(r);
 		send(r, v);
@@ -201,7 +206,8 @@
 		cur = seq; keep(seq);
 		const r = rows.get(seq);
 		if (!(committed && input.value)) input.value = r?.mine || '';
-		input.placeholder = r?.index || '';   // the reading of the index (not confirmed): only a help, an empty field still skips
+		input.placeholder = r?.index || '';
+		take.hidden = !r?.index;   // the reading of the index (not confirmed): only a help, an empty field still skips
 		mark(); show();
 		input.focus({ preventScroll: true });
 		more(seq).catch(() => {});
