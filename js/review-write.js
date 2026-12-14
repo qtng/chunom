@@ -37,7 +37,6 @@
 			const old = rows.get(x.seq);
 			if (old && (old.state === 'mine' || pending.has(x.seq) || failed.has(x.seq))) { if (x.data) old.data ||= x.data; continue; }   // the own input of this visit wins
 			if (old && old.data && !x.data) x.data = old.data;
-			x.note = parseNote(x.note);
 			rows.set(x.seq, x);
 		}
 	}
@@ -130,9 +129,8 @@
 	}
 
 	// ---------- the note ----------
-	// a note at the place (text_tokens.note, "[Modern spelling] text"): collected for a later evaluation, no answer; folded away until it is opened
+	// a note at the place (the caller's own, review_items.data.notes; { reason, text }): collected for a later evaluation, no answer; folded away until it is opened
 	const REASONS = [['modern', 'Modern spelling', 'Chính tả hiện đại'], ['error', 'Spelling error', 'Lỗi chính tả'], ['other', 'Other', 'Khác']];
-	const parseNote = s => { const m = typeof s === 'string' && /^\[(Modern spelling|Spelling error|Other)\] ([\s\S]*)$/.exec(s); return m ? { reason: REASONS.find(x => x[1] === m[1])[0], text: m[2] } : undefined; };
 
 	// ---------- the field ----------
 	const input = el('input', { type: 'text', lang: 'vi', autocomplete: 'off', spellcheck: false, enterKeyHint: 'next', ariaLabel: T('Reading', 'Âm đọc') });
