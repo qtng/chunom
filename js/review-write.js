@@ -37,6 +37,7 @@
 			const old = rows.get(x.seq);
 			if (old && (old.state === 'mine' || pending.has(x.seq) || failed.has(x.seq))) { if (x.data) old.data ||= x.data; continue; }   // the own input of this visit wins
 			if (old && old.data && !x.data) x.data = old.data;
+			x.note = parseNote(x.note);
 			rows.set(x.seq, x);
 		}
 	}
@@ -98,6 +99,7 @@
 			if (seen) seen.observe(t); else draw(t);
 		}
 		t.classList.toggle('done', r.state === 'done');
+		t.classList.toggle('hasnote', !!r.note);
 		t.querySelector('.mine').textContent = r.mine || '';
 		return t;
 	}
@@ -127,6 +129,11 @@
 		if (focused) input.focus({ preventScroll: true });
 	}
 
+	// ---------- the note ----------
+	// a note at the place (text_tokens.note, "[Modern spelling] text"): collected for a later evaluation, no answer; folded away until it is opened
+	const REASONS = [['modern', 'Modern spelling', 'Chính tả hiện đại'], ['error', 'Spelling error', 'Lỗi chính tả'], ['other', 'Other', 'Khác']];
+	const parseNote = s => { const m = typeof s === 'string' && /^\[(Modern spelling|Spelling error|Other)\] ([\s\S]*)$/.exec(s); return m ? { reason: REASONS.find(x => x[1] === m[1])[0], text: m[2] } : undefined; };
+
 	// ---------- the field ----------
 	const input = el('input', { type: 'text', lang: 'vi', autocomplete: 'off', spellcheck: false, enterKeyHint: 'next', ariaLabel: T('Reading', 'Âm đọc') });
 	input.setAttribute('autocapitalize', 'off'); input.setAttribute('autocorrect', 'off'); input.setAttribute('spellcheck', 'false');
@@ -135,8 +142,12 @@
 	const whole = el('button', { type: 'button', className: 'whole', textContent: T('Whole page', 'Cả trang') });
 	// the reading of the index (the placeholder) taken over as the input: stored marked as taken (review_votes.taken; it counts like a typed one)
 	const take = el('button', { type: 'button', className: 'take', textContent: T('Use suggestion', 'Dùng gợi ý') });
+	const noteBtn = el('button', { type: 'button', className: 'notelink', textContent: T('Note', 'Ghi chú') });
+	const noteSel = el('select', { className: 'form-select form-select-sm', ariaLabel: T('Reason', 'Lý do') }, ...REASONS.map(([v, en, vi]) => el('option', { value: v, textContent: T(en, vi) })));
+	const noteTxt = el('input', { type: 'text', lang: 'vi', maxLength: 300, autocomplete: 'off', placeholder: T('Note (e.g. the modern spelling)', 'Ghi chú (vd. chính tả hiện đại)'), ariaLabel: T('Note', 'Ghi chú') });
+	const notebox = el('div', { className: 'notebox', hidden: true }, noteSel, noteTxt);
 	const field = el('div', { className: 'field' }, el('div', { className: 'row1' }, input, nextBtn),
-		el('span', { className: 'hint', textContent: T('Space or Enter: next place', 'Phím cách hoặc Enter: chỗ tiếp theo') }), el('div', { className: 'links' }, whole, take));
+		el('span', { className: 'hint', textContent: T('Space or Enter: next place', 'Phím cách hoặc Enter: chỗ tiếp theo') }), el('div', { className: 'links' }, whole, noteBtn, take), notebox);
 	field.addEventListener('click', e => e.stopPropagation());
 	// Telex of the Chunom site (js/ime.js; no candidates): diacritics without a Vietnamese keyboard; the switch is kept in localStorage.reviewWriteTelex
 	const telexOn = () => { try { return localStorage.getItem('reviewWriteTelex') !== '0'; } catch { return true; } };
@@ -156,6 +167,22 @@
 	nextBtn.addEventListener('click', () => { next(); input.focus({ preventScroll: true }); });
 	whole.addEventListener('click', () => { const d = rows.get(cur)?.data; if (d) zoom(d); });
 	take.addEventListener('click', () => { const r = rows.get(cur); if (!r?.index || moving) return; input.value = r.index; r.taken = r.index; next(); input.focus({ preventScroll: true }); });
+
+	function saveNote() {
+		const r = rows.get(cur); if (!r) return;
+		const text = noteTxt.value.trim(), reason = noteSel.value;
+		if (!text && !r.note) return;
+		if (r.note && r.note.text === text && r.note.reason === reason) return;
+		r.note = text ? { reason, text } : undefined;
+		noteBtn.classList.toggle('has', !!r.note); tile(r);
+		retry(() => rpc('review_note', { p_project: P, p_item: r.item, p_reason: reason, p_note: text }))
+			.then(res => { if (res && res.conflict) state(T('This place has a note of its own already; yours was not saved.', 'Chỗ này đã có ghi chú riêng; ghi chú của bạn chưa được lưu.')); },
+				e => state(T('Note not saved: ', 'Chưa lưu ghi chú: ') + e.message));
+	}
+	noteSel.addEventListener('change', saveNote);
+	noteTxt.addEventListener('change', saveNote);
+	noteTxt.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); saveNote(); input.focus({ preventScroll: true }); } });
+	noteBtn.addEventListener('click', () => { notebox.hidden = !notebox.hidden; show(); if (!notebox.hidden) noteTxt.focus({ preventScroll: true }); else input.focus({ preventScroll: true }); });
 
 	function mark() {
 		tiles.forEach(t => t.classList.remove('cur'));
@@ -239,6 +266,8 @@
 		const r = rows.get(seq);
 		if (!(committed && input.value)) input.value = r?.mine || '';
 		input.placeholder = r?.index || '';
+		noteSel.value = r?.note?.reason || 'modern'; noteTxt.value = r?.note?.text || '';
+		notebox.hidden = !r?.note; noteBtn.classList.toggle('has', !!r?.note);
 		take.hidden = !r?.index;   // the reading of the index (not confirmed): only a help, an empty field still skips
 		mark(); show();
 		input.focus({ preventScroll: true });
