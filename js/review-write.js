@@ -67,13 +67,28 @@
 	}
 	const seen = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) draw(e.target); }), { rootMargin: '400px' }) : null;
 
+	// ---------- the link to the reader ----------
+	// the reader's address: ?work=<work>&item=<copy>#p=<canvas of the copy> = the page of the transcription + the sheets in front of it (reader/texts.json: copies)
+	let readerTexts = null;
+	const readerIndex = fetch('/chunom/reader/texts.json').then(r => r.json()).then(j => { readerTexts = j.texts || []; }).catch(() => { readerTexts = []; });
+	function linkPage(a) {
+		const e = (readerTexts || []).find(x => x.copies && x.copies[a.dataset.item] != null);
+		if (e) a.href = `/chunom/reader/?work=${encodeURIComponent(e.work)}&item=${encodeURIComponent(a.dataset.item)}#p=${+a.dataset.page + e.copies[a.dataset.item]}`;
+	}
+
 	// ---------- the band ----------
 	function tile(r) {
 		let t = tiles.get(r.seq);
 		if (!t) {
 			const [x0, y0, x1, y1] = r.data.view;
 			const win = el('div', { className: 'win' }, el('canvas'));
-			if (r.data.ref && r.data.ref.page != null) win.append(el('span', { className: 'pg', textContent: T('p. ', 'tr. ') + r.data.ref.page, title: T('Page of the scan', 'Trang của bản quét') }));
+			if (r.data.ref && r.data.ref.page != null) {   // the page number: a link to the reader on that page (as soon as reader/texts.json is there)
+				const a = el('a', { className: 'pg', textContent: T('p. ', 'tr. ') + r.data.ref.page, title: T('Open this page in the reader', 'Mở trang này trong trình đọc'), target: '_blank', rel: 'noopener' });
+				a.addEventListener('click', e => e.stopPropagation());   // not the click on the tile
+				a.dataset.item = r.data.ref.item || ''; a.dataset.page = r.data.ref.page;
+				readerIndex.then(() => linkPage(a));
+				win.append(a);
+			}
 			win.style.aspectRatio = `${x1 - x0} / ${y1 - y0}`;
 			t = el('div', { className: 'tile' }, win, el('span', { className: 'mine', lang: 'vi' }));
 			t.dataset.seq = r.seq;
