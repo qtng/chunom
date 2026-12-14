@@ -129,8 +129,8 @@
 	}
 
 	// ---------- the hint ----------
-	// a note at the place (the caller's own, review_items.data.hints; { reason, text }): collected for a later evaluation, no answer; folded away until it is opened
-	const REASONS = [['modern', 'Modern spelling', 'Chính tả hiện đại'], ['error', 'Spelling error', 'Lỗi chính tả'], ['other', 'Other', 'Khác']];
+	// a hint at the place (the caller's own, review_items.data.hints; { reason, text }): collected for a later evaluation, no answer; folded away until it is opened
+	const REASONS = [['modern', 'Modern spelling is …', 'Chính tả hiện đại là …'], ['error', 'Typo! Should be …', 'Gõ nhầm! Phải là …'], ['other', 'Other', 'Khác']];
 
 	// ---------- the field ----------
 	const input = el('input', { type: 'text', lang: 'vi', autocomplete: 'off', spellcheck: false, enterKeyHint: 'next', ariaLabel: T('Reading', 'Âm đọc') });
@@ -140,9 +140,9 @@
 	const whole = el('button', { type: 'button', className: 'whole', textContent: T('Whole page', 'Cả trang') });
 	// the reading of the index (the placeholder) taken over as the input: stored marked as taken (review_votes.taken; it counts like a typed one)
 	const take = el('button', { type: 'button', className: 'take', textContent: T('Use suggestion', 'Dùng gợi ý') });
-	const hintBtn = el('button', { type: 'button', className: 'hintlink', textContent: T('Note', 'Ghi chú') });
+	const hintBtn = el('button', { type: 'button', className: 'hintlink', textContent: T('Hint', 'Lưu ý') });
 	const hintSel = el('select', { className: 'form-select form-select-sm', ariaLabel: T('Reason', 'Lý do') }, ...REASONS.map(([v, en, vi]) => el('option', { value: v, textContent: T(en, vi) })));
-	const hintTxt = el('input', { type: 'text', lang: 'vi', maxLength: 300, autocomplete: 'off', placeholder: T('Note (e.g. the modern spelling)', 'Ghi chú (vd. chính tả hiện đại)'), ariaLabel: T('Note', 'Ghi chú') });
+	const hintTxt = el('input', { type: 'text', lang: 'vi', maxLength: 300, autocomplete: 'off', placeholder: T('Hint', 'Lưu ý'), ariaLabel: T('Hint', 'Lưu ý') });
 	const hintbox = el('div', { className: 'hintbox', hidden: true }, hintSel, hintTxt);
 	const field = el('div', { className: 'field' }, el('div', { className: 'row1' }, input, nextBtn),
 		el('span', { className: 'hint', textContent: T('Space or Enter: next place', 'Phím cách hoặc Enter: chỗ tiếp theo') }), el('div', { className: 'links' }, whole, hintBtn, take), hintbox);
@@ -174,7 +174,7 @@
 		r.hint = text ? { reason, text } : undefined;
 		hintBtn.classList.toggle('has', !!r.hint); tile(r);
 		retry(() => rpc('review_hint', { p_project: P, p_item: r.item, p_reason: reason, p_text: text }))
-			.catch(e => state(T('Note not saved: ', 'Chưa lưu ghi chú: ') + e.message));
+			.catch(e => state(T('Hint not saved: ', 'Chưa lưu lưu ý: ') + e.message));
 	}
 	hintSel.addEventListener('change', saveHint);
 	hintTxt.addEventListener('change', saveHint);
