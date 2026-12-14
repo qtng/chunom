@@ -11,7 +11,7 @@
 	const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); for (const k of kids) if (k != null) e.append(k); return e; };
 	const wide = () => matchMedia('(min-width: 768px)').matches;
 
-	let sp = null, total = 0, cur = null, mineCount = null, finished = false;
+	let sp = null, total = 0, cur = null, mineCount = null, openCount = null, finished = false;   // openCount: the places open for the caller (from the database, then counted along)
 	const rows = new Map(), tiles = new Map();   // seq → { seq, item, state: gap | mine | done, mine?, data? }; seq → tile element
 	const pending = new Set(), failed = new Map();   // seq of the saves on their way; seq → value of the saves that failed
 
@@ -23,6 +23,7 @@
 	const kept = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 	const keep = seq => { const k = kept(); k[P] = seq; try { localStorage.setItem(KEY, JSON.stringify(k)); } catch {} };
 	const state = text => $('state').replaceChildren(text);
+	const showOpen = () => { if (openCount != null) state(T(`${Math.max(0, openCount).toLocaleString()} places open`, `còn ${Math.max(0, openCount).toLocaleString()} chỗ`)); };
 	const counter = () => { if (mineCount == null) return; $('count').hidden = false; $('count').replaceChildren(T('Your inputs: ', 'Bạn đã gõ: '), el('b', { textContent: mineCount.toLocaleString() })); };
 
 	// ---------- the rows ----------
@@ -223,6 +224,7 @@
 		const r = rows.get(cur); if (!r) return;
 		const v = input.value.trim(), old = r.mine || '';
 		if (v === old) return;
+		if (openCount != null) { if (v && r.state === 'gap') openCount--; else if (!v && old) openCount++; showOpen(); }   // the places open: counted along
 		if (r.taken !== v) delete r.taken;   // typed (or changed after taking it): not taken
 		if (v) { r.mine = v; r.state = 'mine'; } else { delete r.mine; r.state = 'gap'; }
 		tile(r);
@@ -305,7 +307,8 @@
 			const n = await rpc('review_write_next', { p_project: P, p_after: kept()[P] || 0 });
 			if (n.seq == null) { done(); return; }
 			await fetchRows(n.seq - 60, n.seq + CHUNK - 61);
-			state(n.wrapped ? T('From the start: the places that are left.', 'Từ đầu: những chỗ còn lại.') : T(`${n.open.toLocaleString()} places open`, `còn ${n.open.toLocaleString()} chỗ`));
+			openCount = n.open;
+			if (n.wrapped) state(T('From the start: the places that are left.', 'Từ đầu: những chỗ còn lại.')); else showOpen();
 			render();
 			await go(n.seq);
 		} catch (e) {
