@@ -98,7 +98,7 @@
 			if (seen) seen.observe(t); else draw(t);
 		}
 		t.classList.toggle('done', r.state === 'done');
-		t.classList.toggle('hasnote', !!r.note);
+		t.classList.toggle('hashint', !!r.hint);
 		t.querySelector('.mine').textContent = r.mine || '';
 		return t;
 	}
@@ -128,8 +128,8 @@
 		if (focused) input.focus({ preventScroll: true });
 	}
 
-	// ---------- the note ----------
-	// a note at the place (the caller's own, review_items.data.notes; { reason, text }): collected for a later evaluation, no answer; folded away until it is opened
+	// ---------- the hint ----------
+	// a note at the place (the caller's own, review_items.data.hints; { reason, text }): collected for a later evaluation, no answer; folded away until it is opened
 	const REASONS = [['modern', 'Modern spelling', 'Chính tả hiện đại'], ['error', 'Spelling error', 'Lỗi chính tả'], ['other', 'Other', 'Khác']];
 
 	// ---------- the field ----------
@@ -140,12 +140,12 @@
 	const whole = el('button', { type: 'button', className: 'whole', textContent: T('Whole page', 'Cả trang') });
 	// the reading of the index (the placeholder) taken over as the input: stored marked as taken (review_votes.taken; it counts like a typed one)
 	const take = el('button', { type: 'button', className: 'take', textContent: T('Use suggestion', 'Dùng gợi ý') });
-	const noteBtn = el('button', { type: 'button', className: 'notelink', textContent: T('Note', 'Ghi chú') });
-	const noteSel = el('select', { className: 'form-select form-select-sm', ariaLabel: T('Reason', 'Lý do') }, ...REASONS.map(([v, en, vi]) => el('option', { value: v, textContent: T(en, vi) })));
-	const noteTxt = el('input', { type: 'text', lang: 'vi', maxLength: 300, autocomplete: 'off', placeholder: T('Note (e.g. the modern spelling)', 'Ghi chú (vd. chính tả hiện đại)'), ariaLabel: T('Note', 'Ghi chú') });
-	const notebox = el('div', { className: 'notebox', hidden: true }, noteSel, noteTxt);
+	const hintBtn = el('button', { type: 'button', className: 'hintlink', textContent: T('Note', 'Ghi chú') });
+	const hintSel = el('select', { className: 'form-select form-select-sm', ariaLabel: T('Reason', 'Lý do') }, ...REASONS.map(([v, en, vi]) => el('option', { value: v, textContent: T(en, vi) })));
+	const hintTxt = el('input', { type: 'text', lang: 'vi', maxLength: 300, autocomplete: 'off', placeholder: T('Note (e.g. the modern spelling)', 'Ghi chú (vd. chính tả hiện đại)'), ariaLabel: T('Note', 'Ghi chú') });
+	const hintbox = el('div', { className: 'hintbox', hidden: true }, hintSel, hintTxt);
 	const field = el('div', { className: 'field' }, el('div', { className: 'row1' }, input, nextBtn),
-		el('span', { className: 'hint', textContent: T('Space or Enter: next place', 'Phím cách hoặc Enter: chỗ tiếp theo') }), el('div', { className: 'links' }, whole, noteBtn, take), notebox);
+		el('span', { className: 'hint', textContent: T('Space or Enter: next place', 'Phím cách hoặc Enter: chỗ tiếp theo') }), el('div', { className: 'links' }, whole, hintBtn, take), hintbox);
 	field.addEventListener('click', e => e.stopPropagation());
 	// Telex of the Chunom site (js/ime.js; no candidates): diacritics without a Vietnamese keyboard; the switch is kept in localStorage.reviewWriteTelex
 	const telexOn = () => { try { return localStorage.getItem('reviewWriteTelex') !== '0'; } catch { return true; } };
@@ -166,21 +166,20 @@
 	whole.addEventListener('click', () => { const d = rows.get(cur)?.data; if (d) zoom(d); });
 	take.addEventListener('click', () => { const r = rows.get(cur); if (!r?.index || moving) return; input.value = r.index; r.taken = r.index; next(); input.focus({ preventScroll: true }); });
 
-	function saveNote() {
+	function saveHint() {
 		const r = rows.get(cur); if (!r) return;
-		const text = noteTxt.value.trim(), reason = noteSel.value;
-		if (!text && !r.note) return;
-		if (r.note && r.note.text === text && r.note.reason === reason) return;
-		r.note = text ? { reason, text } : undefined;
-		noteBtn.classList.toggle('has', !!r.note); tile(r);
-		retry(() => rpc('review_note', { p_project: P, p_item: r.item, p_reason: reason, p_note: text }))
-			.then(res => { if (res && res.conflict) state(T('This place has a note of its own already; yours was not saved.', 'Chỗ này đã có ghi chú riêng; ghi chú của bạn chưa được lưu.')); },
-				e => state(T('Note not saved: ', 'Chưa lưu ghi chú: ') + e.message));
+		const text = hintTxt.value.trim(), reason = hintSel.value;
+		if (!text && !r.hint) return;
+		if (r.hint && r.hint.text === text && r.hint.reason === reason) return;
+		r.hint = text ? { reason, text } : undefined;
+		hintBtn.classList.toggle('has', !!r.hint); tile(r);
+		retry(() => rpc('review_hint', { p_project: P, p_item: r.item, p_reason: reason, p_text: text }))
+			.catch(e => state(T('Note not saved: ', 'Chưa lưu ghi chú: ') + e.message));
 	}
-	noteSel.addEventListener('change', saveNote);
-	noteTxt.addEventListener('change', saveNote);
-	noteTxt.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); saveNote(); input.focus({ preventScroll: true }); } });
-	noteBtn.addEventListener('click', () => { notebox.hidden = !notebox.hidden; show(); if (!notebox.hidden) noteTxt.focus({ preventScroll: true }); else input.focus({ preventScroll: true }); });
+	hintSel.addEventListener('change', saveHint);
+	hintTxt.addEventListener('change', saveHint);
+	hintTxt.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); saveHint(); input.focus({ preventScroll: true }); } });
+	hintBtn.addEventListener('click', () => { hintbox.hidden = !hintbox.hidden; show(); if (!hintbox.hidden) hintTxt.focus({ preventScroll: true }); else input.focus({ preventScroll: true }); });
 
 	function mark() {
 		tiles.forEach(t => t.classList.remove('cur'));
@@ -264,8 +263,8 @@
 		const r = rows.get(seq);
 		if (!(committed && input.value)) input.value = r?.mine || '';
 		input.placeholder = r?.index || '';
-		noteSel.value = r?.note?.reason || 'modern'; noteTxt.value = r?.note?.text || '';
-		notebox.hidden = !r?.note; noteBtn.classList.toggle('has', !!r?.note);
+		hintSel.value = r?.hint?.reason || 'modern'; hintTxt.value = r?.hint?.text || '';
+		hintbox.hidden = !r?.hint; hintBtn.classList.toggle('has', !!r?.hint);
 		take.hidden = !r?.index;   // the reading of the index (not confirmed): only a help, an empty field still skips
 		mark(); show();
 		input.focus({ preventScroll: true });

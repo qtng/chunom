@@ -42,12 +42,12 @@
     .tile .field .links { display: flex; justify-content: space-between; gap: .5rem; }
     .tile .field .whole, .tile .field .take { color: var(--muted); font-size: .8rem; background: none; border: 0; padding: 0; text-decoration: underline; white-space: nowrap; }
     .tile .field .take[hidden] { display: none; }
-    .tile .field .notelink { color: var(--muted); font-size: .8rem; background: none; border: 0; padding: 0; text-decoration: underline; white-space: nowrap; }
-    .tile .field .notelink.has { font-weight: 600; color: var(--ink); }
-    .tile .field .notebox { display: flex; flex-direction: column; gap: .25rem; margin-top: .3rem; }
-    .tile .field .notebox[hidden] { display: none; }
-    .tile .field .notebox input { width: 100%; font-size: .85rem; }
-    .tile.hasnote .win::before { content: '✎'; position: absolute; top: .15rem; right: .3rem; font-size: .8rem; color: #fff; text-shadow: 0 0 3px #000; }
+    .tile .field .hintlink { color: var(--muted); font-size: .8rem; background: none; border: 0; padding: 0; text-decoration: underline; white-space: nowrap; }
+    .tile .field .hintlink.has { font-weight: 600; color: var(--ink); }
+    .tile .field .hintbox { display: flex; flex-direction: column; gap: .25rem; margin-top: .3rem; }
+    .tile .field .hintbox[hidden] { display: none; }
+    .tile .field .hintbox input { width: 100%; font-size: .85rem; }
+    .tile.hashint .win::before { content: '✎'; position: absolute; top: .15rem; right: .3rem; font-size: .8rem; color: #fff; text-shadow: 0 0 3px #000; }
     .fold { flex: none; color: var(--muted); background: none; border: 1px dashed var(--field); border-radius: .5rem; padding: .3rem .7rem; font-size: .88rem; }
     .fold:hover { color: var(--ink); border-color: var(--muted); }
     .failed { max-width: 52rem; margin: .3rem auto; padding: .4rem 1rem; color: #b3261e; }
@@ -57,7 +57,7 @@
     .zoom .pg img { display: block; max-width: 96vw; max-height: 92vh; }
     .zoom .pg .frame { position: absolute; border: 2px solid #e03c2c; border-radius: 3px; }
     /* the phone: room below the band, so that the page can scroll it to the top (above the screen keyboard) */
-    @media (max-width: 767.98px) { .band { margin-bottom: 75vh; } .tile .field { display: flex; flex-direction: column; } .tile .field .links { order: 1; margin-bottom: .2rem; } .tile .field .notebox { order: 1; margin: 0 0 .3rem; } .tile .field .hint { order: 2; margin: 0 0 .35rem; } .tile .field .row1 { order: 3; } .tile.cur .win { max-height: var(--win-max, none); } .tile.cur .win canvas { object-fit: cover; } }
+    @media (max-width: 767.98px) { .band { margin-bottom: 75vh; } .tile .field { display: flex; flex-direction: column; } .tile .field .links { order: 1; margin-bottom: .2rem; } .tile .field .hintbox { order: 1; margin: 0 0 .3rem; } .tile .field .hint { order: 2; margin: 0 0 .35rem; } .tile .field .row1 { order: 3; } .tile.cur .win { max-height: var(--win-max, none); } .tile.cur .win canvas { object-fit: cover; } }
     @media (min-width: 768px) {
       .band { padding: 1.2rem 50vw 1.4rem; min-height: 24rem; }
       .tile { width: 5.2rem; }
