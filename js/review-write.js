@@ -73,6 +73,7 @@
 		if (!t) {
 			const [x0, y0, x1, y1] = r.data.view;
 			const win = el('div', { className: 'win' }, el('canvas'));
+			if (r.data.ref && r.data.ref.page != null) win.append(el('span', { className: 'pg', textContent: T('p. ', 'tr. ') + r.data.ref.page, title: T('Page of the scan', 'Trang của bản quét') }));
 			win.style.aspectRatio = `${x1 - x0} / ${y1 - y0}`;
 			t = el('div', { className: 'tile' }, win, el('span', { className: 'mine', lang: 'vi' }));
 			t.dataset.seq = r.seq;
