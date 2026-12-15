@@ -57,8 +57,6 @@
     if (!ownPages.has(n)) ownPages.set(n, srpc("text_page_owner", { p_item: entry.item, p_page: n }).catch(e => { ownPages.delete(n); throw e; }));
     return ownPages.get(n);
   }
-  // open = still to be done by the owner: no character entered yet
-  const isOpen = oc => !!oc && !oc[1];
   const isIds = g => !!g && (/[\u2FF0-\u2FFF\u{16FF1}]/u.test(g) || [...g].length > 1);
   async function drawGlyph(elm, g) {
     elm.textContent = "";
@@ -278,7 +276,6 @@
         const b = cellData[1];
         const cell = document.createElement("button"); cell.type = "button"; cell.className = "tx-cell"; cell.dataset.k = `${li}.${ci}`;
         const oc = own && own[li] && own[li].cells[ci];
-        if (isOpen(oc)) cell.classList.add("unsure");
         const sp = document.createElement("span"); sp.className = "tx-sp" + (mask ? " ink" : "");
         if (b) {
           const cx = px((b[0] + b[2]) / 2, W), cy = px((b[1] + b[3]) / 2, H);
@@ -491,17 +488,6 @@
     const nx = cells[i + d];
     if (nx) { openPop(nx); nx.scrollIntoView({ block: "nearest" }); }
   }
-  // the owner: the places without a character framed, their number, and a jump to the next one (on later pages too)
-  async function nextUnsure() {
-    const cells = [...document.querySelectorAll("#text .tx-cell")];
-    const from = pop ? cells.findIndex(c => c.dataset.k === pop.dataset.k) : -1;
-    const here = cells.slice(from + 1).find(c => c.classList.contains("unsure"));
-    if (here) { openPop(here); here.scrollIntoView({ block: "center" }); return; }
-    for (let n = cur.n + 1; n <= entry.pages; n++) {
-      let own; try { own = await ownOf(n); } catch { return; }
-      if (own.some(l => l.cells.some(isOpen))) { await go(n + ownOffset); const c = document.querySelector("#text .tx-cell.unsure"); if (c) { openPop(c); c.scrollIntoView({ block: "center" }); } return; }
-    }
-  }
   function ownerUi() {
     const r = $("reader");
     r.querySelectorAll(".owner-only").forEach(x => { x.hidden = !owner; });
@@ -683,7 +669,6 @@
     // the editor is closed only on purpose (Save, Cancel, Esc, another character): a keyboard on the phone (handwriting, its candidates) can
     // send events that look like a tap elsewhere
     document.addEventListener("click", e => { if (downOut && outside(e.target) && !pop.querySelector("form")) closePop(); downOut = false; });
-    reader.querySelector('[data-act="next-unsure"]').addEventListener("click", e => { e.stopPropagation(); nextUnsure(); });
     reader.querySelector('[data-act="nom"]').addEventListener("click", () => { nomOn = !nomOn; store.set({ nom: nomOn }); ownerUi(); render(); });
     reader.querySelector('[data-act="qscan"]').addEventListener("click", () => { qsOn = !qsOn; store.set({ qscan: qsOn }); ownerUi(); render(); });
     document.addEventListener("keydown", e => {
