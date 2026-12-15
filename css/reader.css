@@ -56,9 +56,6 @@ main.texts-wide { max-width: 76rem; }
 .tx-pop-actions { display: flex; gap: .35rem; justify-content: flex-end; margin-top: .5rem; }
 .tx-row { display: flex; gap: .4rem; align-items: center; }
 .tx-err { color: var(--accent, currentColor); }
-/* the owner's frame (dashed, bottom edge in the accent colour): a place with no character entered yet */
-.show-unsure .tx-cell { position: relative; }
-.show-unsure .tx-cell.unsure::after { content: ""; position: absolute; inset: 0; border: 2px dashed transparent; border-bottom-color: var(--accent, #b8262e); border-radius: .3rem; pointer-events: none; }
 .tx-ctx { cursor: grab; touch-action: none; user-select: none; overflow: hidden; }
 .tx-ctx.dragging { cursor: grabbing; }
 .tx-punct { color: var(--muted, currentColor); }

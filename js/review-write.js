@@ -74,7 +74,7 @@
 	const readerIndex = fetch('/chunom/reader/texts.json').then(r => r.json()).then(j => { readerTexts = j.texts || []; }).catch(() => { readerTexts = []; });
 	function linkPage(a) {
 		const e = (readerTexts || []).find(x => x.copies && x.copies[a.dataset.item] != null);
-		if (e) a.href = `/chunom/reader/?work=${encodeURIComponent(e.work)}&item=${encodeURIComponent(a.dataset.item)}#p=${+a.dataset.page + e.copies[a.dataset.item]}`;
+		if (e) a.href = `/chunom/reader/?work=${encodeURIComponent(e.work)}&item=${encodeURIComponent(a.dataset.item)}#p=${+a.dataset.page + e.copies[a.dataset.item]}${/@(\d+),(\d+),/.test(a.dataset.key) ? '&t=' + a.dataset.key.replace(/^.*@(\d+),(\d+),.*$/, '$1,$2') : ''}`;
 	}
 
 	// ---------- the band ----------
@@ -86,7 +86,7 @@
 			if (r.data.ref && r.data.ref.page != null) {   // the page number: a link to the reader on that page (as soon as reader/texts.json is there)
 				const a = el('a', { className: 'pg', textContent: T('p. ', 'tr. ') + r.data.ref.page, title: T('Open this page in the reader', 'Mở trang này trong trình đọc'), target: '_blank', rel: 'noopener' });
 				a.addEventListener('click', e => e.stopPropagation());   // not the click on the tile
-				a.dataset.item = r.data.ref.item || ''; a.dataset.page = r.data.ref.page;
+				a.dataset.item = r.data.ref.item || ''; a.dataset.page = r.data.ref.page; a.dataset.key = r.item || '';
 				readerIndex.then(() => linkPage(a));
 				win.append(a);
 			}

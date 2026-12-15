@@ -430,15 +430,16 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 	// the original page: a link to the reader on the page of the place (data.ref = { item, page }; reader/texts.json says which canvas the page is)
 	let readerTexts = null;
 	const readerIndex = () => readerTexts ||= fetch(SITE + 'chunom/reader/texts.json').then(r => r.json()).then(j => j.texts || []).catch(() => []);
-	function pageLink(d) {
+	function pageLink(d, key) {
 		const ref = d.ref;
 		if (!ref || !ref.item || ref.page == null) return '';
 		const a = el('a', { className: 'crv-link crv-page', target: '_blank', rel: 'noopener', hidden: true, title: T('Open this page in the reader', 'Mở trang này trong trình đọc') },
 			el('i', { className: 'bi bi-box-arrow-up-right me-1', ariaHidden: 'true' }), el('span', { textContent: T('Original page', 'Trang gốc') + ' (' + T('p. ', 'tr. ') + ref.page + ')' }));
+		const m = /@(\d+),(\d+),/.exec(key || ''), t0 = m ? `${m[1]},${m[2]}` : '';   // the item is "page@x0,y0,x1,y1" (the box in ten-thousandths): the reader marks the place
 		readerIndex().then(list => {
 			const e = list.find(x => x.copies && x.copies[ref.item] != null);
 			if (!e) return;
-			a.href = `${SITE}chunom/reader/?work=${encodeURIComponent(e.work)}&item=${encodeURIComponent(ref.item)}#p=${+ref.page + e.copies[ref.item]}`;
+			a.href = `${SITE}chunom/reader/?work=${encodeURIComponent(e.work)}&item=${encodeURIComponent(ref.item)}#p=${+ref.page + e.copies[ref.item]}${t0 ? '&t=' + t0 : ''}`;
 			a.hidden = false;
 		});
 		return a;
@@ -472,7 +473,7 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 		const undo = el('button', { type: 'button', className: 'crv-link crv-undo', disabled: !s.hist.length },
 			el('i', { className: 'bi bi-arrow-counterclockwise', ariaHidden: 'true' }), el('span', { textContent: T('Undo', 'Hoàn tác') }));
 		undo.addEventListener('click', undoLast);
-		body.replaceChildren(question(p, d.claim, d.qn), win, pageLink(d), s.btns, offer ?? '', el('div', { className: 'crv-skipline' }, undo, skip, el('span')), s.msg, el('div', { className: 'crv-foot' }, projects_, finish));
+		body.replaceChildren(question(p, d.claim, d.qn), win, pageLink(d, it.item), s.btns, offer ?? '', el('div', { className: 'crv-skipline' }, undo, skip, el('span')), s.msg, el('div', { className: 'crv-foot' }, projects_, finish));
 		s.win = win;
 		// nothing to see (not loaded, or the device could not draw it): the answers greyed out, Skip stays
 		const grey = blank => { s.btns.querySelectorAll('button').forEach(b => { b.disabled = blank || s.busy; }); if (s.btns.sync) s.btns.sync(); };

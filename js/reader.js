@@ -26,7 +26,7 @@
   }
   // the owner (app_metadata.is_owner, checked by the database): the Nôm of every token (text_page_owner), editing (text_token_update)
   const QATT = new URL("../", document.currentScript ? document.currentScript.src : "https://chunom.org/chunom/js/reader.js").href;   // /chunom/: the shared files (vendor/, js/) of chunom.org
-  let owner = false, unsureOn = !!store.get().unsure, nomOn = store.get().nom !== false, qsOn = store.get().qscan !== false, cur = null, pop = null;   // nomOn: the owner sees the entered Nôm under each character
+  let owner = false, nomOn = store.get().nom !== false, qsOn = store.get().qscan !== false, cur = null, pop = null;   // nomOn: the owner sees the entered Nôm under each character
   const ownPages = new Map(); // text page -> [{line, cells: [[id, glyph, note, qn_checked, cands, glyph_modern, shape_checked]]}]
   const maybeOwner = () => { try { return JSON.parse(localStorage.getItem("sb-kfgqhhmdzboszpwsqkxt-auth-token"))?.user?.app_metadata?.is_owner === true; } catch { return false; } };
   // one promise per script: a second caller waits for the same load (before, it went on while the script was still loading)
@@ -342,7 +342,6 @@
       })));
     loading(null);
     box.replaceChildren(...frag);
-    updateCount();
     // the next page in advance: its text, translations, the owner's data and the scan (cleanUrl keeps the scan too), so that turning the page waits for nothing
     if (n < entry.pages) {
       linesOf(n + 1).catch(() => {}); passagesOf(n + 1);
@@ -493,10 +492,6 @@
     if (nx) { openPop(nx); nx.scrollIntoView({ block: "nearest" }); }
   }
   // the owner: the places without a character framed, their number, and a jump to the next one (on later pages too)
-  function updateCount() {
-    const b = $("reader").querySelector('[data-act="unsure"]'); if (!b) return;
-    b.querySelector(".n").textContent = document.querySelectorAll("#text .tx-cell.unsure").length;
-  }
   async function nextUnsure() {
     const cells = [...document.querySelectorAll("#text .tx-cell")];
     const from = pop ? cells.findIndex(c => c.dataset.k === pop.dataset.k) : -1;
@@ -510,9 +505,7 @@
   function ownerUi() {
     const r = $("reader");
     r.querySelectorAll(".owner-only").forEach(x => { x.hidden = !owner; });
-    $("text").classList.toggle("show-unsure", owner && unsureOn);
     $("text").classList.toggle("owner-view", owner && (nomOn || qsOn));   // the fields of the owner on the page: larger readings, the gestures of the browser
-    const b = r.querySelector('[data-act="unsure"]'); if (b) { b.classList.toggle("active", unsureOn); b.setAttribute("aria-pressed", unsureOn); }
     const nb = r.querySelector('[data-act="nom"]'); if (nb) { nb.classList.toggle("active", nomOn); nb.setAttribute("aria-pressed", nomOn); }
     const qsb = r.querySelector('[data-act="qscan"]'); if (qsb) { qsb.classList.toggle("active", qsOn); qsb.setAttribute("aria-pressed", qsOn); }
   }
@@ -589,6 +582,17 @@
     box.addEventListener("touchcancel", () => end(true), { passive: true });
   }
 
+  // #p=12&t=<x0>,<y0>: the place whose box starts there (ten-thousandths, as in text_page) is opened, with the whole page beside it (for this visit only, the setting is not stored)
+  let target = null;
+  const readTarget = () => { const m = location.hash.match(/[#&]t=(\d+),(\d+)/); target = m ? [+m[1], +m[2]] : null; };
+  function focusTarget() {
+    if (!target || !cur) return;
+    const [x, y] = target; let k = null;
+    cur.lines.forEach((l, li) => l.cells.forEach((c, ci) => { if (c[1] && c[1][0] === x && c[1][1] === y) k = `${li}.${ci}`; }));
+    target = null;
+    const cell = k && document.querySelector(`#text .tx-cell[data-k="${k}"]`);
+    if (cell) { openPop(cell); cell.scrollIntoView({ block: "center" }); }
+  }
   function go(np) { np = Math.max(1, Math.min(canvases.length, np)); if (np !== p) { p = np; return render(); } }
 
   async function init() {
@@ -651,6 +655,7 @@
     reader.querySelector('[data-act="next-foot"]').addEventListener("click", () => turn(1));
     swipe(reader, $("text"));
     reader.querySelector("input").addEventListener("change", e => go(parseInt(e.target.value, 10) - urlOffset + ownOffset || p));
+    readTarget(); if (target) showPage = true;
     const pb = reader.querySelector('[data-act="page"]');
     const setPage = () => { pb.setAttribute("aria-pressed", showPage); pb.classList.toggle("active", showPage); reader.classList.toggle("with-page", showPage); };
     pb.addEventListener("click", () => { showPage = !showPage; store.set({ page: showPage }); setPage(); render(); });
@@ -678,7 +683,6 @@
     // the editor is closed only on purpose (Save, Cancel, Esc, another character): a keyboard on the phone (handwriting, its candidates) can
     // send events that look like a tap elsewhere
     document.addEventListener("click", e => { if (downOut && outside(e.target) && !pop.querySelector("form")) closePop(); downOut = false; });
-    reader.querySelector('[data-act="unsure"]').addEventListener("click", () => { unsureOn = !unsureOn; store.set({ unsure: unsureOn }); ownerUi(); });
     reader.querySelector('[data-act="next-unsure"]').addEventListener("click", e => { e.stopPropagation(); nextUnsure(); });
     reader.querySelector('[data-act="nom"]').addEventListener("click", () => { nomOn = !nomOn; store.set({ nom: nomOn }); ownerUi(); render(); });
     reader.querySelector('[data-act="qscan"]').addEventListener("click", () => { qsOn = !qsOn; store.set({ qscan: qsOn }); ownerUi(); render(); });
@@ -697,7 +701,7 @@
     // (clientWidth) is used: the keyboard of a phone (its height, also a handwriting keyboard that grows while one writes) and zooming do not change it.
     // While the editor is open nothing happens at all: the work in the form would be lost.
     let rw = document.documentElement.clientWidth;
-    window.addEventListener("hashchange", () => { const m = location.hash.match(/p=(\d+)/); if (m) go(parseInt(m[1], 10) - urlOffset + ownOffset); });
+    window.addEventListener("hashchange", () => { const m = location.hash.match(/p=(\d+)/); readTarget(); if (m) Promise.resolve(go(parseInt(m[1], 10) - urlOffset + ownOffset)).then(focusTarget); });
     let rt; window.addEventListener("resize", () => {
       const w = document.documentElement.clientWidth;
       if (w === rw || (pop && pop.querySelector("form"))) return;
@@ -706,7 +710,7 @@
     ownerUi();
     document.addEventListener("readingschange", render);
     document.addEventListener("langchange", render);
-    render();
+    await render(); focusTarget();
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
