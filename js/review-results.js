@@ -83,10 +83,14 @@
 	}
 
 	// ---------- what the review brought to the sources ----------
-	// a place in the reader (ref = { i: item, p: page, k: item key } of one place of the pair): the element is a link once the reader knows the item; no ref (Bonet), no link
+	// the place of a pair (char_pairs.ref): { i: work item, p: page, k: item key } = the page of a text in the reader, the place marked; { d: 'bonet', p, k } = the page of a
+	// dictionary in its viewer; no ref, no link
 	function placed(tag, ref, props, ...kids) {
 		const n = el(ref ? 'a' : tag, props, ...kids);
-		if (ref && window.ChunomReview) ChunomReview.readerUrl(ref.i, ref.p, ref.k).then(h => { if (h) { n.href = h; n.target = '_blank'; n.rel = 'noopener'; n.classList.add('lnk'); n.title = T('Show the place in the reader', 'Xem chỗ này trong trình đọc'); } });
+		if (!ref) return n;
+		const set = h => { if (h) { n.href = h; n.target = '_blank'; n.rel = 'noopener'; n.classList.add('lnk'); n.title = T('Show the place', 'Xem chỗ này'); } };
+		if (ref.d && /^[a-z]+$/.test(ref.d)) set(`${SITE}chunom/dict/${ref.d}.html#${ref.k}`);
+		else if (window.ChunomReview) ChunomReview.readerUrl(ref.i, ref.p, ref.k).then(set);
 		return n;
 	}
 	function glyph(g) {
