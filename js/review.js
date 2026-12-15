@@ -669,6 +669,7 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 	transform: rotate(45deg) translateY(-25%); transition: transform .15s; opacity: .6 }
 .crb .group[open] > summary::after { transform: rotate(-135deg) translateY(-25%) }
 .crb .group[open] > summary { margin-bottom: 1rem }
+.crb .results-link { margin: 0 0 1rem }
 .crb .group > .gbody > .story:first-child, .crb .group > .gbody > .thanks:first-child { margin-top: 0 }
 .crb .project .head small { color: var(--crb-muted) }
 .crb .project h3 { font-size: .8rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--crb-muted); margin: .7rem 0 .3rem }
@@ -957,9 +958,14 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 				helpersOf.set(gr.id, null);
 				connect().then(() => rpc('review_helpers', { p_group: gr.id })).then(h => { helpersOf.set(gr.id, h); fill(); }, () => {});
 			};
+			// the results page: for a finished group, for the owner also while it runs (the preview)
+			const owner = (() => { try { return JSON.parse(localStorage.getItem('sb-kfgqhhmdzboszpwsqkxt-auth-token'))?.user?.app_metadata?.is_owner === true; } catch { return false; } })();
+			const results = (gr.finished_on || owner) && opts.compact !== true
+				? el('p', { className: 'results-link' }, el('a', { className: 'btn btn-sm btn-pill btn-quiet', href: `${SITE}chunom/review/results/?g=${encodeURIComponent(gr.id)}` },
+					el('i', { className: 'bi bi-bar-chart-line me-1', ariaHidden: 'true' }), T('Results', 'Kết quả'))) : null;
 			const body = el('div', { className: 'gbody' },
 				...ps.filter(p => !finished_(p)).concat(ps.filter(finished_)).map(project),   // the finished projects after the open ones
-				gr.info && gr.info.url && opts.info !== false ? story(gr.info) : null, slot);
+				results, gr.info && gr.info.url && opts.info !== false ? story(gr.info) : null, slot);
 			fill();
 			d.append(el('summary', { className: 'card-box' }, el('span', { className: 't', textContent: T(gr.title_en, gr.title_vi) }), state), body);
 			d.addEventListener('toggle', () => { if (d.open) { openGroups.add(gr.id); load(); } else openGroups.delete(gr.id); });
@@ -987,7 +993,7 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 		document.addEventListener('langchange', draw);
 	}
 
-	window.ChunomReview = { open, projects, progress: projectProgress, board };
+	window.ChunomReview = { open, projects, progress: projectProgress, board, call: async (name, args) => { await connect(); return rpc(name, args); }, drawIds };
 
 	// back from the sign-in (the page was reloaded): open again with the same options
 	let resume = null;

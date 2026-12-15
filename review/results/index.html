@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Results | Chunom.org</title>
+  <link rel="stylesheet" href="/chunom/vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/chunom/css/site.css">
+  <link rel="stylesheet" href="/chunom/vendor/bootstrap-icons/bootstrap-icons.min.css">
+  <script src="/chunom/js/navigation.js"></script>
+  <script src="/chunom/js/review.js"></script>
+  <script src="/chunom/js/review-results.js"></script>
+  <style>
+    :root { --ink: #2b2118; --accent: #a8362a; --paper: #f7efdc; --line: #e4d9c0; --field: #cdbf9f; --muted: #7b6c58; }
+    body { margin: 0; background: var(--paper); color: var(--ink); }
+    main { max-width: 56rem; margin: 0 auto; padding: 1rem 1rem 3rem; }
+    .crumb { font-size: .85rem; color: var(--muted); margin: 0 0 .3rem; }
+    .crumb a { color: var(--accent); }
+    h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: clamp(1.6rem, 5vw, 2.1rem); margin: 0; }
+    #state { color: var(--muted); margin: .1rem 0 1.1rem; }
+    .card-box { padding: .9rem 1rem 1rem; background: #fffdf8; border: 1px solid var(--line); border-radius: .7rem; box-shadow: 0 .35rem 1rem rgba(60, 40, 20, .1); margin: 0 0 1rem; }
+    .kicker { font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); }
+    h2 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: 1.25rem; margin: .1rem 0 .7rem; }
+    .how { color: var(--muted); font-size: .92rem; }
+    .tip { font-size: .82rem; color: var(--muted); margin: .4rem 0 0; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .7rem; margin-bottom: 1rem; }
+    .kpi { background: #fffdf8; border: 1px solid var(--line); border-radius: .7rem; padding: .7rem .9rem; display: flex; flex-direction: column; }
+    .kpi b { font-family: Georgia, serif; font-size: 1.9rem; font-weight: 400; line-height: 1.1; }
+    .kpi span { font-size: .82rem; color: var(--muted); }
+    .kpi i { font-style: normal; font-size: .78rem; color: #4f7c6b; }
+    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .two > .card-box { margin: 0 0 1rem; }
+    @media (max-width: 700px) { .two { grid-template-columns: 1fr; } }
+    .bar { display: flex; height: 1.5rem; border-radius: .4rem; overflow: hidden; margin: .2rem 0 .5rem; }
+    .bar i { display: block; height: 100%; font-style: normal; color: #fff; font-size: .72rem; line-height: 1.5rem; padding-left: .3rem; overflow: hidden; }
+    .lbl { font-size: .88rem; margin-top: .5rem; } .lbl small { color: var(--muted); }
+    .legend { display: flex; flex-wrap: wrap; gap: .2rem .9rem; font-size: .8rem; color: var(--muted); margin: .3rem 0 0; }
+    .legend i { display: inline-block; width: .7rem; height: .7rem; border-radius: 2px; margin-right: .3rem; vertical-align: -1px; }
+    svg { display: block; width: 100%; height: auto; }
+    .strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(1.5rem, 1fr)); gap: 3px; }
+    .strip div { aspect-ratio: 1; border-radius: 3px; font-size: .6rem; display: flex; align-items: center; justify-content: center; }
+    .sum { font-size: .92rem; margin: 0 0 .7rem; }
+    .tabs { display: flex; gap: .4rem; margin: 0 0 .7rem; flex-wrap: wrap; }
+    .tabs button { border: 1px solid var(--line); background: #fff; border-radius: 2rem; padding: .2rem .8rem; font: inherit; font-size: .85rem; cursor: pointer; }
+    .tabs button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .glyphs { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.4rem, 1fr)); gap: .6rem; }
+    .g { border: 1px solid var(--line); border-radius: .6rem; background: #fff; text-align: center; padding: .4rem .2rem .3rem; }
+    .g .c, td .c { font-size: 2.2rem; line-height: 1.25; font-family: var(--font-cjk, "Pen"), serif; }
+    td .c { font-size: 1.5rem; }
+    .c svg { display: inline-block; width: 1em; height: 1em; vertical-align: middle; }
+    .g .p { font-size: .74rem; color: var(--muted); word-break: break-word; } .g .n { font-size: .7rem; color: var(--accent); }
+    table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+    th { font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); text-align: left; border-bottom: 1px solid var(--line); padding: .3rem .4rem; }
+    td { padding: .3rem .4rem; border-bottom: 1px solid #efe6d4; vertical-align: middle; }
+    .cloud { position: relative; margin: 0 auto; height: 15rem; }
+    .cloud .h { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: 50%; color: #fff; font-weight: 700; line-height: 1;
+      background: var(--c); box-shadow: 0 .15rem .4rem rgba(60, 40, 20, .18); transform: translate(-50%, -50%); }
+    .cloud .h.anon { background: color-mix(in srgb, currentColor 22%, transparent); color: inherit; }
+    .cloud .h.me { outline: 3px solid var(--accent); outline-offset: 2px; z-index: 1; }
+    .foot { text-align: center; font-size: .9rem; margin: .6rem 0 0; }
+    a.story { display: block; text-decoration: none; color: inherit; } a.story:hover .more { text-decoration: underline; }
+    .more { color: var(--accent); font-weight: 600; font-size: .9rem; }
+  </style>
+</head>
+<body>
+<main>
+  <p class="crumb"><a href="/chunom/review/" data-vi="Kiểm tra">Reviews</a> › <span data-vi="Kết quả">Results</span></p>
+  <h1 id="title"></h1>
+  <p id="state"></p>
+  <div id="out"><p class="how" data-vi="Đang tải…">Loading…</p></div>
+</main>
+</body>
+</html>
