@@ -57,8 +57,8 @@
     if (!ownPages.has(n)) ownPages.set(n, srpc("text_page_owner", { p_item: entry.item, p_page: n }).catch(e => { ownPages.delete(n); throw e; }));
     return ownPages.get(n);
   }
-  // open = still to be done by the owner: unsure, not read yet, or the reading not confirmed (oc[4] = qn_checked: reader/readings.html, a save or "confirm the page"); the old column checked is no longer shown
-  const isOpen = oc => !!oc && (!!oc[2] || !oc[1] || !oc[4]);
+  // open = still to be done by the owner: unsure or no character entered yet
+  const isOpen = oc => !!oc && (!!oc[2] || !oc[1]);
   const isIds = g => !!g && (/[\u2FF0-\u2FFF\u{16FF1}]/u.test(g) || [...g].length > 1);
   async function drawGlyph(elm, g) {
     elm.textContent = "";
@@ -279,7 +279,6 @@
         const cell = document.createElement("button"); cell.type = "button"; cell.className = "tx-cell"; cell.dataset.k = `${li}.${ci}`;
         const oc = own && own[li] && own[li].cells[ci];
         if (isOpen(oc)) cell.classList.add("unsure");
-        if (oc && !oc[7]) cell.classList.add("shape-open");   // the shape not confirmed yet (reader/shapes.html): apart from "unsure"
         const sp = document.createElement("span"); sp.className = "tx-sp" + (mask ? " ink" : "");
         if (b) {
           const cx = px((b[0] + b[2]) / 2, W), cy = px((b[1] + b[3]) / 2, H);
@@ -306,7 +305,7 @@
         writeQn(r, cellData, hasFn ? notes.length : 0);
         cell.append(sp);
         if (owner && nomOn && own) {   // the character entered for it (an IDS drawn), "?" while it is open
-          const nm = document.createElement("span"); nm.className = "tx-nom" + (oc && oc[1] ? "" : " open") + (oc && !oc[7] ? " todo" : ""); nm.lang = "vi-Hani";
+          const nm = document.createElement("span"); nm.className = "tx-nom" + (oc && oc[1] ? "" : " open"); nm.lang = "vi-Hani";
           // the form of the copy large (it is what the owner checks against the scan), the usual form small beside it
           const main = document.createElement("span"); nm.append(main); drawGlyph(main, oc && oc[1]); cell.append(nm);
           if (oc && oc[6]) { const w = document.createElement("sup"); w.className = "tx-nom-w"; w.title = t("Usual form", "Tự dạng thông dụng"); nm.append(w); drawGlyph(w, oc[6]); }
@@ -444,7 +443,7 @@
     const left = Math.max(8, Math.min(document.documentElement.clientWidth - pw - 8, r.left + r.width / 2 - pw / 2));
     Object.assign(pop.style, { top: top + scrollY + "px", left: left + scrollX + "px" });
   }
-  function openPop(cell, edit = false) {
+  function openPop(cell) {
     closePop();
     const [li, ci] = cell.dataset.k.split(".").map(Number);
     const [qn, b, qb, pb, pa] = cur.lines[li].cells[ci];
@@ -465,110 +464,28 @@
       if (oc[6]) { const w = el("span", { lang: "vi-Hani" }); drawGlyph(w, oc[1]); info.append(el("div", { class: "tx-pop-modern small" }, t("As written: ", "Nguyên văn: "), w)); }
       if (oc[2]) info.append(el("div", { class: "badge-unsure" }, t("Unsure", "Chưa chắc")));
       if (oc[3]) info.append(el("div", { class: "tx-pop-note small" }, oc[3]));
-      if (!edit) pop.append(el("div", { class: "tx-pop-actions" },
-        el("button", { type: "button", class: "btn btn-sm btn-quiet", onclick: () => openPop(cell, true), title: t("Edit (E)", "Sửa (E)") }, el("i", { class: "bi bi-pencil" }), " ", t("Edit", "Sửa"))));
-      else pop.append(editor(cell, li, ci, qn, oc, pb, pa));
+      pop.append(el("div", { class: "tx-pop-actions" },
+        el("button", { type: "button", class: "btn btn-sm btn-quiet", onclick: () => openEdit(cell), title: t("Edit (E)", "Sửa (E)") }, el("i", { class: "bi bi-pencil" }), " ", t("Edit", "Sửa"))));
     }
     document.body.append(pop);
     place(cell);
   }
-  function editor(cell, li, ci, qn, oc, pb0, pa0) {
-    const gIn = el("input", { class: "form-control form-control-sm tx-in-glyph", lang: "vi-Hani", autocomplete: "off", spellcheck: "false", placeholder: t("Character or IDS", "Chữ hoặc IDS") });
-    gIn.value = oc[1] || "";
-    const prev = el("span", { class: "tx-prev", lang: "vi-Hani" });
-    // the usual form of the character where the copy writes another one (as the modern spelling of the reading)
-    const gmIn = el("input", { class: "form-control form-control-sm tx-in-glyph", lang: "vi-Hani", autocomplete: "off", spellcheck: "false", placeholder: t("Same as the character", "Giống chữ trên") });
-    gmIn.value = oc[6] || "";
-    const prevM = el("span", { class: "tx-prev", lang: "vi-Hani" });
-    const qIn = el("input", { class: "form-control form-control-sm", lang: "vi", autocomplete: "off", spellcheck: "false", placeholder: t("Reading", "Âm đọc") });
-    qIn.value = qn || "";
-    const mIn = el("input", { class: "form-control form-control-sm", lang: "vi", autocomplete: "off", spellcheck: "false", placeholder: t("Same as the reading", "Giống âm đọc") });
-    mIn.value = cur.lines[li].cells[ci][5] || "";
-    const uIn = el("input", { type: "checkbox", class: "form-check-input", id: "tx-unsure-in" }); uIn.checked = !!oc[2];
-    const nIn = el("input", { class: "form-control form-control-sm", autocomplete: "off", placeholder: t("Note", "Ghi chú") }); nIn.value = oc[3] || "";
-    // the punctuation of the edition before and after the reading: two lists (a value not in them is kept as an extra option)
-    const PB = ["", "“", "(", "‘", "[", "«"], PA = ["", ",", ".", "?", "!", ":", ";", "…", "”", ")", "’", "]", "»", ",”", ".”", "?”", "!”", ".)", ",)"];
-    const sel = (list, v, label) => {
-      const e = el("select", { class: "form-select form-select-sm tx-in-punct", "aria-label": label });
-      for (const c of (v && !list.includes(v) ? [...list, v] : list)) e.append(el("option", { value: c }, c || "–"));
-      e.value = v || ""; return e;
-    };
-    const pbIn = sel(PB, pb0, t("Before", "Trước")), paIn = sel(PA, pa0, t("After", "Sau"));
-    const forms = el("div", { class: "tx-forms" });
-    // the suggestions of the first correction (cands: [[glyph, ids, source], …]): every button puts its text into the field, where the cursor was
-    // (or over the selection); if the field was not touched yet, it replaces the content. The buttons never focus the field (no keyboard).
-    // two fields take them: the character and its usual form; the buttons write into the one touched last (the character at first)
-    const caret = new Map(); let target = gIn;
-    for (const f of [gIn, gmIn]) {
-      const keep = () => { if (document.activeElement === f) { target = f; caret.set(f, [f.selectionStart, f.selectionEnd]); } };
-      for (const ev of ["focus", "select", "keyup", "pointerup", "input"]) f.addEventListener(ev, () => setTimeout(keep));
-    }
-    const put = s => {
-      const f = target, c = caret.get(f);
-      if (c) { const [a, b] = c; f.setRangeText(s, a, b, "end"); caret.set(f, [a + s.length, a + s.length]); }
-      else { f.value = s; }
-      preview();
-    };
-    const cbtn = (s, cls, title, draw) => {
-      const b = el("button", { type: "button", class: "btn btn-sm btn-quiet " + cls, lang: "vi-Hani", title, tabindex: "-1" });
-      if (draw) drawGlyph(b, s); else b.textContent = s;
-      b.addEventListener("pointerdown", e => e.preventDefault());   // keep the focus where it is
-      b.addEventListener("mousedown", e => e.preventDefault());
-      b.addEventListener("click", () => put(s));
-      return b;
-    };
-    const cands = el("div", { class: "tx-cands" });
-    for (const [g, ids, src] of (oc[5] || [])) {
-      if (!g) continue;
-      const row = el("div", { class: "tx-cand" }, cbtn(g, "tx-cand-g", src || "", true));
-      if (ids && ids !== g) row.append(cbtn(ids, "tx-cand-ids", "IDS", false));
-      cands.append(row);
-    }
-    const err = el("div", { class: "tx-err small", hidden: true });
-    let pt; const preview = () => { clearTimeout(pt); pt = setTimeout(() => {
-      for (const [f, pv] of [[gIn, prev], [gmIn, prevM]]) { const v = f.value.trim(); if (isIds(v)) drawGlyph(pv, v); else pv.textContent = ""; }
-    }, 200); };
-    gIn.addEventListener("input", preview); gmIn.addEventListener("input", preview); preview();
-    // the forms this reading has elsewhere in the work: one click takes one
-    let ft; const loadForms = () => { clearTimeout(ft); ft = setTimeout(async () => {
-      forms.replaceChildren(); const q = qIn.value.trim(); if (!q) return;
-      try {
-        const rows = await srpc("text_forms", { p_item: entry.item, p_qn: q });
-        for (const r of rows) { const bt = el("button", { type: "button", class: "btn btn-sm btn-quiet tx-form", lang: "vi-Hani", title: `${r.glyph} ×${r.n}` }); const gg = el("span"); drawGlyph(gg, r.glyph); bt.append(gg, el("small", {}, ` ${r.n}`)); bt.addEventListener("click", () => { gIn.value = r.glyph; preview(); gIn.focus(); }); forms.append(bt); }
-      } catch {}
-    }, 250); };
-    qIn.addEventListener("input", loadForms); loadForms();
-    loadScript("/chunom/js/ime.js").then(() => { if (typeof VietIme !== "undefined") { new VietIme(gIn, { defer: true }); new VietIme(gmIn, { defer: true }); } }).catch(() => {});
-    const save = async () => {
-      err.hidden = true;
-      try {
-        const r = await srpc("text_token_update", { p_id: oc[0], p_glyph: gIn.value, p_qn: qIn.value, p_unsure: uIn.checked, p_note: nIn.value, p_punct_before: pbIn.value, p_punct_after: paIn.value, p_qn_modern: mIn.value, p_glyph_modern: gmIn.value });
+  // the edit mask of the place is the shared one (js/token-edit.js, also used by the results page of the review); a save confirms nothing by itself
+  async function openEdit(cell) {
+    const [li, ci] = cell.dataset.k.split(".").map(Number), oc = cur.own && cur.own[li] && cur.own[li].cells[ci];
+    if (!oc) return;
+    closePop();
+    await loadScript("/chunom/js/token-edit.js");
+    await connect();
+    await TokenEdit.open(oc[0], {
+      rpc: srpc, cands: oc[5] || [], draw: drawGlyph, forms: q => srpc("text_forms", { p_item: entry.item, p_qn: q }),
+      onSaved: async r => {
         const [id, g, uns, nt, chk, q, pb, pa, qm, gm] = r;
-        cur.own[li].cells[ci] = [id, g, uns, nt, chk, oc[5], gm, g ? "owner" : oc[7]];   // oc[7]: shape_checked; a save confirms the shown character too
+        cur.own[li].cells[ci] = [id, g, uns, nt, chk, oc[5], gm, oc[7]];
         const lc = cur.lines[li].cells[ci]; lc[0] = q; lc[3] = pb; lc[4] = pa; lc[5] = qm; lc[6] = nt; lc[7] = gm; lc[8] = gm || qm || nt ? g : null;
-        closePop();   // saved: the popover closes, nothing else opens (the owner, 2026-11-30)
         await keepScroll(render);   // the footnotes are numbered on the page; the page stays where it was
-      } catch (e) { err.textContent = t("Not saved: ", "Chưa lưu: ") + e.message; err.hidden = false; }
-    };
-    const form = el("form", { class: "tx-edit" },
-      el("label", { class: "small" }, t("Character (as written)", "Chữ (nguyên văn)")), el("div", { class: "tx-row" }, gIn, prev),
-      cands.childElementCount ? cands : null, forms,
-      el("label", { class: "small" }, t("Usual form (if different)", "Tự dạng thông dụng (nếu khác)")), el("div", { class: "tx-row" }, gmIn, prevM),
-      el("label", { class: "small" }, t("Reading (as written)", "Âm đọc (nguyên văn)")), qIn,
-      el("label", { class: "small" }, t("Modern spelling (if different)", "Chính tả ngày nay (nếu khác)")), mIn,
-      el("label", { class: "small" }, t("Punctuation (before / after)", "Dấu câu (trước / sau)")), el("div", { class: "tx-row" }, pbIn, el("span", { class: "small text-body-secondary" }, t("reading", "âm đọc")), paIn),
-      el("div", { class: "form-check mt-1" }, uIn, el("label", { class: "form-check-label small", for: "tx-unsure-in" }, t("Unsure", "Chưa chắc"))),
-      nIn, err,
-      el("div", { class: "tx-pop-actions" },
-        el("button", { type: "submit", class: "btn btn-sm btn-accent" }, t("Save", "Lưu")),
-        el("button", { type: "button", class: "btn btn-sm btn-quiet", onclick: () => openPop(cell) }, t("Cancel", "Hủy"))));
-    form.addEventListener("submit", e => { e.preventDefault(); save(); });
-    form.addEventListener("keydown", e => {
-      if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); save(); }
-      else if (e.key === "Enter" && e.target !== gIn && e.target !== gmIn && e.target.type !== "checkbox") { e.preventDefault(); save(); }
-      else if (e.key === "Enter") { /* in a character field: left to ime.js (choose a candidate) */ }
+      },
     });
-    return form;
   }
   function step(d) {   // the popover on the previous / next token, across pages
     if (!pop) return;
@@ -716,8 +633,6 @@
     // the copy in the address: the one asked for, else the first with the same scan that the catalogue shows, else the own one
     urlItem = entry.copies[asked] != null ? asked : (Object.keys(entry.copies).find(i => catalogItems.includes(i)) || entry.item);
     urlOffset = entry.copies[urlItem]; ownOffset = entry.copies[entry.item];
-    $("to-shapes").href = `/chunom/reader/shapes.html?item=${encodeURIComponent(entry.item)}`;   // the owner: the check of the characters by shape
-    $("to-readings").href = `/chunom/reader/readings.html?item=${encodeURIComponent(entry.item)}`;   // the owner: the check of the readings
     loading(t("Opening the manuscript …", "Đang mở bản chép tay …"));
     try { canvases = readCanvases(await fetch(entry.manifest).then(r => r.json())); }
     catch { loading(null); message(t("The scan could not be loaded.", "Không tải được bản quét.")); return; }
@@ -767,19 +682,6 @@
     reader.querySelector('[data-act="unsure"]').addEventListener("click", () => { unsureOn = !unsureOn; store.set({ unsure: unsureOn }); ownerUi(); });
     reader.querySelector('[data-act="next-unsure"]').addEventListener("click", e => { e.stopPropagation(); nextUnsure(); });
     reader.querySelector('[data-act="nom"]').addEventListener("click", () => { nomOn = !nomOn; store.set({ nom: nomOn }); ownerUi(); render(); });
-    reader.querySelector('[data-act="confirm-page"]').addEventListener("click", async e => {
-      e.stopPropagation(); if (!cur) return;
-      // only what is shown is confirmed: the readings (as written on the scan) when they are shown, the entered Nôm when it is shown
-      if (!qsOn && !nomOn) { alert(t("Show the Nôm or the readings first: only what is shown is confirmed.", "Hãy hiện chữ Nôm hoặc âm đọc trước: chỉ những gì đang hiện mới được xác nhận.")); return; }
-      const n = cur.n, open = (cur.own || []).reduce((s, l) => s + l.cells.filter(c => c[1] && !c[2] && ((qsOn && !c[4]) || (nomOn && !c[7]))).length, 0);
-      if (!open) { alert(t("Nothing to confirm on this page.", "Trang này không còn gì để xác nhận.")); return; }
-      const what = qsOn && nomOn ? t("characters and readings", "chữ và âm đọc") : nomOn ? t("characters", "chữ") : t("readings", "âm đọc");
-      if (!confirm(t(`Confirm the shown ${what} of ${open} places on this page? Places without a character and the unsure ones stay open.`,
-                     `Xác nhận ${what} đang hiện của ${open} vị trí trên trang này? Các chữ chưa có và các chữ chưa chắc vẫn để mở.`))) return;
-      try { await srpc("text_page_confirm", { p_item: entry.item, p_page: n, p_qn: qsOn, p_shape: nomOn }); }
-      catch (err) { alert(t("Not saved: ", "Chưa lưu: ") + err.message); return; }
-      ownPages.delete(n); closePop(); await keepScroll(render);
-    });
     reader.querySelector('[data-act="qscan"]').addEventListener("click", () => { qsOn = !qsOn; store.set({ qscan: qsOn }); ownerUi(); render(); });
     document.addEventListener("keydown", e => {
       if (e.key === "Escape" && pop) { const k = pop.dataset.k; closePop(); document.querySelector(`.tx-cell[data-k="${k}"]`)?.focus(); return; }
@@ -787,7 +689,7 @@
       if (pop) {
         if (e.key === "ArrowLeft") { e.preventDefault(); step(-1); }
         else if (e.key === "ArrowRight") { e.preventDefault(); step(1); }
-        else if ((e.key === "e" || e.key === "E") && owner) { e.preventDefault(); const c = document.querySelector(`.tx-cell[data-k="${pop.dataset.k}"]`); if (c) openPop(c, true); }
+        else if ((e.key === "e" || e.key === "E") && owner) { e.preventDefault(); const c = document.querySelector(`.tx-cell[data-k="${pop.dataset.k}"]`); if (c) openEdit(c); }
         return;
       }
       if (e.key === "ArrowLeft") go(p - 1); else if (e.key === "ArrowRight") go(p + 1);
