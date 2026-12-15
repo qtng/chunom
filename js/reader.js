@@ -57,8 +57,8 @@
     if (!ownPages.has(n)) ownPages.set(n, srpc("text_page_owner", { p_item: entry.item, p_page: n }).catch(e => { ownPages.delete(n); throw e; }));
     return ownPages.get(n);
   }
-  // open = still to be done by the owner: unsure or no character entered yet
-  const isOpen = oc => !!oc && (!!oc[2] || !oc[1]);
+  // open = still to be done by the owner: no character entered yet
+  const isOpen = oc => !!oc && !oc[1];
   const isIds = g => !!g && (/[\u2FF0-\u2FFF\u{16FF1}]/u.test(g) || [...g].length > 1);
   async function drawGlyph(elm, g) {
     elm.textContent = "";
@@ -462,7 +462,6 @@
       const g = el("div", { class: "tx-pop-glyph", lang: "vi-Hani" }); drawGlyph(g, oc[6] || oc[1]);
       info.prepend(g);
       if (oc[6]) { const w = el("span", { lang: "vi-Hani" }); drawGlyph(w, oc[1]); info.append(el("div", { class: "tx-pop-modern small" }, t("As written: ", "Nguyên văn: "), w)); }
-      if (oc[2]) info.append(el("div", { class: "badge-unsure" }, t("Unsure", "Chưa chắc")));
       if (oc[3]) info.append(el("div", { class: "tx-pop-note small" }, oc[3]));
       pop.append(el("div", { class: "tx-pop-actions" },
         el("button", { type: "button", class: "btn btn-sm btn-quiet", onclick: () => openEdit(cell), title: t("Edit (E)", "Sửa (E)") }, el("i", { class: "bi bi-pencil" }), " ", t("Edit", "Sửa"))));
@@ -493,7 +492,7 @@
     const nx = cells[i + d];
     if (nx) { openPop(nx); nx.scrollIntoView({ block: "nearest" }); }
   }
-  // the owner: the unsure tokens framed, their number, and a jump to the next one (on later pages too)
+  // the owner: the places without a character framed, their number, and a jump to the next one (on later pages too)
   function updateCount() {
     const b = $("reader").querySelector('[data-act="unsure"]'); if (!b) return;
     b.querySelector(".n").textContent = document.querySelectorAll("#text .tx-cell.unsure").length;

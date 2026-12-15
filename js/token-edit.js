@@ -1,4 +1,4 @@
-/* The edit mask of one token of a transcription (owner only; the database checks it): character, usual form, reading, modern spelling, punctuation, unsure, note,
+/* The edit mask of one token of a transcription (owner only; the database checks it): character, usual form, reading, modern spelling, punctuation, note,
    and whether the reading and the character count as confirmed (two checkboxes: a save confirms nothing by itself).
    TokenEdit.open(id, { rpc, prefill, alts, cands, forms, draw, onSaved }): rpc(name, args) → Promise of the data (text_token_get, text_token_update); prefill: { qn, qn_modern, note, glyph, glyph_modern }
    puts text into fields (marked, nothing is saved before "Save"); alts: more texts per field { qn, qn_modern, note }; cands: [[glyph, ids, source], …] the suggestions
@@ -69,7 +69,6 @@ const TokenEdit = (() => {
     q.addEventListener('input', loadForms); loadForms();
     const pb = sel(PB, tok.punct_before, t('Before', 'Trước')), pa = sel(PA, tok.punct_after, t('After', 'Sau'));
     const check = (id_, on, label) => { const c = el('input', { type: 'checkbox', className: 'form-check-input', id: id_ }); c.checked = !!on; return [c, el('label', { className: 'd-flex gap-1 align-items-center small mb-0' }, c, label)]; };
-    const [unsure, unsureL] = check('te-unsure', tok.unsure, t('Unsure', 'Chưa chắc'));
     const [cq, cqL] = check('te-cq', tok.qn_checked, t('Reading confirmed', 'Đã xác nhận âm đọc'));
     const [cs, csL] = check('te-cs', tok.shape_checked, t('Character confirmed', 'Đã xác nhận chữ'));
     const err = el('div', { className: 'te-err', hidden: true });
@@ -82,12 +81,12 @@ const TokenEdit = (() => {
       el('label', { className: 'te-l', textContent: t('Modern spelling (if different)', 'Chính tả ngày nay (nếu khác)') }), m, alt(m, 'qn_modern'),
       el('label', { className: 'te-l', textContent: t('Punctuation (before / after)', 'Dấu câu (trước / sau)') }), el('div', { className: 'te-row' }, pb, pa),
       el('label', { className: 'te-l', textContent: t('Note', 'Ghi chú') }), n, alt(n, 'note'),
-      el('div', { className: 'te-checks' }, unsureL, cqL, csL), err,
+      el('div', { className: 'te-checks' }, cqL, csL), err,
       el('div', { className: 'te-acts' }, save, el('button', { type: 'button', className: 'btn btn-sm btn-quiet btn-pill', textContent: t('Cancel', 'Hủy'), onclick: () => dlg.close() })));
     form.addEventListener('submit', async e => {
       e.preventDefault(); err.hidden = true; save.disabled = true;
       try {
-        const r = await rpc('text_token_update', { p_id: id, p_glyph: g.value, p_qn: q.value, p_unsure: unsure.checked, p_note: n.value, p_punct_before: pb.value, p_punct_after: pa.value,
+        const r = await rpc('text_token_update', { p_id: id, p_glyph: g.value, p_qn: q.value, p_unsure: !!tok.unsure, p_note: n.value, p_punct_before: pb.value, p_punct_after: pa.value,
           p_qn_modern: m.value, p_glyph_modern: gm.value, p_confirm_qn: cq.checked, p_confirm_shape: cs.checked });
         saved(r);
       } catch (x) { err.textContent = t('Not saved: ', 'Chưa lưu: ') + x.message; err.hidden = false; save.disabled = false; }

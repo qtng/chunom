@@ -53,11 +53,10 @@ main.texts-wide { max-width: 76rem; }
 .tx-pop-glyph svg { width: 1em; height: 1em; vertical-align: -.12em; }
 .tx-pop-qn { font-size: 1.2rem; }
 .tx-pop-note, .tx-pop-checked { color: var(--muted, currentColor); max-width: 14rem; }
-.badge-unsure { display: inline-block; margin-top: .2rem; padding: 0 .35rem; border: 1px dashed var(--accent, currentColor); border-radius: .3rem; font-size: .72rem; color: var(--accent, currentColor); }
 .tx-pop-actions { display: flex; gap: .35rem; justify-content: flex-end; margin-top: .5rem; }
 .tx-row { display: flex; gap: .4rem; align-items: center; }
 .tx-err { color: var(--accent, currentColor); }
-/* the owner's frame (dashed, bottom edge in the accent colour): an unsure character, or one with no character entered yet */
+/* the owner's frame (dashed, bottom edge in the accent colour): a place with no character entered yet */
 .show-unsure .tx-cell { position: relative; }
 .show-unsure .tx-cell.unsure::after { content: ""; position: absolute; inset: 0; border: 2px dashed transparent; border-bottom-color: var(--accent, #b8262e); border-radius: .3rem; pointer-events: none; }
 .tx-ctx { cursor: grab; touch-action: none; user-select: none; overflow: hidden; }
