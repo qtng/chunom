@@ -430,18 +430,22 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 	// the original page: a link to the reader on the page of the place (data.ref = { item, page }; reader/texts.json says which canvas the page is)
 	let readerTexts = null;
 	const readerIndex = () => readerTexts ||= fetch(SITE + 'chunom/reader/texts.json').then(r => r.json()).then(j => j.texts || []).catch(() => []);
+	// the address of a page of a work in the reader, the place marked: item = the item of the work (data.ref.item), page = data.ref.page, key = "page@x0,y0,x1,y1"
+	// (the box in ten-thousandths); null when the reader does not know the item
+	function readerUrl(item, page, key) {
+		if (!item || page == null) return Promise.resolve(null);
+		const m = /@(\d+),(\d+),/.exec(key || ''), t0 = m ? `${m[1]},${m[2]}` : '';
+		return readerIndex().then(list => {
+			const e = list.find(x => x.copies && x.copies[item] != null);
+			return e ? `${SITE}chunom/reader/?work=${encodeURIComponent(e.work)}&item=${encodeURIComponent(item)}#p=${+page + e.copies[item]}${t0 ? '&t=' + t0 : ''}` : null;
+		});
+	}
 	function pageLink(d, key) {
 		const ref = d.ref;
 		if (!ref || !ref.item || ref.page == null) return '';
 		const a = el('a', { className: 'crv-link crv-page', target: '_blank', rel: 'noopener', hidden: true, title: T('Open this page in the reader', 'Mở trang này trong trình đọc') },
 			el('i', { className: 'bi bi-box-arrow-up-right me-1', ariaHidden: 'true' }), el('span', { textContent: T('Original page', 'Trang gốc') + ' (' + T('p. ', 'tr. ') + ref.page + ')' }));
-		const m = /@(\d+),(\d+),/.exec(key || ''), t0 = m ? `${m[1]},${m[2]}` : '';   // the item is "page@x0,y0,x1,y1" (the box in ten-thousandths): the reader marks the place
-		readerIndex().then(list => {
-			const e = list.find(x => x.copies && x.copies[ref.item] != null);
-			if (!e) return;
-			a.href = `${SITE}chunom/reader/?work=${encodeURIComponent(e.work)}&item=${encodeURIComponent(ref.item)}#p=${+ref.page + e.copies[ref.item]}${t0 ? '&t=' + t0 : ''}`;
-			a.hidden = false;
-		});
+		readerUrl(ref.item, ref.page, key).then(href => { if (href) { a.href = href; a.hidden = false; } });
 		return a;
 	}
 
@@ -669,8 +673,37 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 	transform: rotate(45deg) translateY(-25%); transition: transform .15s; opacity: .6 }
 .crb .group[open] > summary::after { transform: rotate(-135deg) translateY(-25%) }
 .crb .group[open] > summary { margin-bottom: 1rem }
-.crb .results-link { margin: 0 0 1rem }
-.crb .group > .gbody > .story:first-child, .crb .group > .gbody > .thanks:first-child { margin-top: 0 }
+/* a group is one panel: the head, then the cards of the group as sections of it (a hairline between them) */
+.crb .group.card-box { padding: 0; overflow: hidden }
+.crb .group > summary { padding: 1rem 1.3rem }
+.crb .group[open] > summary { margin-bottom: 0 }
+.crb .group > .gbody { padding: 0 1.3rem 1.3rem }
+.crb .group .gbody > * { margin: 0 }
+.crb .group .gbody :where(.card-box:not(.story)) { background: none; border-width: 0; box-shadow: none; border-radius: 0; padding: 0 }
+.crb .group .gbody > * + * { margin-top: 1.2rem; padding-top: 1.2rem; border: 0 solid var(--crb-line, rgba(0, 0, 0, .1)); border-top-width: 1px }
+.crb .group .gbody > .story { background: color-mix(in srgb, currentColor 4%, transparent); border-radius: .7rem; box-shadow: none; border: 0; margin-top: 1.2rem }
+.crb .group .gbody > .story:hover { background: color-mix(in srgb, currentColor 7%, transparent) }
+.crb .group .gbody > .story + *, .crb .group .gbody > * + .story, .crb .group .gbody > .res-hero + *, .crb .group .gbody > .prelim + *, .crb .group .gbody > .res-sum + * { border-top-width: 0 }
+.crb .group .gbody > .story + *, .crb .group .gbody > .res-hero + *, .crb .group .gbody > .prelim + *, .crb .group .gbody > .res-sum + * { padding-top: 0 }
+.crb .group .project > .fix-foot { margin: .8rem 0 0; border: 1px solid var(--crb-line, rgba(0, 0, 0, .1)); border-radius: .6rem }
+.crb .group .gbody > .thanks-slot:empty { display: none }
+.crb .group .thanks { margin: 0 }
+/* the results of a finished group: a large button at the top; of a running one (owner) a small link */
+.crb .res-hero { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .8rem 1.5rem; padding: 1rem 1.2rem; border-radius: .8rem;
+	background: color-mix(in srgb, var(--accent, #a8362a) 9%, transparent); border: 1px solid color-mix(in srgb, var(--accent, #a8362a) 28%, transparent) }
+.crb .res-hero .tx { flex: 1 1 14rem; min-width: 0 }
+.crb .res-hero b { display: block; font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: 1.25rem }
+.crb .res-hero span { font-size: .9rem; color: var(--crb-muted) }
+.crb .res-hero .btn { white-space: nowrap }
+.crb .group .gbody > .res-hero { margin-top: .4rem; padding-top: 1rem; border: 1px solid color-mix(in srgb, var(--accent, #a8362a) 28%, transparent) }
+.crb .prelim { text-align: right; font-size: .85rem }
+.crb .prelim a { color: var(--crb-muted); text-decoration: none; border-bottom: 1px dotted currentColor }
+.crb .group .gbody > .prelim { margin-top: .8rem }
+.crb .res-sum { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: .6rem }
+.crb .res-sum div { text-align: center }
+.crb .res-sum b { display: block; font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: 1.5rem; line-height: 1.15 }
+.crb .res-sum span { font-size: .8rem; color: var(--crb-muted) }
+.crb .group .gbody > .res-sum { border-top: 0; padding-top: 0; margin-top: 1rem }
 .crb .project .head small { color: var(--crb-muted) }
 .crb .project h3 { font-size: .8rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--crb-muted); margin: .7rem 0 .3rem }
 .crb .card-box { margin: 0 0 1rem }
@@ -947,27 +980,40 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 		// loaded when the group is first opened)
 		const openGroups = new Set(groups && groups.length ? [groups[0].id] : []), helpersOf = new Map();
 		function group(gr) {
-			const d = el('details', { className: 'group', open: openGroups.has(gr.id) });
+			const d = el('details', { className: 'group card-box', open: openGroups.has(gr.id) });
 			const state = gr.finished_on ? el('span', { className: 'st', textContent: T(`Finished ${gr.finished_on}`, `Đã xong ${gr.finished_on}`) })
 				: el('span', { className: 'st live', textContent: T(`Running since ${gr.started_on}`, `Đang chạy từ ${gr.started_on}`) });
 			const ps = gr.projects.map(id => list.find(p => p.id === id)).filter(Boolean);
 			const slot = el('div', { className: 'thanks-slot' });
 			const fill = () => slot.replaceChildren(...[opts.thanks === false ? null : thanks(helpersOf.get(gr.id))].filter(Boolean));
 			const load = () => {
-				if (helpersOf.has(gr.id) || opts.thanks === false) return;
+				if (helpersOf.has(gr.id) || opts.thanks === false || (gr.finished_on && gr.adopted)) return;
 				helpersOf.set(gr.id, null);
 				connect().then(() => rpc('review_helpers', { p_group: gr.id })).then(h => { helpersOf.set(gr.id, h); fill(); }, () => {});
 			};
-			// the results page: for a finished group, for the owner also while it runs (the preview)
+			// the results page: a finished group has a large button at the top; the owner also sees a small link while it runs (the preview)
 			const owner = (() => { try { return JSON.parse(localStorage.getItem('sb-kfgqhhmdzboszpwsqkxt-auth-token'))?.user?.app_metadata?.is_owner === true; } catch { return false; } })();
-			const results = (gr.finished_on || owner) && opts.compact !== true
-				? el('p', { className: 'results-link' }, el('a', { className: 'btn btn-sm btn-pill btn-quiet', href: `${SITE}chunom/review/results/?g=${encodeURIComponent(gr.id)}` },
-					el('i', { className: 'bi bi-bar-chart-line me-1', ariaHidden: 'true' }), T('Results', 'Kết quả'))) : null;
-			const body = el('div', { className: 'gbody' },
-				...ps.filter(p => !finished_(p)).concat(ps.filter(finished_)).map(project),   // the finished projects after the open ones
-				results, gr.info && gr.info.url && opts.info !== false ? story(gr.info) : null, slot);
+			const href = `${SITE}chunom/review/results/?g=${encodeURIComponent(gr.id)}`;
+			const adopted = !!gr.finished_on && !!gr.adopted;   // the review is in the sources: the results are the centre, the rest is a short summary
+			const sumSlot = adopted ? el('div', { className: 'res-sum' }) : null;
+			if (adopted) connect().then(() => rpc('review_group_results', { p_group: gr.id })).then(r => {
+				const hs = (r.helpers || []).length, places = (r.projects || []).reduce((a, q) => a + q.items, 0), f = r.found || {};
+				const tile = (n, en, vi) => el('div', {}, el('b', { textContent: num(n) }), el('span', { textContent: T(en, vi) }));
+				sumSlot.replaceChildren(tile(hs, 'helpers', 'người giúp'), tile(places, 'places', 'chỗ'), tile(r.answers, 'answers', 'câu trả lời'),
+					...(f.pairs ? [tile(f.n_chars, 'new characters', 'chữ mới'), tile(f.n_readings, 'new readings', 'âm đọc mới')] : []));
+			}).catch(() => sumSlot.remove());
+			const top = gr.finished_on && opts.compact !== true
+				? el('div', { className: 'res-hero' },
+					el('div', { className: 'tx' }, el('b', { textContent: T('The review is finished', 'Đợt kiểm tra đã xong') }),
+						el('span', { textContent: adopted ? T('See what the helpers brought to the dictionary.', 'Xem người giúp đã mang lại gì cho từ điển.') : T('See what the helpers decided.', 'Xem người giúp đã quyết định gì.') })),
+					el('a', { className: 'btn btn-cinnabar btn-pill btn-lg px-4', href }, el('i', { className: 'bi bi-bar-chart-line me-2', ariaHidden: 'true' }), T('Results', 'Kết quả')))
+				: owner && opts.compact !== true
+					? el('p', { className: 'prelim' }, el('a', { href }, el('i', { className: 'bi bi-bar-chart-line me-1', ariaHidden: 'true' }), T('Preliminary results', 'Kết quả tạm thời'))) : null;
+			const body = el('div', { className: 'gbody' }, top, sumSlot,
+				...(adopted ? [] : ps.filter(p => !finished_(p)).concat(ps.filter(finished_)).map(project)),   // the finished projects after the open ones
+				gr.info && gr.info.url && opts.info !== false ? story(gr.info) : null, adopted ? null : slot);
 			fill();
-			d.append(el('summary', { className: 'card-box' }, el('span', { className: 't', textContent: T(gr.title_en, gr.title_vi) }), state), body);
+			d.append(el('summary', {}, el('span', { className: 't', textContent: T(gr.title_en, gr.title_vi) }), state), body);
 			d.addEventListener('toggle', () => { if (d.open) { openGroups.add(gr.id); load(); } else openGroups.delete(gr.id); });
 			if (d.open) load();
 			return d;
@@ -993,7 +1039,7 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 		document.addEventListener('langchange', draw);
 	}
 
-	window.ChunomReview = { open, projects, progress: projectProgress, board, call: async (name, args) => { await connect(); return rpc(name, args); }, drawIds };
+	window.ChunomReview = { open, projects, progress: projectProgress, board, readerUrl, call: async (name, args) => { await connect(); return rpc(name, args); }, drawIds };
 
 	// back from the sign-in (the page was reloaded): open again with the same options
 	let resume = null;

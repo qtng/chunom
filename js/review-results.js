@@ -83,6 +83,12 @@
 	}
 
 	// ---------- what the review brought to the sources ----------
+	// a place in the reader (ref = { i: item, p: page, k: item key } of one place of the pair): the element is a link once the reader knows the item; no ref (Bonet), no link
+	function placed(tag, ref, props, ...kids) {
+		const n = el(ref ? 'a' : tag, props, ...kids);
+		if (ref && window.ChunomReview) ChunomReview.readerUrl(ref.i, ref.p, ref.k).then(h => { if (h) { n.href = h; n.target = '_blank'; n.rel = 'noopener'; n.classList.add('lnk'); n.title = T('Show the place in the reader', 'Xem chỗ này trong trình đọc'); } });
+		return n;
+	}
 	function glyph(g) {
 		const c = el('div', { className: 'c', textContent: g });
 		if (/^[⿰-⿿㇯]/.test(g) && window.ChunomReview) ChunomReview.drawIds(c, g);
@@ -101,12 +107,12 @@
 			tabs.replaceChildren(...[['chars', T(`New characters (${num(f.n_chars)})`, `Chữ mới (${num(f.n_chars)})`)], ['readings', T(`New readings (${num(f.n_readings)})`, `Âm đọc mới (${num(f.n_readings)})`)]]
 				.map(([k, t]) => el('button', { type: 'button', className: tab === k ? 'on' : '', textContent: t, onclick: () => { tab = k; draw(); } })));
 			if (tab === 'chars') {
-				body.replaceChildren(...[f.chars.length ? el('div', { className: 'glyphs' }, ...f.chars.map(x => el('div', { className: 'g' }, glyph(x.g), el('div', { className: 'p', textContent: x.r.join(', ') }),
+				body.replaceChildren(...[f.chars.length ? el('div', { className: 'glyphs' }, ...f.chars.map(x => placed('div', x.ref, { className: 'g' }, glyph(x.g), el('div', { className: 'p', textContent: x.r.join(', ') }),
 					x.n ? el('div', { className: 'n', textContent: `×${num(x.n)}` }) : null))) : el('p', { className: 'tip', textContent: T('None.', 'Không có.') }),
 					f.n_chars > f.chars.length ? el('p', { className: 'tip', textContent: T(`The first ${num(f.chars.length)} of ${num(f.n_chars)}.`, `${num(f.chars.length)} chữ đầu trong ${num(f.n_chars)}.`) }) : null].filter(Boolean));
 			} else {
 				const tb = el('table', {}, el('thead', {}, el('tr', {}, ...[T('Character', 'Chữ'), T('Reading', 'Âm đọc'), T('Known readings', 'Âm đã biết'), T('Places', 'Chỗ')].map(h => el('th', { textContent: h })))),
-					el('tbody', {}, ...f.readings.map(x => el('tr', {}, el('td', {}, glyph(x.g)), el('td', {}, el('b', { textContent: x.r })), el('td', { textContent: (x.known || []).join(', ') }), el('td', { textContent: x.n ? num(x.n) : '' })))));
+					el('tbody', {}, ...f.readings.map(x => el('tr', {}, el('td', {}, glyph(x.g)), el('td', {}, placed('b', x.ref, { textContent: x.r })), el('td', { textContent: (x.known || []).join(', ') }), el('td', { textContent: x.n ? num(x.n) : '' })))));
 				body.replaceChildren(...[f.readings.length ? tb : el('p', { className: 'tip', textContent: T('None.', 'Không có.') }),
 					f.n_readings > f.readings.length ? el('p', { className: 'tip', textContent: T(`The first ${num(f.readings.length)} of ${num(f.n_readings)}.`, `${num(f.readings.length)} âm đầu trong ${num(f.n_readings)}.`) }) : null].filter(Boolean));
 			}
@@ -154,6 +160,19 @@
 			el('div', { className: 'legend' }, ...parts.map(([, c, en, vi]) => el('span', {}, Object.assign(el('i'), { style: `background:${c}` }), T(en, vi)))));
 	}
 
+	// the spellings the helpers pointed out, each once (with how often), linked to a place
+	function spellings(d) {
+		const hl = d.hint_list || [];
+		if (!hl.length) return null;
+		const col = (k, en, vi, c) => {
+			const xs = hl.filter(x => x.k === k);
+			return xs.length ? el('div', {}, el('h3', { textContent: `${T(en, vi)} (${num(xs.length)})` }),
+				el('div', { className: 'chips' }, ...xs.map(x => placed('span', x.ref, { className: 'chip', style: `--c:${c}` }, x.t, x.n > 1 ? el('i', { textContent: `×${num(x.n)}` }) : null)))) : null;
+		};
+		return el('section', { className: 'card-box' }, el('div', { className: 'kicker', textContent: T('Spellings', 'Chính tả') }), el('h2', { textContent: T('Modern spellings and typos', 'Chính tả hiện đại và lỗi chính tả') }),
+			el('div', { className: 'two' }, ...[col('modern', 'Modern spellings', 'Chính tả hiện đại', '#6b6aa8'), col('error', 'Typos', 'Lỗi chính tả', '#a8362a')].filter(Boolean)));
+	}
+
 	// ---------- the text (info.url of the group) ----------
 	function text(d) {
 		const i = d.group.info;
@@ -171,7 +190,7 @@
 		$('title').replaceChildren(L({ en: g.title_en, vi: g.title_vi }));
 		document.title = `${L({ en: g.title_en, vi: g.title_vi })} | Chunom.org`;
 		$('state').textContent = g.finished_on ? T(`Finished ${g.finished_on}`, `Đã xong ${g.finished_on}`) : T('Running (only you see this page)', 'Đang chạy (chỉ bạn thấy trang này)');
-		const two = [hints(d)].filter(Boolean);
+		const two = [hints(d), spellings(d)].filter(Boolean);
 		$('out').replaceChildren(...[kpis(d), outcome(d), el('div', { className: 'two' }, ...[days(d), pages(d)].filter(Boolean)), found(d), thanks(d), ...two, text(d)].filter(Boolean));
 	}
 	addEventListener('DOMContentLoaded', async () => {

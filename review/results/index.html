@@ -49,6 +49,12 @@
     .g .c, td .c { font-size: 2.2rem; line-height: 1.25; font-family: var(--font-cjk, "Pen"), serif; }
     td .c { font-size: 1.5rem; }
     .c svg { display: inline-block; width: 1em; height: 1em; vertical-align: middle; }
+    a.g { color: inherit; text-decoration: none; } a.lnk:hover { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent); }
+    .chips { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .4rem; }
+    .chip { display: inline-flex; align-items: baseline; gap: .3rem; border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); background: color-mix(in srgb, var(--c) 9%, transparent); border-radius: 2rem; padding: .1rem .65rem; font-size: .9rem; color: inherit; text-decoration: none; }
+    .chip i { font-style: normal; font-size: .72rem; color: var(--muted); }
+    section h3 { font-size: .8rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0; }
+    td a.lnk { color: inherit; text-decoration: underline dotted; }
     .g .p { font-size: .74rem; color: var(--muted); word-break: break-word; } .g .n { font-size: .7rem; color: var(--accent); }
     table { width: 100%; border-collapse: collapse; font-size: .88rem; }
     th { font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); text-align: left; border-bottom: 1px solid var(--line); padding: .3rem .4rem; }
