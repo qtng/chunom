@@ -1,0 +1,83 @@
+/* The edit mask of one token of a transcription (owner only; the database checks it): character, usual form, reading, modern spelling, punctuation, unsure, note,
+   and whether the reading and the character count as confirmed (two checkboxes: a save confirms nothing by itself).
+   TokenEdit.open(id, { rpc, prefill, onSaved }): rpc(name, args) → Promise of the data (text_token_get, text_token_update); prefill: { qn, qn_modern, note, glyph, glyph_modern }
+   puts text into fields (marked, nothing is saved before "Save"); onSaved(result of text_token_update) after a save. Returns a Promise of true (saved) or false (closed). */
+const TokenEdit = (() => {
+  const t = (en, vi) => (window.Lang ? Lang.t(en, vi) : en);
+  const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(k => k != null)); return n; };
+  const PB = ['', '“', '(', '‘', '[', '«'], PA = ['', ',', '.', '?', '!', ':', ';', '…', '”', ')', '’', ']', '»', ',”', '.”', '?”', '!”', '.)', ',)'];
+  let styled = false;
+  function style() {
+    if (styled) return; styled = true;
+    document.head.append(el('style', { textContent: `
+      dialog.te { border: 1px solid #d9cdb2; border-radius: .7rem; padding: 1rem 1.1rem; max-width: min(30rem, 94vw); width: 100%; background: #fffdf8; color: #2b2118; }
+      dialog.te::backdrop { background: rgba(40, 28, 18, .35); }
+      dialog.te h2 { font-size: 1.05rem; margin: 0 0 .6rem; }
+      dialog.te label.te-l { display: block; font-size: .8rem; color: #7b6c58; margin: .55rem 0 .15rem; }
+      dialog.te .te-row { display: flex; gap: .5rem; align-items: center; }
+      dialog.te input.te-han { font-family: var(--font-cjk, serif); font-size: 1.15rem; }
+      dialog.te .te-pre { background: #fff3cd; }
+      dialog.te .te-checks { display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; margin-top: .7rem; }
+      dialog.te .te-err { color: #b02a37; font-size: .85rem; margin-top: .4rem; }
+      dialog.te .te-acts { display: flex; gap: .5rem; margin-top: .8rem; }` }));
+  }
+  function open(id, { rpc, prefill = {}, onSaved } = {}) {
+    style();
+    return new Promise(done => {
+      const dlg = el('dialog', { className: 'te' });
+      let saved = false;
+      dlg.addEventListener('close', () => { dlg.remove(); done(saved); });
+      dlg.append(el('p', { className: 'small text-body-secondary mb-0', textContent: t('Loading…', 'Đang tải…') }));
+      document.body.append(dlg);
+      dlg.showModal();
+      rpc('text_token_get', { p_id: id }).then(tok => build(dlg, id, tok || {}, prefill, rpc, r => { saved = true; if (onSaved) onSaved(r); dlg.close(); }),
+        e => { dlg.replaceChildren(el('p', { className: 'te-err', textContent: e.message }), el('button', { type: 'button', className: 'btn btn-sm btn-quiet', textContent: t('Close', 'Đóng'), onclick: () => dlg.close() })); });
+    });
+  }
+  function build(dlg, id, tok, pre, rpc, saved) {
+    const inp = (v, cls, ph, lang) => { const i = el('input', { className: 'form-control form-control-sm ' + cls, autocomplete: 'off', spellcheck: false, lang, placeholder: ph || '' }); i.value = v || ''; return i; };
+    const g = inp(pre.glyph ?? tok.glyph, 'te-han', t('Character or IDS', 'Chữ hoặc IDS'), 'vi-Hani');
+    const gm = inp(pre.glyph_modern ?? tok.glyph_modern, 'te-han', t('Same as the character', 'Giống chữ trên'), 'vi-Hani');
+    const q = inp(pre.qn ?? tok.qn, '', t('Reading', 'Âm đọc'), 'vi');
+    const m = inp(pre.qn_modern ?? tok.qn_modern, '', t('Same as the reading', 'Giống âm đọc'), 'vi');
+    const n = inp(pre.note ?? tok.note, '', t('Note', 'Ghi chú'), '');
+    for (const [f, k] of [[g, 'glyph'], [gm, 'glyph_modern'], [q, 'qn'], [m, 'qn_modern'], [n, 'note']]) if (pre[k] != null && pre[k] !== (tok[k] || '')) f.classList.add('te-pre');
+    const sel = (list, v, label) => {
+      const e = el('select', { className: 'form-select form-select-sm', ariaLabel: label });
+      for (const c of (v && !list.includes(v) ? [...list, v] : list)) e.append(el('option', { value: c, textContent: c || '–' }));
+      e.value = v || ''; return e;
+    };
+    const pb = sel(PB, tok.punct_before, t('Before', 'Trước')), pa = sel(PA, tok.punct_after, t('After', 'Sau'));
+    const check = (id_, on, label) => { const c = el('input', { type: 'checkbox', className: 'form-check-input', id: id_ }); c.checked = !!on; return [c, el('label', { className: 'd-flex gap-1 align-items-center small mb-0' }, c, label)]; };
+    const [unsure, unsureL] = check('te-unsure', tok.unsure, t('Unsure', 'Chưa chắc'));
+    const [cq, cqL] = check('te-cq', tok.qn_checked, t('Reading confirmed', 'Đã xác nhận âm đọc'));
+    const [cs, csL] = check('te-cs', tok.shape_checked, t('Character confirmed', 'Đã xác nhận chữ'));
+    const err = el('div', { className: 'te-err', hidden: true });
+    const save = el('button', { type: 'submit', className: 'btn btn-sm btn-cinnabar btn-pill', textContent: t('Save', 'Lưu') });
+    const form = el('form', { method: 'dialog' },
+      el('h2', { textContent: t('Edit the place', 'Sửa chỗ này') }),
+      el('label', { className: 'te-l', textContent: t('Character (as written)', 'Chữ (nguyên văn)') }), g,
+      el('label', { className: 'te-l', textContent: t('Usual form (if different)', 'Tự dạng thông dụng (nếu khác)') }), gm,
+      el('label', { className: 'te-l', textContent: t('Reading (as written)', 'Âm đọc (nguyên văn)') }), q,
+      el('label', { className: 'te-l', textContent: t('Modern spelling (if different)', 'Chính tả ngày nay (nếu khác)') }), m,
+      el('label', { className: 'te-l', textContent: t('Punctuation (before / after)', 'Dấu câu (trước / sau)') }), el('div', { className: 'te-row' }, pb, pa),
+      el('label', { className: 'te-l', textContent: t('Note', 'Ghi chú') }), n,
+      el('div', { className: 'te-checks' }, unsureL, cqL, csL), err,
+      el('div', { className: 'te-acts' }, save, el('button', { type: 'button', className: 'btn btn-sm btn-quiet btn-pill', textContent: t('Cancel', 'Hủy'), onclick: () => dlg.close() })));
+    form.addEventListener('submit', async e => {
+      e.preventDefault(); err.hidden = true; save.disabled = true;
+      try {
+        const r = await rpc('text_token_update', { p_id: id, p_glyph: g.value, p_qn: q.value, p_unsure: unsure.checked, p_note: n.value, p_punct_before: pb.value, p_punct_after: pa.value,
+          p_qn_modern: m.value, p_glyph_modern: gm.value, p_confirm_qn: cq.checked, p_confirm_shape: cs.checked });
+        saved(r);
+      } catch (x) { err.textContent = t('Not saved: ', 'Chưa lưu: ') + x.message; err.hidden = false; save.disabled = false; }
+    });
+    form.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type === 'text' && !e.target.classList.contains('te-han') && !document.querySelector('.vietime:not([hidden])')) { e.preventDefault(); form.requestSubmit(); } });
+    dlg.replaceChildren(form);
+    // the characters with the IME of the site (candidates, IDS)
+    const attach = () => { if (window.VietIme) { new VietIme(g, { defer: true }); new VietIme(gm, { defer: true }); } };
+    if (window.VietIme) attach();
+    else { const s = el('script', { src: '/chunom/js/ime.js' }); s.onload = attach; document.head.append(s); }
+  }
+  return { open };
+})();
