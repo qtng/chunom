@@ -57,6 +57,10 @@ dialog.crv::backdrop { background: rgba(20, 15, 10, .55) }
 .crv-q p { margin: 0; font-size: 1rem; line-height: 1.4; opacity: .85 }
 /* the claim large, on a line of its own: easy to read, hard to misread */
 .crv-claim { display: block; margin-top: .15rem; font-weight: 600; font-size: 2.1rem; line-height: 1.2; letter-spacing: .01em; color: var(--accent, #a8362a) }
+.crv-claimrow { display: flex; justify-content: center; align-items: baseline; gap: .9rem; flex-wrap: wrap }
+.crv-qn { font-size: 1.5rem; opacity: .85 }
+.crv-page[hidden] { display: none }
+.crv-page { display: block; text-align: center; margin-top: .5rem; font-size: .9rem }
 .crv-claim.cjk { font-family: var(--font-cjk, "Pen"), serif; font-weight: 400; font-size: 3rem; line-height: 1.1 }
 .crv-win { position: relative; overflow: hidden; margin: 0 auto; max-width: 100%; background: #fff; border-radius: .5rem; box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 15%, transparent) }
 .crv-win canvas, .crv-win .crv-frame { transition: opacity .15s }
@@ -411,14 +415,33 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 		return win;
 	}
 
-	function question(p, claim) {
+	function question(p, claim, qn) {
 		// an empty claim: the frame holds no character according to the transcription
 		if (!claim) return el('div', { className: 'crv-q' }, el('p', { textContent: T('Is there no character in the frame?', 'Trong khung không có chữ nào?') }));
 		const q = T(p.question_en, p.question_vi), [a, b] = q.split('{claim}');
 		// the sentence with "…" in the place of the claim, the claim itself large below it (an IDS drawn)
 		const c = el('span', { className: `crv-claim${p.claim_kind === 'cjk' ? ' cjk' : ''}`, textContent: claim, lang: p.claim_kind === 'cjk' ? 'zh-Hant' : 'vi' });
 		if (isIds(claim)) { c.title = claim; drawIds(c, claim); }
-		return el('div', { className: 'crv-q' }, el('p', { textContent: a + '…' + (b ?? '') }), c);
+		// the reading confirmed for this place (the transcription's own checked reading) beside the character
+		const row = qn ? el('div', { className: 'crv-claimrow' }, c, el('span', { className: 'crv-qn', lang: 'vi', textContent: qn, title: T('Confirmed reading', 'Âm đọc đã xác nhận') })) : c;
+		return el('div', { className: 'crv-q' }, el('p', { textContent: a + '…' + (b ?? '') }), row);
+	}
+
+	// the original page: a link to the reader on the page of the place (data.ref = { item, page }; reader/texts.json says which canvas the page is)
+	let readerTexts = null;
+	const readerIndex = () => readerTexts ||= fetch(SITE + 'chunom/reader/texts.json').then(r => r.json()).then(j => j.texts || []).catch(() => []);
+	function pageLink(d) {
+		const ref = d.ref;
+		if (!ref || !ref.item || ref.page == null) return '';
+		const a = el('a', { className: 'crv-link crv-page', target: '_blank', rel: 'noopener', hidden: true, title: T('Open this page in the reader', 'Mở trang này trong trình đọc') },
+			el('i', { className: 'bi bi-box-arrow-up-right me-1', ariaHidden: 'true' }), el('span', { textContent: T('Original page', 'Trang gốc') + ' (' + T('p. ', 'tr. ') + ref.page + ')' }));
+		readerIndex().then(list => {
+			const e = list.find(x => x.copies && x.copies[ref.item] != null);
+			if (!e) return;
+			a.href = `${SITE}chunom/reader/?work=${encodeURIComponent(e.work)}&item=${encodeURIComponent(ref.item)}#p=${+ref.page + e.copies[ref.item]}`;
+			a.hidden = false;
+		});
+		return a;
 	}
 
 	const REVEAL = 500;   // ms between the question with its buttons and the scan
@@ -449,7 +472,7 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 		const undo = el('button', { type: 'button', className: 'crv-link crv-undo', disabled: !s.hist.length },
 			el('i', { className: 'bi bi-arrow-counterclockwise', ariaHidden: 'true' }), el('span', { textContent: T('Undo', 'Hoàn tác') }));
 		undo.addEventListener('click', undoLast);
-		body.replaceChildren(question(p, d.claim), win, s.btns, offer ?? '', el('div', { className: 'crv-skipline' }, undo, skip, el('span')), s.msg, el('div', { className: 'crv-foot' }, projects_, finish));
+		body.replaceChildren(question(p, d.claim, d.qn), win, pageLink(d), s.btns, offer ?? '', el('div', { className: 'crv-skipline' }, undo, skip, el('span')), s.msg, el('div', { className: 'crv-foot' }, projects_, finish));
 		s.win = win;
 		// nothing to see (not loaded, or the device could not draw it): the answers greyed out, Skip stays
 		const grey = blank => { s.btns.querySelectorAll('button').forEach(b => { b.disabled = blank || s.busy; }); if (s.btns.sync) s.btns.sync(); };
