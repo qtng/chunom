@@ -86,7 +86,7 @@ const TokenEdit = (() => {
     form.addEventListener('submit', async e => {
       e.preventDefault(); err.hidden = true; save.disabled = true;
       try {
-        const r = await rpc('text_token_update', { p_id: id, p_glyph: g.value, p_qn: q.value, p_unsure: !!tok.unsure, p_note: n.value, p_punct_before: pb.value, p_punct_after: pa.value,
+        const r = await rpc('text_token_update', { p_id: id, p_glyph: g.value, p_qn: q.value, p_note: n.value, p_punct_before: pb.value, p_punct_after: pa.value,
           p_qn_modern: m.value, p_glyph_modern: gm.value, p_confirm_qn: cq.checked, p_confirm_shape: cs.checked });
         saved(r);
       } catch (x) { err.textContent = t('Not saved: ', 'Chưa lưu: ') + x.message; err.hidden = false; save.disabled = false; }

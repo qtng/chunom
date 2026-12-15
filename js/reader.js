@@ -27,7 +27,7 @@
   // the owner (app_metadata.is_owner, checked by the database): the Nôm of every token (text_page_owner), editing (text_token_update)
   const QATT = new URL("../", document.currentScript ? document.currentScript.src : "https://chunom.org/chunom/js/reader.js").href;   // /chunom/: the shared files (vendor/, js/) of chunom.org
   let owner = false, unsureOn = !!store.get().unsure, nomOn = store.get().nom !== false, qsOn = store.get().qscan !== false, cur = null, pop = null;   // nomOn: the owner sees the entered Nôm under each character
-  const ownPages = new Map(); // text page -> [{line, cells: [[id, glyph, unsure, note, checked]]}]
+  const ownPages = new Map(); // text page -> [{line, cells: [[id, glyph, note, qn_checked, cands, glyph_modern, shape_checked]]}]
   const maybeOwner = () => { try { return JSON.parse(localStorage.getItem("sb-kfgqhhmdzboszpwsqkxt-auth-token"))?.user?.app_metadata?.is_owner === true; } catch { return false; } };
   // one promise per script: a second caller waits for the same load (before, it went on while the script was still loading)
   const scripts = new Map();
@@ -308,7 +308,7 @@
           const nm = document.createElement("span"); nm.className = "tx-nom" + (oc && oc[1] ? "" : " open"); nm.lang = "vi-Hani";
           // the form of the copy large (it is what the owner checks against the scan), the usual form small beside it
           const main = document.createElement("span"); nm.append(main); drawGlyph(main, oc && oc[1]); cell.append(nm);
-          if (oc && oc[6]) { const w = document.createElement("sup"); w.className = "tx-nom-w"; w.title = t("Usual form", "Tự dạng thông dụng"); nm.append(w); drawGlyph(w, oc[6]); }
+          if (oc && oc[5]) { const w = document.createElement("sup"); w.className = "tx-nom-w"; w.title = t("Usual form", "Tự dạng thông dụng"); nm.append(w); drawGlyph(w, oc[5]); }
         }
         const qb = cellData[2];
         if (owner && qsOn && own && scan && qb) {   // the owner: the reading as written on the scan, to compare with the transcription below it
@@ -459,10 +459,10 @@
     head.append(info);
     pop.append(head);
     if (owner && oc) {
-      const g = el("div", { class: "tx-pop-glyph", lang: "vi-Hani" }); drawGlyph(g, oc[6] || oc[1]);
+      const g = el("div", { class: "tx-pop-glyph", lang: "vi-Hani" }); drawGlyph(g, oc[5] || oc[1]);
       info.prepend(g);
-      if (oc[6]) { const w = el("span", { lang: "vi-Hani" }); drawGlyph(w, oc[1]); info.append(el("div", { class: "tx-pop-modern small" }, t("As written: ", "Nguyên văn: "), w)); }
-      if (oc[3]) info.append(el("div", { class: "tx-pop-note small" }, oc[3]));
+      if (oc[5]) { const w = el("span", { lang: "vi-Hani" }); drawGlyph(w, oc[1]); info.append(el("div", { class: "tx-pop-modern small" }, t("As written: ", "Nguyên văn: "), w)); }
+      if (oc[2]) info.append(el("div", { class: "tx-pop-note small" }, oc[2]));
       pop.append(el("div", { class: "tx-pop-actions" },
         el("button", { type: "button", class: "btn btn-sm btn-quiet", onclick: () => openEdit(cell), title: t("Edit (E)", "Sửa (E)") }, el("i", { class: "bi bi-pencil" }), " ", t("Edit", "Sửa"))));
     }
@@ -477,10 +477,10 @@
     await loadScript("/chunom/js/token-edit.js");
     await connect();
     await TokenEdit.open(oc[0], {
-      rpc: srpc, cands: oc[5] || [], draw: drawGlyph, forms: q => srpc("text_forms", { p_item: entry.item, p_qn: q }),
+      rpc: srpc, cands: oc[4] || [], draw: drawGlyph, forms: q => srpc("text_forms", { p_item: entry.item, p_qn: q }),
       onSaved: async r => {
-        const [id, g, uns, nt, chk, q, pb, pa, qm, gm] = r;
-        cur.own[li].cells[ci] = [id, g, uns, nt, chk, oc[5], gm, oc[7]];
+        const [id, g, nt, chk, q, pb, pa, qm, gm] = r;
+        cur.own[li].cells[ci] = [id, g, nt, chk, oc[4], gm, oc[6]];
         const lc = cur.lines[li].cells[ci]; lc[0] = q; lc[3] = pb; lc[4] = pa; lc[5] = qm; lc[6] = nt; lc[7] = gm; lc[8] = gm || qm || nt ? g : null;
         await keepScroll(render);   // the footnotes are numbered on the page; the page stays where it was
       },
