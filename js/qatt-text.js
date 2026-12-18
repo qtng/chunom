@@ -3,7 +3,8 @@ QATT code -> text for the QATT fonts (code points from U+F0000, see unicode.html
 
   QattText.syllable("t,c5,,5")   // code of VietnameseParser.parse(...).qatt -> onset U+F009A rhyme tone, one cell
   QattText.syllable("v,,,0")     // no rhyme: the shape alone, the bare consonant (with stroke 1, "v1,,,0": ông, see parser.js HOP_THU)
-  QattText.syllable("t,x,ng,1")  // qatt.org Basic (qa1; qa2 for every coda but m, n): onset U+F009A nucleus U+F009B coda tone, all unmarked
+  QattText.syllable("t,x,ng,1")  // qatt.org Intermediate (qt2; qt3 for every coda but m, n): onset U+F009A nucleus U+F009B coda tone, all unmarked
+  QattText.syllable("~t,x,ng,1") // qt1 (qatt.org Basic): the code begins with "~": every sign on its own, side by side: onset nucleus tone coda (no joiner, no stack), the tone always (8: ngang, U+F009C)
   QattText.syllable("v2,v,,0")   // code of VietnameseParser.parse(...).hop (Hợp Thư): marked shape U+F009A plain shape
   QattText.word("tự", parser)    // Quốc Ngữ word -> text, or null if there is no glyph for it
   QattText.cells(text)           // the cells of QATT text: [{ cell, index }] (QattText.CELL is the pattern, CELL_ANY also matches every other character)
@@ -25,13 +26,18 @@ const QattText = (() => {
     return i < 0 ? null : chr(7 * i + mark);
   };
 
-  // "onset,rhyme,coda,tone", e.g. "t,c5,,5": the rhyme is a shape and a marking stroke (none: the plain shape); the coda (only qa1, qa2) a plain shape above the pair
+  // "onset,rhyme,coda,tone", e.g. "t,c5,,5": the rhyme is a shape and a marking stroke (none: the plain shape); the coda (only qt2, qt3) a plain shape above the pair
   const split = part => {
     const m = /^(_|[a-z]+?)([1-6]?)$/.exec(part || "_");
     return m && letter(m[1], +m[2]);
   };
   // the onset may carry a marking stroke too (Hợp Thư: "v2,v,,0")
   const syllable = code => {
+    if (code[0] === "~") {   // qt1: onset, nucleus, tone mark (it lies over the nucleus), coda; every sign is plain and the onset is always written ("_" for none)
+      const [on, rh, cd, tn] = code.slice(1).split(","), t = TONES[+tn || 8], plain = x => /^(_|[a-z]+)$/.test(x) ? split(x) : null;
+      const o = plain(on), r = plain(rh), c = cd ? plain(cd) : "";
+      return o && r && c !== null && t ? o + r + chr(t) + c : null;
+    }
     const [onset, rhyme, coda, tone] = code.split(",");
     const on = split(onset), rh = rhyme === "" ? "" : split(rhyme);   // no rhyme: the shape alone (the bare consonant, or with stroke 1 ông)
     if (!on || rh === null) return null;
@@ -55,7 +61,10 @@ const QattText = (() => {
   };
 
   // the cells of QATT text: a letter of the block, joined or stacked letters, the tone marks after them (what the font draws as one square)
-  const CELL = /[\u{F0000}-\u{F0099}](?:[\u{F009A}\u{F009B}][\u{F0000}-\u{F0099}])*[\u{F009C}-\u{F00A3}]*/gu;
+  // qt1 (qatt.org Basic): plain onset, plain nucleus, a tone mark, a plain coda that is not the onset of the next syllable (a plain sign followed by a plain sign and a tone mark is that onset)
+  const PLAIN = "[" + Array.from({ length: 22 }, (_, i) => "\\u{" + (BASE + 7 * i).toString(16).toUpperCase() + "}").join("") + "]", TONE = "[\\u{F009C}-\\u{F00A3}]";
+  const SEPARATE = PLAIN + PLAIN + TONE + "(?:" + PLAIN + "(?!" + PLAIN + TONE + "))?";
+  const CELL = new RegExp(SEPARATE + "|[\\u{F0000}-\\u{F0099}](?:[\\u{F009A}\\u{F009B}][\\u{F0000}-\\u{F0099}])*[\\u{F009C}-\\u{F00A3}]*", "gu");
 
   // every character is part of some cell: the cells above, a lone joiner, combiner or tone mark, any other character on its own (cursor and Backspace of the writer)
   const CELL_ANY = new RegExp(CELL.source + "|[\\u{F009A}-\\u{F00A3}]+|[^]", "gu");
@@ -64,7 +73,7 @@ const QattText = (() => {
   const cells = text => Array.from(text.matchAll(CELL), m => ({ cell: m[0], index: m.index }));
 
   // A cell of QATT text as the parts of the syllable (the reverse of syllable): { onset, rhyme, tone, hop } or null (a cell that is no syllable,
-  // e.g. a Tham Thư). onset: shape of the onset, rhyme: code of the rhyme glyph ("" none), coda: the plain shape above a pair of two plain shapes (qa1, qa2), hop: "ông" (the form with stroke 1 alone), "ong" "ung" "uông" (Hợp Thư pairs).
+  // e.g. a Tham Thư). onset: shape of the onset, rhyme: code of the rhyme glyph ("" none), coda: the plain shape above a pair of two plain shapes (qt2, qt3), hop: "ông" (the form with stroke 1 alone), "ong" "ung" "uông" (Hợp Thư pairs).
   const decode = cell => {
     const cps = Array.from(cell, c => c.codePointAt(0) - BASE);
     const glyph = o => {
@@ -73,10 +82,15 @@ const QattText = (() => {
     };
     const first = glyph(cps[0]);
     if (!first) return null;
+    const plain = o => o < 154 && o % 7 === 0, isTone = o => TONES.indexOf(o) > 0;
+    if (cps.length >= 3 && cps.length <= 4 && plain(cps[0]) && plain(cps[1]) && isTone(cps[2]) && (cps.length === 3 || plain(cps[3]))) {   // qt1: onset, nucleus, tone, coda
+      const shape = o => SHAPES[o / 7], parts = { onset: shape(cps[0]), rhyme: shape(cps[1]), tone: TONES.indexOf(cps[2]), separate: true };
+      return cps.length === 4 ? { ...parts, coda: shape(cps[3]) } : parts;
+    }
     let i = 1, second = null, joined = false, coda = null;
     if (cps[1] === JOINER - BASE) { second = glyph(cps[2]); if (!second) return null; joined = true; i = 3; }
     else if (cps[1] === COMBINER - BASE) return null;
-    if (joined && cps[3] === COMBINER - BASE) {   // a stack: a syllable only when all three are plain shapes (qa1, qa2: onset, nucleus, coda)
+    if (joined && cps[3] === COMBINER - BASE) {   // a stack: a syllable only when all three are plain shapes (qt2, qt3: onset, nucleus, coda)
       coda = glyph(cps[4]);
       if (!coda || coda.mark || first.mark || second.mark) return null;
       i = 5;
@@ -96,6 +110,7 @@ const QattText = (() => {
   // The Quốc Ngữ reading of a cell with the tables of the parser's decoding (parser.toQuocNgu), "?" if there is none.
   const reading = (cell, parser) => {
     const parts = parser && decode(cell);
+    if (parts && !!parts.separate !== !!(parser.simple && parser.simple.separate)) return "?";   // qt1 text is read by qt1 only (the others by theirs)
     return (parts && parser.toQuocNgu(parts)) || "?";
   };
 

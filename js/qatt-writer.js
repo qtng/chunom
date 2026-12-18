@@ -356,7 +356,7 @@ const QattWriter = (() => {
     for (const [family, label] of FONTS) font.append(new Option(label, family, family === DEFAULT_FONT, family === DEFAULT_FONT));
     const heading = (select, label, vi) => { const value = select.value, g = document.createElement('optgroup'); g.label = label; g.setAttribute('data-vi-label', vi); g.append(...select.options); select.append(g); select.value = value; };
     heading(decoding, 'Choose rhyme table', 'Lựa chọn bảng vần');
-    // ?table=qa1: start with that table (the end page of a level of the course links here); not stored
+    // ?table=qt2: start with that table (the end page of a level of the course links here); not stored
     const askedTable = new URLSearchParams(location.search).get('table');
     if (parser && askedTable && [...decoding.options].some(o => o.value === askedTable)) { decoding.value = askedTable; parser.setDecoding(askedTable); }
     heading(font, 'Choose QATT font', 'Lựa chọn phông chữ');
@@ -496,14 +496,14 @@ const QattWriter = (() => {
     // (U+2FF1) between their readings; the other way round such an IDS character between two QATT cells becomes the combiner again
     const IDS_STACK = '\u2FF1', COMBINER_CHAR = String.fromCodePoint(COMBINER), NEUTRAL_CHAR = String.fromCodePoint(NEUTRAL);
     // the QATT characters of a text read as Quốc Ngữ: every cell by its reading, separated by spaces; other text as it is
-    // the orthographies qa1, qa2 write a stack of three: there a stack is one syllable and is read whole
+    // the orthographies qt2, qt3 write a stack of three: there a stack is one syllable and is read whole (qt1 has no stacks)
     const stacks = text => parser.simple || parser.hybrid ? [text] : text.split(COMBINER_CHAR);
     const readAsQuocNgu = text => stacks(text).map(piece => {
       let out = '', afterCell = false;
       for (const [part] of piece.matchAll(QattText.CELL_ANY)) {
         const read = /^[\u{F0000}-\u{F0099}]/u.test(part) ? QattText.reading(part, parser) : '?';
         const isCell = read !== '?';   // a cell without a reading (e.g. a pair with a letter of stroke 1) stays as it is, like any other character
-        if (isCell) out += (afterCell ? ' ' : '') + read + (part.endsWith(NEUTRAL_CHAR) ? NEUTRAL_CHAR : '');   // the mark of the neutral tone stays behind the word
+        if (isCell) out += (afterCell ? ' ' : '') + read + (part.endsWith(NEUTRAL_CHAR) && !(parser.simple && parser.simple.separate) ? NEUTRAL_CHAR : '');   // the mark of the neutral tone stays behind the word
         else out += (afterCell && /[\p{L}\p{N}]/u.test(part) ? ' ' : '') + part;
         afterCell = isCell;
       }
