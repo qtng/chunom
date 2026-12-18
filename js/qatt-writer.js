@@ -357,7 +357,7 @@ const QattWriter = (() => {
     const heading = (select, label, vi) => { const value = select.value, g = document.createElement('optgroup'); g.label = label; g.setAttribute('data-vi-label', vi); g.append(...select.options); select.append(g); select.value = value; };
     heading(decoding, 'Choose rhyme table', 'Lựa chọn bảng vần');
     // ?table=qt2: start with that table (the end page of a level of the course links here); not stored
-    const askedTable = new URLSearchParams(location.search).get('table');
+    const askedName = new URLSearchParams(location.search).get('table'), askedTable = (askedName && VietnameseParser.ALIASES[askedName]) || askedName;   // old names (qt3) too
     if (parser && askedTable && [...decoding.options].some(o => o.value === askedTable)) { decoding.value = askedTable; parser.setDecoding(askedTable); }
     heading(font, 'Choose QATT font', 'Lựa chọn phông chữ');
 
@@ -496,7 +496,7 @@ const QattWriter = (() => {
     // (U+2FF1) between their readings; the other way round such an IDS character between two QATT cells becomes the combiner again
     const IDS_STACK = '\u2FF1', COMBINER_CHAR = String.fromCodePoint(COMBINER), NEUTRAL_CHAR = String.fromCodePoint(NEUTRAL);
     // the QATT characters of a text read as Quốc Ngữ: every cell by its reading, separated by spaces; other text as it is
-    // the orthographies qt2, qt3 write a stack of three: there a stack is one syllable and is read whole (qt1 has no stacks)
+    // the orthography qt2 (Advanced) writes a stack of three: there a stack is one syllable and is read whole (qt1 has no stacks)
     const stacks = text => parser.simple || parser.hybrid ? [text] : text.split(COMBINER_CHAR);
     const readAsQuocNgu = text => stacks(text).map(piece => {
       let out = '', afterCell = false;

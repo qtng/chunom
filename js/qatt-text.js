@@ -3,7 +3,7 @@ QATT code -> text for the QATT fonts (code points from U+F0000, see unicode.html
 
   QattText.syllable("t,c5,,5")   // code of VietnameseParser.parse(...).qatt -> onset U+F009A rhyme tone, one cell
   QattText.syllable("v,,,0")     // no rhyme: the shape alone, the bare consonant (with stroke 1, "v1,,,0": ông, see parser.js HOP_THU)
-  QattText.syllable("t,x,ng,1")  // qatt.org Intermediate (qt2; qt3 for every coda but m, n): onset U+F009A nucleus U+F009B coda tone, all unmarked
+  QattText.syllable("t,x,ng,1")  // the stack (qatt.org Advanced, qt2, for every coda but m, n): onset U+F009A nucleus U+F009B coda tone, all unmarked
   QattText.syllable("~t,x,ng,1") // qt1 (qatt.org Basic): the code begins with "~": the nucleus alone when the onset is its own shape, else the onset joined to it; the tone always (8: ngang, U+F009C); the coda plain after it (no stack)
   QattText.syllable("v2,v,,0")   // code of VietnameseParser.parse(...).hop (Hợp Thư): marked shape U+F009A plain shape
   QattText.word("tự", parser)    // Quốc Ngữ word -> text, or null if there is no glyph for it
@@ -26,7 +26,7 @@ const QattText = (() => {
     return i < 0 ? null : chr(7 * i + mark);
   };
 
-  // "onset,rhyme,coda,tone", e.g. "t,c5,,5": the rhyme is a shape and a marking stroke (none: the plain shape); the coda (only qt2, qt3) a plain shape above the pair
+  // "onset,rhyme,coda,tone", e.g. "t,c5,,5": the rhyme is a shape and a marking stroke (none: the plain shape); the coda (only the stack of qt2) a plain shape above the pair
   const split = part => {
     const m = /^(_|[a-z]+?)([1-6]?)$/.exec(part || "_");
     return m && letter(m[1], +m[2]);
@@ -74,7 +74,7 @@ const QattText = (() => {
   const cells = text => Array.from(text.matchAll(CELL), m => ({ cell: m[0], index: m.index }));
 
   // A cell of QATT text as the parts of the syllable (the reverse of syllable): { onset, rhyme, tone, hop } or null (a cell that is no syllable,
-  // e.g. a Tham Thư). onset: shape of the onset, rhyme: code of the rhyme glyph ("" none), coda: the plain shape above a pair of two plain shapes (qt2, qt3), hop: "ông" (the form with stroke 1 alone), "ong" "ung" "uông" (Hợp Thư pairs).
+  // e.g. a Tham Thư). onset: shape of the onset, rhyme: code of the rhyme glyph ("" none), coda: the plain shape above a pair of two plain shapes (qt2), hop: "ông" (the form with stroke 1 alone), "ong" "ung" "uông" (Hợp Thư pairs).
   const decode = cell => {
     const cps = Array.from(cell, c => c.codePointAt(0) - BASE);
     const glyph = o => {
@@ -84,7 +84,7 @@ const QattText = (() => {
     const first = glyph(cps[0]);
     if (!first) return null;
     const plain = o => o < 154 && o % 7 === 0, isTone = o => TONES.indexOf(o) > 0;
-    // qt1: [onset joiner] nucleus tone [coda], all plain. A joined pair with a tone other than ngang and no coda is written alike by qt2 and qt3 and read the same: separate "both";
+    // qt1: [onset joiner] nucleus tone [coda], all plain. A joined pair with a tone other than ngang and no coda is written alike by qt2 and read the same: separate "both";
     // a plain sign with a tone mark alone is for the others the bare consonant with that tone (alt)
     if (plain(cps[0])) {
       const joined = cps[1] === JOINER - BASE && cps.length > 2 && plain(cps[2]), k = joined ? 3 : 1;
@@ -99,7 +99,7 @@ const QattText = (() => {
     let i = 1, second = null, joined = false, coda = null;
     if (cps[1] === JOINER - BASE) { second = glyph(cps[2]); if (!second) return null; joined = true; i = 3; }
     else if (cps[1] === COMBINER - BASE) return null;
-    if (joined && cps[3] === COMBINER - BASE) {   // a stack: a syllable only when all three are plain shapes (qt2, qt3: onset, nucleus, coda)
+    if (joined && cps[3] === COMBINER - BASE) {   // a stack: a syllable only when all three are plain shapes (qt2: onset, nucleus, coda)
       coda = glyph(cps[4]);
       if (!coda || coda.mark || first.mark || second.mark) return null;
       i = 5;

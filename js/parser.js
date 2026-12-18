@@ -38,19 +38,20 @@ class VietnameseParser {
             // The 22 base shapes in the order of the rhyme tables (row i of a table = shape SHAPES[i]; z is the shape without strokes, written "_" in codes)
             static SHAPES = "l z ng h g c tr d n t th nh ch dz x kh s r m b v ph".split(" ");
 
-            // The tables a page offers to choose, in this order, with their names (English, Vietnamese): the four orthographies of qatt.org from the easiest
-            // (Basic, qt1: every sign on its own, the tone always written) to the one nearest the table of the source (Classic, qatt; the Style Guide of qatt.org; renamed 2026-12-16:
-            // until then qa1 Basic = now qt2 Intermediate, qa2 Advanced = now qt3; the old codes are gone), then the decodings;
+            // The tables a page offers to choose, in this order, with their names (English, Vietnamese): the three orthographies of qatt.org from the easiest
+            // (Basic, qt1: the signs side by side, the tone always written) to the one nearest the table of the source (Classic, qatt; the Style Guide of qatt.org; renamed 2026-12-16:
+            // until then qa1 Basic, qa2 Advanced; 2026-12-18 Intermediate (qt2, the stack alone) left out, Advanced qt3 became qt2), then the decodings;
             // a fourth element true: not offered in the selects (only decodings.html compares it). DEFAULT: the one a page chooses at the start.
             static TABLES = [
                 ["qt1", "Style Guide (Basic)", "Sổ tay chính tả (cơ bản)"],
-                ["qt2", "Style Guide (Intermediate)", "Sổ tay chính tả (trung cấp)"],
-                ["qt3", "Style Guide (Advanced)", "Sổ tay chính tả (nâng cao)"],
+                ["qt2", "Style Guide (Advanced)", "Sổ tay chính tả (nâng cao)"],
                 ["qatt", "Style Guide (Classic)", "Sổ tay chính tả (cổ điển)"],
                 ["qode", "qatt.org decoding", "Giải mã qatt.org", true],
                 ["omniglot", "omniglot.com decoding", "Giải mã omniglot.com"]
             ];
-            static DEFAULT = "qt3";
+            static DEFAULT = "qt2";
+            // old names still accepted (links, stored settings): qt3 was Advanced until 2026-12-18 (then Intermediate was left out and Advanced became qt2)
+            static ALIASES = { qt3: "qt2" };
 
             // Rhyme tables of the known decodings: DECODINGS[name][row][column] = rhyme written with the shape of the row and the marking stroke
             // column + 2 (a sixth column is the shape without marking stroke).
@@ -136,12 +137,12 @@ class VietnameseParser {
             // The new orthographies with unmarked Cán only, built on the style guide (not tables of rows: not in DECODINGS). Parts: the Cán of the onset,
             // the Cán of the nucleus (the row of the rhyme in the style guide; â, uâ, ă, oă the rows NONG, TONG, THONG, NHONG) and the Cán of the coda
             // (written with the onset shapes; p with b, i/y with s, u/o with v). No Hợp Thư; c, ch, t, p take sắc and nặng (no entering tones).
-            // qt2 (qatt.org Intermediate; until 2026-12-16 qa1, until 2026-12-12 qa3, before 2026-12-11 qath "Tham Thư"): onset J nucleus C coda (the coda above the pair); without a coda onset J nucleus.
-            // Code of parse(): "onset,nucleus,coda,tone", e.g. tiếng -> "t,x,ng,1". qt3 (qatt.org Advanced, HYBRID; until 2026-12-16 qa2) is qt2, but the rhymes with the coda m or n are the Chi of the table qatt.
-            // qt1 (qatt.org Basic, since 2026-12-16): the same parts, but every sign stands on its own, side by side: onset, nucleus, the tone mark, coda (no joiner, no stack); the onset is always
-            // written (the shape "_" for none) and the tone always: ngang is the mark U+F009C (tone 8). Its code begins with "~" ("~t,x,ng,1", "~t,ng,,8"), the one thing QattText.syllable looks at.
+            // stack (an inner name, offered nowhere; until 2026-12-18 qt2 "Intermediate", until 2026-12-16 qa1, until 2026-12-12 qa3, before 2026-12-11 qath "Tham Thư"): onset J nucleus C coda (the coda above the pair); without a coda onset J nucleus.
+            // Code of parse(): "onset,nucleus,coda,tone", e.g. tiếng -> "t,x,ng,1". qt2 (qatt.org Advanced, HYBRID; until 2026-12-18 qt3, until 2026-12-16 qa2) is the stack, but the rhymes with the coda m or n are the Chi of the table qatt.
+            // qt1 (qatt.org Basic, since 2026-12-16; 2026-12-18 the form below): the same parts; the nucleus alone when the onset is its own shape (nga), else the onset joined to it (ba),
+            // the tone mark always (ngang: U+F009C, tone 8), the coda plain after it (no stack). Its code begins with "~" ("~t,x,ng,1", "~t,ng,,8"), the one thing QattText.syllable looks at.
             static SIMPLIFIED = {
-                qt2: {
+                stack: {
                     nucleus: { "ơ": "l", "uơ": "z", "a": "ng", "oa": "h", "e": "g", "oe": "c", "ư": "tr", "ươ": "d", "â": "n", "uâ": "t", "ă": "th", "oă": "nh",
                                "ê": "ch", "uê": "dz", "iê": "x", "uyê": "kh", "i": "s", "uy": "r", "ô": "m", "u": "b", "o": "v", "uô": "ph" },
                     coda: { m: "m", n: "n", ng: "ng", nh: "nh", c: "c", ch: "ch", t: "t", p: "b", i: "s", y: "s", u: "v", o: "v" },
@@ -149,10 +150,10 @@ class VietnameseParser {
                     split: { anh: ["ơ", "nh"], ach: ["ơ", "ch"], oanh: ["uơ", "nh"], oach: ["uơ", "ch"], ay: ["ă", "i"], au: ["ă", "u"], oay: ["oă", "i"], oau: ["oă", "u"], ao: ["a", "u"], oao: ["oa", "u"] }
                 }
             };
-            static { VietnameseParser.SIMPLIFIED.qt1 = { ...VietnameseParser.SIMPLIFIED.qt2, separate: true }; }
+            static { VietnameseParser.SIMPLIFIED.qt1 = { ...VietnameseParser.SIMPLIFIED.stack, separate: true }; }
 
             // Mixtures: the simple writing `simple`, but a rhyme whose coda is one of `chi` (a nasal: never a stop, no entering tone, no Hợp Thư) is the Chi of the table `base`
-            static HYBRID = { qt3: { base: "qatt", simple: "qt2", chi: ["m", "n"] } };
+            static HYBRID = { qt2: { base: "qatt", simple: "stack", chi: ["m", "n"] } };
 
             // Hợp Thư: the rhymes the tables lack (ong 2, ung 3, uông 4) are written with one shape, the one of the onset: the shape with the marking
             // stroke of the rhyme, a joiner, the plain shape (code of parse(): .hop, e.g. vong -> "v2,v,,0"; the onset field carries the stroke).
@@ -189,6 +190,7 @@ class VietnameseParser {
 
             // Chooses the decoding used for the "qatt" code of parse(): a name or a table.
             setDecoding(decoding) {
+                if (typeof decoding === "string" && Object.hasOwn(VietnameseParser.ALIASES, decoding)) decoding = VietnameseParser.ALIASES[decoding];
                 const own = name => typeof name === "string" && !Object.hasOwn(this.extra, name);
                 this.simple = own(decoding) && Object.hasOwn(VietnameseParser.SIMPLIFIED, decoding) ? VietnameseParser.SIMPLIFIED[decoding] : null;
                 const hybrid = own(decoding) && Object.hasOwn(VietnameseParser.HYBRID, decoding) ? VietnameseParser.HYBRID[decoding] : null;
@@ -221,7 +223,7 @@ class VietnameseParser {
             }
 
             // ---------- the reverse: QATT glyph -> Quốc Ngữ ----------
-            // The spelling of a syllable given as { onset, rhyme, coda, tone, hop } (what QattText.decode makes of a cell of QATT text; coda: the shape above the pair, only qt2, qt3):
+            // The spelling of a syllable given as { onset, rhyme, coda, tone, hop } (what QattText.decode makes of a cell of QATT text; coda: the shape above the pair, only qt2):
             // onset: shape of the onset ("_" none), rhyme: code of the rhyme glyph in the table, e.g. "c5" (no rhyme: ông), tone: 0 to 8 as in
             // the qatt code, hop: "ong", "ung", "uông" for the Hợp Thư writing (the onset shape carries the rhyme). null if there is no reading.
             toQuocNgu({ onset, rhyme, coda = "", tone = 0, hop }) {
