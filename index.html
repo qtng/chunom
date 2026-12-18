@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Qatt.org</title>
+  <title>Chunom.org</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="stylesheet" href="/chunom/vendor/bootstrap/css/bootstrap.min.css">
   <link rel="stylesheet" href="/chunom/css/site.css">
@@ -13,7 +13,7 @@
   <script defer src="/chunom/js/detail.js"></script>
   <script src="/chunom/js/navigation.js"></script>
   <script defer src="/chunom/js/parser.js"></script>
-  <script defer src="/chunom/js/qatt-text.js"></script>   <!-- the glyphs as text of a QATT font (QattText.word) -->
+  <script defer src="/chunom/js/qatt-text.js"></script>
   <script defer src="/chunom/vendor/supabase/supabase.min.js"></script>
   <script defer src="/chunom/js/supabase.js"></script>
   <script defer src="/chunom/js/login.js"></script>
@@ -77,7 +77,6 @@
         --bs-nav-link-padding-x: .6rem;
       }
     }
-    /* Lange Inhalte kappen; Klick auf den Verlauf klappt auf */
     .clip-box { position: relative; }
     .clip-box.is-clipped { max-height: var(--clip-h); overflow: hidden; }
     .clip-more {
@@ -91,7 +90,6 @@
     @media (min-width: 576px) { #shelf-teaser .works { grid-template-columns: repeat(2, 1fr); } }
     @media (min-width: 1200px) { #shelf-teaser .works { grid-template-columns: repeat(4, 1fr); } }
     .clip-more:hover { color: var(--ink); }
-    /* Öffentliche Decks im Masonry-Stil: Spalten, Karten brechen nicht um */
     .deck-masonry { column-count: 2; column-gap: .75rem; }
     @media (min-width: 576px) { .deck-masonry { column-count: 3; } }
     @media (min-width: 992px) { .deck-masonry { column-count: 4; } }
@@ -104,7 +102,7 @@
       transform: translateY(-2px);
       border-color: rgba(var(--bs-primary-rgb), 0.6) !important;
     }
-    /* Einzeln anklickbare Zeichen: box-shadow statt padding, damit nichts verrutscht */
+    /* Clickable characters: box-shadow instead of padding, so everything stays in place */
     .nom-char {
       cursor: pointer;
     }
