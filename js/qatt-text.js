@@ -4,7 +4,7 @@ QATT code -> text for the QATT fonts (code points from U+F0000, see unicode.html
   QattText.syllable("t,c5,,5")   // code of VietnameseParser.parse(...).qatt -> onset U+F009A rhyme tone, one cell
   QattText.syllable("v,,,0")     // no rhyme: the shape alone, the bare consonant (with stroke 1, "v1,,,0": ông, see parser.js HOP_THU)
   QattText.syllable("t,x,ng,1")  // the stack (qatt.org Advanced, qt2, for every coda but m, n): onset U+F009A nucleus U+F009B coda tone, all unmarked
-  QattText.syllable("~t,x,ng,1") // qt1 (qatt.org Basic): the code begins with "~": the nucleus alone when the onset is its own shape, else the onset joined to it; the coda on top (U+F009B); the tone always (8: ngang, U+F009C)
+  QattText.syllable("~t,x,ng,1") // qt1 (qatt.org Basic): the code begins with "~": the nucleus alone when the onset is its own shape, else the onset joined to it; the coda on top (U+F009B); no mark for ngang (an explicit 8 writes U+F009C)
   QattText.syllable("v2,v,,0")   // code of VietnameseParser.parse(...).hop (Hợp Thư): marked shape U+F009A plain shape
   QattText.word("tự", parser)    // Quốc Ngữ word -> text, or null if there is no glyph for it
   QattText.cells(text)           // the cells of QATT text: [{ cell, index }] (QattText.CELL is the pattern, CELL_ANY also matches every other character)
@@ -33,10 +33,10 @@ const QattText = (() => {
   };
   // the onset may carry a marking stroke too (Hợp Thư: "v2,v,,0")
   const syllable = code => {
-    if (code[0] === "~") {   // qt1: the nucleus alone when the onset is its own shape (nga = ng), else the onset joined to it (ba = b + ng in one square); the coda on top of it (combiner); the tone mark always
-      const [on, rh, cd, tn] = code.slice(1).split(","), t = TONES[+tn || 8], plain = x => /^(_|[a-z]+)$/.test(x) ? split(x) : null;
+    if (code[0] === "~") {   // qt1: the nucleus alone when the onset is its own shape (nga = ng), else the onset joined to it (ba = b + ng in one square); the coda on top of it (combiner); the tone mark, none for ngang
+      const [on, rh, cd, tn] = code.slice(1).split(","), t = TONES[+tn || 0], plain = x => /^(_|[a-z]+)$/.test(x) ? split(x) : null;
       const o = plain(on), r = plain(rh), c = cd ? plain(cd) : "";
-      return o && r && c !== null && t ? (on === rh ? "" : o + chr(JOINER - BASE)) + r + (c ? chr(COMBINER - BASE) + c : "") + chr(t) : null;
+      return o && r && c !== null ? (on === rh ? "" : o + chr(JOINER - BASE)) + r + (c ? chr(COMBINER - BASE) + c : "") + (t ? chr(t) : "") : null;
     }
     const [onset, rhyme, coda, tone] = code.split(",");
     const on = split(onset), rh = rhyme === "" ? "" : split(rhyme);   // no rhyme: the shape alone (the bare consonant, or with stroke 1 ông)
@@ -61,10 +61,9 @@ const QattText = (() => {
   };
 
   // the cells of QATT text: a letter of the block, joined or stacked letters, the tone marks after them (what the font draws as one square)
-  // qt1 (qatt.org Basic): a plain nucleus (alone, or with a plain onset joined to it), a plain coda on top of it (combiner), the tone mark always: every syllable ends with its mark
-  const PLAIN = "[" + Array.from({ length: 22 }, (_, i) => "\\u{" + (BASE + 7 * i).toString(16).toUpperCase() + "}").join("") + "]", TONE = "[\\u{F009C}-\\u{F00A3}]";
-  const SEPARATE = "(?:" + PLAIN + "\\u{F009A})?" + PLAIN + "(?:\\u{F009B}" + PLAIN + ")?" + TONE;
-  const CELL = new RegExp(SEPARATE + "|[\\u{F0000}-\\u{F0099}](?:[\\u{F009A}\\u{F009B}][\\u{F0000}-\\u{F0099}])*[\\u{F009C}-\\u{F00A3}]*", "gu");
+  // qt1 (qatt.org Basic) needs no pattern of its own: a plain nucleus (alone, or with a plain onset joined to it), a plain coda on top of it (combiner), a tone mark
+  // (none for ngang) is a cell like every other; the joiner and the combiner bind to the sign before them, so without spaces every syllable is plain to see
+  const CELL = /[\u{F0000}-\u{F0099}](?:[\u{F009A}\u{F009B}][\u{F0000}-\u{F0099}])*[\u{F009C}-\u{F00A3}]*/gu;
 
   // every character is part of some cell: the cells above, a lone joiner, combiner or tone mark, any other character on its own (cursor and Backspace of the writer)
   const CELL_ANY = new RegExp(CELL.source + "|[\\u{F009A}-\\u{F00A3}]+|[^]", "gu");
@@ -83,14 +82,14 @@ const QattText = (() => {
     const first = glyph(cps[0]);
     if (!first) return null;
     const plain = o => o < 154 && o % 7 === 0, isTone = o => TONES.indexOf(o) > 0;
-    // qt1: [onset joiner] nucleus [combiner coda] tone, all plain. A joined pair with a tone other than ngang (and a coda other than m, n) is written alike by qt2 and read
-    // the same: separate "both"; a plain sign with a tone mark alone is for the others the bare consonant with that tone (alt)
+    // qt1: [onset joiner] nucleus [combiner coda] [tone], all plain. A joined pair (with or without a coda) is written alike by the stack and read the same: separate "both"
+    // (the mark of ngang, U+F009C, of older qt1 texts only by qt1); a plain sign alone (with or without a tone mark) is for the others the bare consonant (alt)
     if (plain(cps[0])) {
       const joined = cps[1] === JOINER - BASE && cps.length > 2 && plain(cps[2]), n = joined ? 3 : 1;
       const stacked = cps[n] === COMBINER - BASE && plain(cps[n + 1]), k = stacked ? n + 2 : n;
-      if (isTone(cps[k]) && cps.length === k + 1) {
-        const shape = o => SHAPES[o / 7], tone = TONES.indexOf(cps[k]), coda = stacked ? shape(cps[n + 1]) : null;
-        const parts = { onset: shape(cps[0]), rhyme: shape(cps[n - 1]), tone, separate: joined && tone !== 8 && coda !== "m" && coda !== "n" ? "both" : true };
+      if (cps.length === k || (isTone(cps[k]) && cps.length === k + 1)) {
+        const shape = o => SHAPES[o / 7], tone = cps.length === k ? 0 : TONES.indexOf(cps[k]), coda = stacked ? shape(cps[n + 1]) : null;
+        const parts = { onset: shape(cps[0]), rhyme: shape(cps[n - 1]), tone, separate: joined && tone !== 8 ? "both" : true };
         if (coda) parts.coda = coda;
         if (!joined && !coda) parts.alt = { onset: shape(cps[0]), rhyme: "", tone };
         return parts;
