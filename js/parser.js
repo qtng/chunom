@@ -139,8 +139,8 @@ class VietnameseParser {
             // (written with the onset shapes; p with b, i/y with s, u/o with v). No Hợp Thư; c, ch, t, p take sắc and nặng (no entering tones).
             // stack (an inner name, offered nowhere; until 2026-12-18 qt2 "Intermediate", until 2026-12-16 qa1, until 2026-12-12 qa3, before 2026-12-11 qath "Tham Thư"): onset J nucleus C coda (the coda above the pair); without a coda onset J nucleus.
             // Code of parse(): "onset,nucleus,coda,tone", e.g. tiếng -> "t,x,ng,1". qt2 (qatt.org Advanced, HYBRID; until 2026-12-18 qt3, until 2026-12-16 qa2) is the stack, but the rhymes with the coda m or n are the Chi of the table qatt.
-            // qt1 (qatt.org Basic, since 2026-12-16; 2026-12-18 the form below): the same parts; the nucleus alone when the onset is its own shape (nga), else the onset joined to it (ba),
-            // the tone mark always (ngang: U+F009C, tone 8), the coda plain after it (no stack). Its code begins with "~" ("~t,x,ng,1", "~t,ng,,8"), the one thing QattText.syllable looks at.
+            // qt1 (qatt.org Basic, since 2026-12-16; 2026-12-18 the onset joined, 2026-12-19 the coda on top): the same parts; the nucleus alone when the onset is its own shape (nga), else the onset joined to it (ba),
+            // the tone mark always (ngang: U+F009C, tone 8), the coda on top of the nucleus (combiner, as the stack). Its code begins with "~" ("~t,x,ng,1", "~t,ng,,8"), the one thing QattText.syllable looks at.
             static SIMPLIFIED = {
                 stack: {
                     nucleus: { "ơ": "l", "uơ": "z", "a": "ng", "oa": "h", "e": "g", "oe": "c", "ư": "tr", "ươ": "d", "â": "n", "uâ": "t", "ă": "th", "oă": "nh",
