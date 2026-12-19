@@ -90,7 +90,7 @@ class VietnameseParser {
                         ["ao", "ang", "an", "ai", "am", "a"],
                         ["oao", "oang", "oan", "oai", "oam", "oa"],
                         ["eo", "eng", "en", "", "em", "e"],
-                        ["oeo", "oeng", "oen", "", "", "oe"],
+                        ["oeo", "oeng", "oen", "", "oem", "oe"],
                         ["ưu", "ưng", "ưi", "ưn", "ưm", "ư"],
                         ["ươu", "ương", "ươi", "ươn", "ươm", "ươ"],
                         ["âu", "âng", "ây", "ân", "âm", ""],
