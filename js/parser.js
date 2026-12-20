@@ -138,7 +138,7 @@ class VietnameseParser {
             // the Cán of the nucleus (the row of the rhyme in the style guide; â, uâ, ă, oă the rows NONG, TONG, THONG, NHONG) and the Cán of the coda
             // (written with the onset shapes; p with b, i/y with s, u/o with v). No Hợp Thư; c, ch, t, p take sắc and nặng (no entering tones).
             // stack (an inner name, offered nowhere; until 2026-12-18 qt2 "Intermediate", until 2026-12-16 qa1, until 2026-12-12 qa3, before 2026-12-11 qath "Tham Thư"): onset J nucleus C coda (the coda above the pair); without a coda onset J nucleus.
-            // Code of parse(): "onset,nucleus,coda,tone", e.g. tiếng -> "t,x,ng,1". qt2 (qatt.org Advanced, HYBRID; until 2026-12-18 qt3, until 2026-12-16 qa2) is the stack, but the rhymes with the coda m or n are the Chi of the table qatt.
+            // Code of parse(): "onset,nucleus,coda,tone", e.g. tiếng -> "t,x,ng,1". qt2 (qatt.org Advanced, HYBRID; until 2026-12-18 qt3, until 2026-12-16 qa2) is the stack, but the rhymes with the coda m or n are the Chi of the table qatt; as in qt1 a syllable whose onset is the nucleus's sign is the nucleus alone (lơ = l, code "~l,l,,0").
             // qt1 (qatt.org Basic, since 2026-12-16; 2026-12-18 the onset joined, 2026-12-19 the coda on top): the same parts; the nucleus alone when the onset is its own shape (nga), else the onset joined to it (ba),
             // the coda on top of the nucleus (combiner, as the stack), the tone mark (none for ngang since 2026-12-19: the joiner and the combiner show where a syllable ends). Its code begins with "~" ("~t,x,ng,1", "~t,ng,,0"), the one thing QattText.syllable looks at.
             static SIMPLIFIED = {
@@ -477,11 +477,14 @@ class VietnameseParser {
                 return mark > 1 ? [shape + mark, shape, "", tone].join(",") : [shape + mark, "", "", tone].join(",");   // ông: the form with stroke 1 alone
             }
 
+            // a code of the simple writing whose onset is the nucleus's own sign (lơ "l,l,,0", ngang "ng,ng,ng,0"): written with the nucleus alone
+            static _own(code) { const [on, nu] = code.split(","); return on === nu; }
+
             // .qatt and .hop of parse(): the table, the simple writing, or the mixture (the simple writing, but the Chi of the table where the coda is one of its chi)
             _codes(res, spelling) {
                 if (this.simple) {
                     const code = this._simpleCode(res, spelling);
-                    return { qatt: code && this.simple.separate ? "~" + code : code, hop: null };   // qt1: marked with "~" (the nucleus alone when it is the onset's own sign)
+                    return { qatt: code && (this.simple.separate || VietnameseParser._own(code)) ? "~" + code : code, hop: null };   // qt1, and the stack where the onset is the nucleus's own sign: marked with "~" (the nucleus alone)
                 }
                 if (this.hybrid) {
                     const code = this._simpleCode(res, spelling), coda = code && code.split(",")[2];
@@ -489,7 +492,7 @@ class VietnameseParser {
                         const chi = this._qattCode(res, spelling);
                         if (chi && /\d,,[0-5]$/.test(chi)) return { qatt: chi, hop: null };   // a Chi of the table (a marked rhyme, no entering tone); else the simple writing
                     }
-                    return { qatt: code, hop: null };
+                    return { qatt: code && VietnameseParser._own(code) ? "~" + code : code, hop: null };   // lơ, nga, ngang: the nucleus alone (as qt1)
                 }
                 return { qatt: this._qattCode(res, spelling), hop: this._hopCode(res, spelling) };
             }

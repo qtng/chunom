@@ -4,7 +4,7 @@ QATT code -> text for the QATT fonts (code points from U+F0000, see unicode.html
   QattText.syllable("t,c5,,5")   // code of VietnameseParser.parse(...).qatt -> onset U+F009A rhyme tone, one cell
   QattText.syllable("v,,,0")     // no rhyme: the shape alone, the bare consonant (with stroke 1, "v1,,,0": ông, see parser.js HOP_THU)
   QattText.syllable("t,x,ng,1")  // the stack (qatt.org Advanced, qt2, for every coda but m, n): onset U+F009A nucleus U+F009B coda tone, all unmarked
-  QattText.syllable("~t,x,ng,1") // qt1 (qatt.org Basic): the code begins with "~": the nucleus alone when the onset is its own shape, else the onset joined to it; the coda on top (U+F009B); no mark for ngang (an explicit 8 writes U+F009C)
+  QattText.syllable("~t,x,ng,1") // qt1 (qatt.org Basic): the code begins with "~": the nucleus alone when the onset is its own shape, else the onset joined to it; the coda on top (U+F009B); no mark for ngang (an explicit 8 writes U+F009C); qt2 and the stack mark so only a syllable whose onset is the nucleus's sign ("~l,l,,0" lơ: the sign alone)
   QattText.syllable("v2,v,,0")   // code of VietnameseParser.parse(...).hop (Hợp Thư): marked shape U+F009A plain shape
   QattText.word("tự", parser)    // Quốc Ngữ word -> text, or null if there is no glyph for it
   QattText.cells(text)           // the cells of QATT text: [{ cell, index }] (QattText.CELL is the pattern, CELL_ANY also matches every other character)
@@ -33,7 +33,7 @@ const QattText = (() => {
   };
   // the onset may carry a marking stroke too (Hợp Thư: "v2,v,,0")
   const syllable = code => {
-    if (code[0] === "~") {   // qt1: the nucleus alone when the onset is its own shape (nga = ng), else the onset joined to it (ba = b + ng in one square); the coda on top of it (combiner); the tone mark, none for ngang
+    if (code[0] === "~") {   // qt1 (qt2, the stack: lơ, ngang): the nucleus alone when the onset is its own shape (nga = ng), else the onset joined to it (ba = b + ng in one square); the coda on top of it (combiner); the tone mark, none for ngang
       const [on, rh, cd, tn] = code.slice(1).split(","), t = TONES[+tn || 0], plain = x => /^(_|[a-z]+)$/.test(x) ? split(x) : null;
       const o = plain(on), r = plain(rh), c = cd ? plain(cd) : "";
       return o && r && c !== null ? (on === rh ? "" : o + chr(JOINER - BASE)) + r + (c ? chr(COMBINER - BASE) + c : "") + (t ? chr(t) : "") : null;
@@ -118,8 +118,9 @@ const QattText = (() => {
   // The Quốc Ngữ reading of a cell with the tables of the parser's decoding (parser.toQuocNgu), "?" if there is none.
   const reading = (cell, parser) => {
     const parts = parser && decode(cell);
-    const qt1 = !!(parser && parser.simple && parser.simple.separate);
-    if (parts && parts.separate !== "both" && !!parts.separate !== qt1) return parts.alt && !qt1 ? parser.toQuocNgu(parts.alt) || "?" : "?";   // qt1 text is read by qt1 only (the others by theirs)
+    const qt1 = !!(parser && parser.simple && parser.simple.separate), simple = !!(parser && (parser.simple || parser.hybrid));
+    // a plain sign alone (lơ, ngang) is a syllable for qt1, qt2 and the stack, the bare consonant for the tables; the other cells (Chi, Hợp Thư) are not read by qt1
+    if (parts && parts.separate !== "both" && (parts.separate ? !simple : qt1)) return parts.alt && !simple ? parser.toQuocNgu(parts.alt) || "?" : "?";
     const { separate, alt, ...p } = parts || {};
     return (parts && parser.toQuocNgu(p)) || "?";
   };
