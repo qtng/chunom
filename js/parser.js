@@ -146,8 +146,8 @@ class VietnameseParser {
                     nucleus: { "ơ": "l", "uơ": "z", "a": "ng", "oa": "h", "e": "g", "oe": "c", "ư": "tr", "ươ": "d", "â": "n", "uâ": "t", "ă": "th", "oă": "nh",
                                "ê": "ch", "uê": "dz", "iê": "x", "uyê": "kh", "i": "s", "uy": "r", "ô": "m", "u": "b", "o": "v", "uô": "ph" },
                     coda: { m: "m", n: "n", ng: "ng", nh: "nh", c: "c", ch: "ch", t: "t", p: "b", i: "s", y: "s", u: "v", o: "v" },
-                    // rhymes that do not split by their letters (anh, ach as in the style guide: ơ + nh, ơ + ch; ay, au: ă + i, ă + u; ao: a + u)
-                    split: { anh: ["ơ", "nh"], ach: ["ơ", "ch"], oanh: ["uơ", "nh"], oach: ["uơ", "ch"], ay: ["ă", "i"], au: ["ă", "u"], oay: ["oă", "i"], oau: ["oă", "u"], ao: ["a", "u"], oao: ["oa", "u"] }
+                    // rhymes that do not split by their letters (the short a is ă: anh, ach = ă + nh, ă + ch (until 2026-12-20 ơ + nh, ơ + ch: still read), ay, au = ă + i, ă + u; ao: a + u)
+                    split: { anh: ["ă", "nh"], ach: ["ă", "ch"], oanh: ["oă", "nh"], oach: ["oă", "ch"], ay: ["ă", "i"], au: ["ă", "u"], oay: ["oă", "i"], oau: ["oă", "u"], ao: ["a", "u"], oao: ["oa", "u"] }
                 }
             };
             static { VietnameseParser.SIMPLIFIED.qt1 = { ...VietnameseParser.SIMPLIFIED.stack, separate: true }; }
@@ -272,7 +272,7 @@ class VietnameseParser {
                 if (c === "i" && /(â|ă)$/.test(nucleus)) c = "y";   // ây, ay, uây, oay
                 if (c === "u" && /^(o?a|o?e)$/.test(nucleus)) c = "o";   // ao, oao, eo, oeo
                 let rh = nucleus + c;
-                const SPELL = { "ơnh": "anh", "ơch": "ach", "uơnh": "oanh", "uơch": "oach", "ăy": "ay", "oăy": "oay", "ău": "au", "oău": "oau" };
+                const SPELL = { "ănh": "anh", "ăch": "ach", "oănh": "oanh", "oăch": "oach", "ơnh": "anh", "ơch": "ach", "uơnh": "oanh", "uơch": "oach", "ăy": "ay", "oăy": "oay", "ău": "au", "oău": "oau" };
                 if (rh in SPELL) rh = SPELL[rh];
                 const OPEN = { "iê": "ia", "uyê": "uya", "uô": "ua", "ươ": "ưa" };   // the diphthongs without a coda are written open
                 if (rh in OPEN) rh = OPEN[rh];
