@@ -286,7 +286,7 @@ class ChunomDetail {
     return link;
   }
 
-  /** The pages of further dictionaries per character (cdn.qatt.org/dict/dict-refs.json, loaded once): { dictionary: { glyph: [pages] } }; {} when it cannot
+  /** The pages of further dictionaries per character (cdn.qatt.org/dict/dict-refs.json, loaded once): { dictionary: { glyph: [[reading, page]] } }; {} when it cannot
    *  be loaded. */
   static loadRefs() {
     return ChunomDetail.#refs ??= fetch(`${CDN_DICT}dict-refs.json`).then(r => r.ok ? r.json() : {}).catch(() => ({}));
@@ -1084,17 +1084,19 @@ class ChunomDetail {
     // the glyph framed (#<page>@x0,y0,x1,y1). A glyph B of "A et B" has the frame of A: it is linked, but not cut from the scan.
     const bonetBox = el('div', { className: 'bonet-box', hidden: true });
     const variantsBox = el('div', { className: 'variants-box d-flex flex-column gap-2', hidden: true });
-    // the pages of further dictionaries (DICTIONARIES): a line each, the name and a link per page
+    // the pages of further dictionaries (DICTIONARIES): the name, below it every reading of the book as a link to its page
     const refsBox = el('div', { className: 'refs-box d-flex flex-column gap-1', hidden: true });
     if (hex) ChunomDetail.loadRefs().then(refs => {
       if (this.currentNom !== mainNom) return;
       const vi = (typeof Lang !== 'undefined' ? Lang.current : document.documentElement.lang) === 'vi';
       const lines = Object.entries(DICTIONARIES).flatMap(([key, { name, url }]) => {
-        const pages = refs[key]?.[mainNom];
-        return !pages ? [] : el('div', {},
-          el('span', { className: 'small text-secondary me-2', lang: 'vi', textContent: name }),
-          ...pages.map(page => el('a', { className: 'text-reset text-nowrap me-2', href: url(page), target: '_blank', rel: 'noopener' },
-            `${vi ? 'tr.' : 'p.'} ${page} `, el('i', { className: 'bi bi-box-arrow-up-right small' }))));
+        const places = refs[key]?.[mainNom];   // [[reading, page], …] (a file of before: [page, …])
+        if (!places) return [];
+        const links = places.flatMap((place, i) => {
+          const [reading, page] = Array.isArray(place) ? place : ['', place], where = `${vi ? 'tr.' : 'p.'} ${page}`;
+          return [i ? ', ' : '', el('a', { className: 'text-reset', href: url(page), target: '_blank', rel: 'noopener', title: `${name}, ${where}`, textContent: reading || where })];
+        });
+        return el('div', {}, el('div', { className: 'small text-secondary', lang: 'vi', textContent: name }), el('div', { lang: 'vi' }, ...links.filter(Boolean)));
       });
       refsBox.hidden = !lines.length;
       refsBox.replaceChildren(...lines);
