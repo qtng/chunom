@@ -19,6 +19,17 @@ main.catalog-wide { max-width: 76rem; }
 .iiif-stage img { display: inline-block; max-width: none; user-select: none; -webkit-user-drag: none; }
 .iiif-stage.zoomed { cursor: grab; text-align: left; }
 .iiif-stage.dragging { cursor: grabbing; }
+/* a page that is still coming: its thumbnail, blurred, and a ring with the page number */
+.iiif-stage img { background-size: 100% 100%; }
+.iiif-stage img.is-loading { filter: blur(2px); }
+.iiif-loading { position: absolute; top: min(45%, 9rem); left: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: .5rem; white-space: nowrap; padding: .45rem .9rem; border-radius: 2rem; background: rgba(60, 64, 70, .92); color: #fff; font-size: .9rem; pointer-events: none; }
+.iiif-loading[hidden] { display: none; }
+/* swiping on a phone (js/iiif-viewer.js, swipe): the pills at the edges show the target page, as in the reader */
+.iiif-stage:not(.zoomed) { touch-action: pan-y pinch-zoom; }
+.iiif-swipe { position: fixed; top: 50%; z-index: 1010; display: flex; align-items: center; gap: .35rem; padding: .55rem .8rem; border-radius: 2rem; background: rgba(60, 64, 70, .92); color: #fff; font-size: .95rem; font-variant-numeric: tabular-nums; box-shadow: 0 2px 10px rgba(0, 0, 0, .5); pointer-events: none; opacity: 0; transform: translateY(-50%); }
+.iiif-swipe-prev { left: 8px; }
+.iiif-swipe-next { right: 8px; flex-direction: row-reverse; }
+.iiif-swipe.is-ready { background: #198754; }
 .iiif-message { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; margin: 0; padding: 2rem; color: var(--muted, currentColor); }
 .iiif-thumbs { display: flex; gap: .4rem; overflow-x: auto; padding: .5rem .1rem .2rem; }
 .iiif-thumbs button { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: .1rem; padding: .2rem; border: 2px solid transparent; border-radius: .35rem; background: none; font-size: .7rem; color: var(--muted, currentColor); }

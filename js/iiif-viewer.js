@@ -1,6 +1,8 @@
 // A small IIIF viewer without libraries: reads a IIIF Presentation manifest (version 2 or 3) and shows
 // one page at a time, with thumbnails, page number, zoom and panning. The images come from the IIIF Image API
-// of the library in the size that is needed (sharper when zooming in).
+// of the library in the size that is needed (sharper when zooming in). While a page comes from the library (some are slow), its
+// thumbnail stands in its place, blurred, with a loading ring; the pages before and after are fetched ahead; on a phone a swipe turns
+// the page (not while zoomed).
 //   const v = new IIIFViewer(sectionElement, { onPage: n => … });
 //   await v.load(manifestUrl, startPage);   // pages count from 1
 // The markup is in catalog/view.html (data-act buttons, data-role parts).
@@ -8,6 +10,7 @@
   "use strict";
   const t = (en, vi) => (window.Lang ? Lang.t(en, vi) : en);
   const ZOOMS = [1, 1.5, 2, 3, 4, 6];
+  const BLANK = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
   function first(x) { return Array.isArray(x) ? x[0] : x; }
   function label(l) {
@@ -81,6 +84,14 @@
       this.pages = [];
       this.index = 0;
       this.zoom = 0;   // index into ZOOMS; 1 = the page fits the width of the stage
+      this.shown = null;   // the page whose sharp image is in place
+      this.fetched = new Map();   // url -> Image: the current page and its neighbours
+      this.loader = document.createElement("div");
+      this.loader.className = "iiif-loading";
+      this.loader.setAttribute("role", "status");
+      this.loader.hidden = true;
+      this.loader.append(Object.assign(document.createElement("span"), { className: "spinner-border spinner-border-sm" }), document.createElement("span"));
+      this.stage.append(this.loader);
       this.bind();
     }
 
@@ -121,11 +132,71 @@
         const fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
         this.setZoom(this.zoom + 1, fx, fy);
       });
+      this.swipe();
       let resizeTimer;
       window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => this.show(), 200); });
     }
 
+    // swiping turns the page, as in the reader: the page follows the finger, a pill at the edge shows the target page,
+    // released after 80px it turns. A finger to the left = the next page. Only a clearly horizontal drag of an unzoomed page counts.
+    swipe() {
+      const COMMIT = 80;
+      const hint = side => {
+        const h = document.createElement("div");
+        h.className = `iiif-swipe iiif-swipe-${side}`;
+        h.setAttribute("aria-hidden", "true");
+        h.append(Object.assign(document.createElement("i"), { className: `bi bi-chevron-${side === "prev" ? "left" : "right"}` }), document.createElement("span"));
+        document.body.append(h);
+        return h;
+      };
+      const hints = [[hint("prev"), -1], [hint("next"), 1]];
+      let drag = null;
+      const valid = i => i >= 0 && i < this.pages.length;
+      const reset = () => {
+        hints.forEach(([h]) => { h.style.opacity = 0; h.classList.remove("is-ready"); });
+        this.img.style.transition = "transform .2s ease-out";
+        this.img.style.transform = "";
+      };
+      this.stage.addEventListener("touchstart", e => {
+        drag = null;
+        if (this.zoom !== 0 || e.touches.length !== 1 || (window.visualViewport && visualViewport.scale > 1.15)) return;
+        drag = { x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, h: null };
+      }, { passive: true });
+      this.stage.addEventListener("touchmove", e => {
+        if (!drag) return;
+        if (e.touches.length !== 1) { drag = null; reset(); return; }
+        const dx = e.touches[0].clientX - drag.x, dy = e.touches[0].clientY - drag.y;
+        if (drag.h == null && Math.hypot(dx, dy) > 10) drag.h = Math.abs(dx) > Math.abs(dy) * 1.5;
+        if (!drag.h) return;
+        drag.dx = dx;
+        const dir = dx < 0 ? 1 : -1, ok = valid(this.index + dir);
+        this.img.style.transition = "none";
+        this.img.style.transform = `translateX(${dx * (ok ? .6 : .2)}px)`;
+        for (const [h, side] of hints) {
+          const on = ok && side === dir;
+          h.style.opacity = on ? Math.min(1, Math.abs(dx) / COMMIT) : 0;
+          h.classList.toggle("is-ready", on && Math.abs(dx) >= COMMIT);
+          if (on) h.lastChild.textContent = `${t("p.", "tr.")} ${this.index + dir + 1}`;
+        }
+      }, { passive: true });
+      const end = cancelled => {
+        if (!drag) return;
+        const { dx, h } = drag;
+        drag = null;
+        if (!h) return;
+        reset();
+        const dir = dx < 0 ? 1 : -1;
+        if (!cancelled && Math.abs(dx) >= COMMIT && valid(this.index + dir)) {
+          this.img.style.transition = "";
+          this.go(this.index + dir);
+        }
+      };
+      this.stage.addEventListener("touchend", () => end(false), { passive: true });
+      this.stage.addEventListener("touchcancel", () => end(true), { passive: true });
+    }
+
     message(text) {
+      if (text) this.loading(false);
       const m = this.part("message");
       m.hidden = !text;
       m.textContent = text || "";
@@ -134,6 +205,8 @@
 
     async load(manifestUrl, start = 1) {
       this.pages = [];
+      this.shown = null;
+      this.fetched.clear();
       this.part("thumbs").replaceChildren();
       this.part("total").textContent = "–";
       this.message(t("Loading the pages …", "Đang tải các trang …"));
@@ -214,29 +287,82 @@
       const page = this.pages[this.index];
       if (!page) return;
       this.message("");
+      const { w, h, url: src } = this.size(page);
+      this.img.style.width = `${w}px`;
+      this.img.style.height = `${h}px`;
+      this.stage.classList.toggle("zoomed", this.zoom > 0);
+      if (this.img.dataset.src === src) return;
+      this.img.dataset.src = src;
+      this.img.alt = t(`Page ${this.index + 1}`, `Trang ${this.index + 1}`);
+      const pre = this.fetch(src);
+      const done = () => {
+        if (this.img.dataset.src !== src) return;
+        this.shown = page;
+        this.img.src = src;
+        this.img.style.backgroundImage = "";
+        this.loading(false);
+        this.ahead();
+      };
+      const failed = () => {
+        if (this.img.dataset.src !== src) return;
+        this.fetched.delete(src);
+        this.img.style.backgroundImage = "";
+        this.loading(false);
+        if (page.service && page.image && src !== page.image) { this.img.dataset.src = page.image; this.img.src = page.image; }
+        else this.message(t("This page could not be loaded.", "Không tải được trang này."));
+      };
+      if (pre.complete && pre.naturalWidth) return done();
+      // another page: its thumbnail in its place until the sharp image is there (a sharper image of the same page replaces it quietly)
+      if (this.shown !== page) {
+        this.shown = null;
+        this.img.src = BLANK;
+        this.img.style.backgroundImage = `url("${imageUrl(page, 90)}")`;
+      }
+      this.loading(this.shown !== page);
+      pre.addEventListener("load", done);
+      pre.addEventListener("error", failed);
+    }
+
+    // the size of a page on the stage and the image to ask for
+    size(page) {
       const stageW = this.stage.clientWidth - 2;
       const stageH = Math.max(this.stage.clientHeight - 2, 300);
       const ratio = page.width && page.height ? page.width / page.height : 0.7;
       // fit: the whole page is visible; zooming makes it wider than the stage
       const fitW = Math.min(stageW, stageH * ratio);
       const w = Math.round(this.zoom === 0 ? fitW : stageW * ZOOMS[this.zoom]);
-      this.img.style.width = `${w}px`;
-      this.img.style.height = `${Math.round(w / ratio)}px`;
-      this.stage.classList.toggle("zoomed", this.zoom > 0);
       // ask the server for the pixels the screen needs, in steps of 400 so the browser can reuse them
       const need = Math.ceil((w * (window.devicePixelRatio || 1)) / 400) * 400;
-      const src = imageUrl(page, need);
-      if (this.img.dataset.src === src) return;
-      this.img.dataset.src = src;
-      this.img.alt = t(`Page ${this.index + 1}`, `Trang ${this.index + 1}`);
-      const pre = new Image();
-      pre.onload = () => { if (this.img.dataset.src === src) this.img.src = src; };
-      pre.onerror = () => {
-        if (this.img.dataset.src !== src) return;
-        if (page.service && page.image && src !== page.image) { this.img.dataset.src = page.image; this.img.src = page.image; }
-        else this.message(t("This page could not be loaded.", "Không tải được trang này."));
-      };
-      pre.src = src;
+      return { w, h: Math.round(w / ratio), url: imageUrl(page, need) };
+    }
+
+    fetch(url) {
+      let im = this.fetched.get(url);
+      if (!im || (im.complete && !im.naturalWidth)) {   // none yet, or one that failed
+        im = new Image();
+        im.src = url;
+        this.fetched.set(url, im);
+      }
+      return im;
+    }
+
+    // the next page and the one before, so that turning is fast; only unzoomed
+    ahead() {
+      if (this.zoom !== 0) return;
+      const keep = [this.index, this.index + 1, this.index - 1].map(i => this.pages[i]).filter(Boolean).map(p => this.size(p).url);
+      for (const [url, im] of this.fetched) {
+        if (keep.includes(url)) continue;
+        if (!im.complete) im.src = "";   // left behind while turning on: stop the download
+        this.fetched.delete(url);
+      }
+      keep.forEach(url => this.fetch(url));
+    }
+
+    loading(on) {
+      this.loader.hidden = !on;
+      this.img.classList.toggle("is-loading", on);
+      this.stage.setAttribute("aria-busy", on ? "true" : "false");
+      if (on) this.loader.lastChild.textContent = t(`Loading page ${this.index + 1} …`, `Đang tải trang ${this.index + 1} …`);
     }
   }
 
