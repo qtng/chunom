@@ -362,8 +362,8 @@ class ChunomDetail {
   }
 
   /** The meaning of a compound for a list (popup and search): its senses in the language of the page (else the other), without a leading "(…)",
-   *  each part once (the sources often say the same), at most four; '' without meanings. */
-  static compoundBrief(m) {
+   *  each part once (the sources often say the same), at most `max` of them (search: four, popup: all); '' without meanings. */
+  static compoundBrief(m, max = 4) {
     if (!m) return '';
     const vi = (typeof Lang !== 'undefined' ? Lang.current : document.documentElement.lang) === 'vi';
     const list = (vi ? m.vi || m.en : m.en || m.vi) || [];
@@ -374,7 +374,7 @@ class ChunomDetail {
       const k = t.toLowerCase().replace(/^to /, '').replace(/[\s,]+/g, ' ');
       if (t && !seen.has(k)) { seen.add(k); parts.push(t); }
     }
-    return parts.slice(0, 4).join('; ');
+    return parts.slice(0, max).join('; ');
   }
 
   static loadScript(src, ready) {
@@ -928,7 +928,7 @@ class ChunomDetail {
     }
     box.hidden = !words.length;
     if (!words.length) return box.replaceChildren();
-    // the compounds with meanings (checked by AI) as rows, glyph, reading and the first senses in the language of the page (else the other)
+    // the compounds with meanings (checked by AI) as rows, glyph, reading and the senses in the language of the page (else the other)
     const vi = (typeof Lang !== 'undefined' ? Lang.current : document.documentElement.lang) === 'vi';
     // the order (the owner, 2026-12-06): the entries of the dictionary entries above (by rank), then these by the alphabet
     const abc = new Intl.Collator('vi');
@@ -936,12 +936,12 @@ class ChunomDetail {
     const rest = words.filter(w => !meanings[`${w.glyph}|${w.reading}`]);
     // they go into the list of the entries of the dictionary entries, in the same look (after them: they have no rank)
     const item = w => {
-      const senses = ChunomDetail.compoundBrief(meanings[`${w.glyph}|${w.reading}`]);
+      const senses = ChunomDetail.compoundBrief(meanings[`${w.glyph}|${w.reading}`], Infinity);
       const it = el('div', { className: 'list-group-item list-group-item-action py-3 px-0 cp-entry' },
         el('div', { className: 'd-flex align-items-center justify-content-between mb-1' },
           el('div', { className: 'd-flex align-items-center flex-wrap' }, this.entryNom(w.glyph, w.reading), this.reading(w.reading))),
         el('div', { className: 'd-flex justify-content-between align-items-center w-100' },
-          el('div', { className: 'text-secondary small text-truncate flex-grow-1', textContent: senses })));
+          el('div', { className: 'text-secondary small flex-grow-1', textContent: senses })));
       this.makeActivatable(it, () => this.showDetails(null, w.glyph, [w.reading, w.glyph, senses]));
       return it;
     };
@@ -1165,7 +1165,7 @@ class ChunomDetail {
               this.reading(r[0])),
             ChunomDetail.editLink(r[1], r[0].trim())),
           el('div', { className: 'd-flex justify-content-between align-items-center w-100' },
-            el('div', { className: 'text-secondary small text-truncate flex-grow-1', textContent: r[2] || 'No description' }),
+            el('div', { className: 'text-secondary small flex-grow-1', textContent: r[2] || 'No description' }),
             r[5] && el('span', { className: 'badge badge-rank ms-2', textContent: `#${r[5]}` })));
         // Zeilen anderer Einträge (Komposita) öffnen deren Details
         if (r[1] !== mainNom) this.makeActivatable(item, () => this.showDetails(r[5], r[1], r));
