@@ -1,5 +1,5 @@
 /*
-The detail popup of a character (readings, glyphs, related characters, the pages in the Bonet dictionary (dict/data/bonet-checked.json.sealed), the "Add to deck" button), shared by the pages of chunom.org.
+The detail popup of a character (readings, glyphs, related characters, the pages in the Bonet dictionary (dict/data/bonet-checked.json.sealed), the pages in further dictionaries (dict-refs.json), the "Add to deck" button), shared by the pages of chunom.org.
 
   <script src="…/chunom/js/detail.js"></script>       the popup builds itself when it is first opened
   ChunomDetail.open('生日');                              opens it (loads the dictionary and Bootstrap on demand)
@@ -22,6 +22,10 @@ const adminSession = () => {
   try { const s = JSON.parse(localStorage.getItem('sb-kfgqhhmdzboszpwsqkxt-auth-token')); return s?.user?.app_metadata?.is_admin === true ? s : null; } catch { return null; }
 };
 const BONET_OFFSET = 39, BONET_WIDTH = 1422;   // as in dict/dictionaries.js: image number = page + offset; the boxes of bonet-checked.json are in pixels of a page 1422 wide
+// the dictionaries whose page of a character is shown as a link (no picture of the page): key of dict-refs.json (the sync, from the database) -> name and address
+const DICTIONARIES = {
+  gdnhv: { name: 'Giúp đọc Nôm và Hán Việt', url: page => `https://archive.org/details/giupdocnomvahanviet/page/${page}/mode/1up` },
+};
 // the reader of the sealed data files (Bonet), js/sealed.js (navigation.js loads it); claimed now, while this script runs; null without it
 const SEALED = (() => { try { return window.Sealed ? Sealed.claim() : null; } catch { return null; } })();
 const sealedJson = url => SEALED ? SEALED.json(url).catch(() => ({})) : Promise.resolve({});
@@ -104,7 +108,7 @@ const STYLE = `
 #detailModal .compounds .cp .n { font-family: var(--font-cjk, "Pen"), serif; margin-right: .35em; }
 #detailModal .compounds .cp-more { border: 0; background: none; padding: 0 .2rem; color: var(--bs-secondary-color); text-decoration: underline dotted; }
 #detailModal .bonet-box { display: flex; align-items: center; gap: .75rem; }
-#detailModal .bonet-box a:hover { color: var(--dm-cinnabar) !important; }
+#detailModal .bonet-box a:hover, #detailModal .refs-box a:hover { color: var(--dm-cinnabar) !important; }
 #detailModal .variants-box .v-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(4rem, 1fr)); gap: .4rem; }
 #detailModal .variants-box .v-item { display: flex; flex-direction: column; align-items: center; min-width: 0; background: none; border: 0; padding: .1rem; color: inherit; }
 #detailModal .variants-box .v-more { grid-column: 1 / -1; justify-self: start; }
@@ -169,6 +173,7 @@ class ChunomDetail {
   static #data;
   static #audio;
   static #bonet;
+  static #refs;
   static #bonetNew;
   static #meanings;
   static #csv;
@@ -279,6 +284,12 @@ class ChunomDetail {
       el('i', { className: 'bi bi-pencil', 'aria-hidden': 'true' }));
     link.addEventListener('click', e => e.stopPropagation());   // not the row below it
     return link;
+  }
+
+  /** The pages of further dictionaries per character (cdn.qatt.org/dict/dict-refs.json, loaded once): { dictionary: { glyph: [pages] } }; {} when it cannot
+   *  be loaded. */
+  static loadRefs() {
+    return ChunomDetail.#refs ??= fetch(`${CDN_DICT}dict-refs.json`).then(r => r.ok ? r.json() : {}).catch(() => ({}));
   }
 
   /** The places of the Bonet dictionary (dict/data/bonet-checked.json.sealed, loaded once): every frame on the scan with its character and reading, all
@@ -1073,6 +1084,21 @@ class ChunomDetail {
     // the glyph framed (#<page>@x0,y0,x1,y1). A glyph B of "A et B" has the frame of A: it is linked, but not cut from the scan.
     const bonetBox = el('div', { className: 'bonet-box', hidden: true });
     const variantsBox = el('div', { className: 'variants-box d-flex flex-column gap-2', hidden: true });
+    // the pages of further dictionaries (DICTIONARIES): a line each, the name and a link per page
+    const refsBox = el('div', { className: 'refs-box d-flex flex-column gap-1', hidden: true });
+    if (hex) ChunomDetail.loadRefs().then(refs => {
+      if (this.currentNom !== mainNom) return;
+      const vi = (typeof Lang !== 'undefined' ? Lang.current : document.documentElement.lang) === 'vi';
+      const lines = Object.entries(DICTIONARIES).flatMap(([key, { name, url }]) => {
+        const pages = refs[key]?.[mainNom];
+        return !pages ? [] : el('div', {},
+          el('span', { className: 'small text-secondary me-2', lang: 'vi', textContent: name }),
+          ...pages.map(page => el('a', { className: 'text-reset text-nowrap me-2', href: url(page), target: '_blank', rel: 'noopener' },
+            `${vi ? 'tr.' : 'p.'} ${page} `, el('i', { className: 'bi bi-box-arrow-up-right small' }))));
+      });
+      refsBox.hidden = !lines.length;
+      refsBox.replaceChildren(...lines);
+    });
     const bonet = hex ? ChunomDetail.loadBonet() : Promise.resolve({});
     bonet.then(({ index = {}, readings: bonetReadings = {}, et = {} }) => {
       if (this.currentNom !== mainNom) return;
@@ -1124,7 +1150,7 @@ class ChunomDetail {
           glyphBox,
           this.relatedBox),
         el('div', { className: 'flex-grow-1' }, head, meta)),
-      el('div', { className: 'px-2 mb-3 d-flex flex-column gap-3' }, others, bonetBox, variantsBox),
+      el('div', { className: 'px-2 mb-3 d-flex flex-column gap-3' }, others, bonetBox, refsBox, variantsBox),
       !entries.length ? '' : el('div', { className: 'list-group list-group-flush border-top' }, entries.map(r => {
         const item = el('div', { className: `list-group-item ${r[1] !== mainNom ? 'list-group-item-action' : ''} py-3 px-0` },
           el('div', { className: 'd-flex align-items-center justify-content-between mb-1' },
