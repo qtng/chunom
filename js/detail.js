@@ -286,7 +286,7 @@ class ChunomDetail {
     return link;
   }
 
-  /** The pages of further dictionaries per character (cdn.qatt.org/dict/dict-refs.json, loaded once): { dictionary: { glyph: [[reading, page]] } }; {} when it cannot
+  /** The pages of further dictionaries per character (cdn.qatt.org/dict/dict-refs.json, loaded once): { dictionary: { glyph: [[reading, page, 1?]] } }; {} when it cannot
    *  be loaded. */
   static loadRefs() {
     return ChunomDetail.#refs ??= fetch(`${CDN_DICT}dict-refs.json`).then(r => r.ok ? r.json() : {}).catch(() => ({}));
@@ -1084,17 +1084,17 @@ class ChunomDetail {
     // the glyph framed (#<page>@x0,y0,x1,y1). A glyph B of "A et B" has the frame of A: it is linked, but not cut from the scan.
     const bonetBox = el('div', { className: 'bonet-box', hidden: true });
     const variantsBox = el('div', { className: 'variants-box d-flex flex-column gap-2', hidden: true });
-    // the pages of further dictionaries (DICTIONARIES): the name, below it every reading of the book as a link to its page
+    // the pages of further dictionaries (DICTIONARIES): the name, below it every reading of the book as a link to its page (Nôm upright, purely Hán-Việt italic)
     const refsBox = el('div', { className: 'refs-box d-flex flex-column gap-1', hidden: true });
     if (hex) ChunomDetail.loadRefs().then(refs => {
       if (this.currentNom !== mainNom) return;
       const vi = (typeof Lang !== 'undefined' ? Lang.current : document.documentElement.lang) === 'vi';
       const lines = Object.entries(DICTIONARIES).flatMap(([key, { name, url }]) => {
-        const places = refs[key]?.[mainNom];   // [[reading, page], …] (a file of before: [page, …])
+        const places = refs[key]?.[mainNom];   // [[reading, page, 1 = Hán-Việt only], …] (a file of before: [page, …])
         if (!places) return [];
         const links = places.flatMap((place, i) => {
-          const [reading, page] = Array.isArray(place) ? place : ['', place], where = `${vi ? 'tr.' : 'p.'} ${page}`;
-          return [i ? ', ' : '', el('a', { className: 'text-reset', href: url(page), target: '_blank', rel: 'noopener', title: `${name}, ${where}`, textContent: reading || where })];
+          const [reading, page, han] = Array.isArray(place) ? place : ['', place], where = `${vi ? 'tr.' : 'p.'} ${page}`;
+          return [i ? ', ' : '', el('a', { className: `text-reset${han ? ' fst-italic' : ''}`, href: url(page), target: '_blank', rel: 'noopener', title: `${name}, ${where}`, textContent: reading || where })];
         });
         return el('div', {}, el('div', { className: 'small text-secondary', lang: 'vi', textContent: name }), el('div', { lang: 'vi' }, ...links.filter(Boolean)));
       });
