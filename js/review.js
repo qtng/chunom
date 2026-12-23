@@ -103,6 +103,12 @@ dialog.crv::backdrop { background: rgba(20, 15, 10, .55) }
 .crv-fix .crv-prev svg { width: 1em; height: 1em }
 .crv-fix .crv-as { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .3rem 1rem; font-size: .85rem; margin-top: .5rem }
 .crv-fix .crv-as .links { display: inline-flex; gap: .8rem }
+.crv-fix .crv-mine { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-bottom: .6rem }
+.crv-fix .crv-mine small { width: 100%; opacity: .75 }
+.crv-fix .crv-mine button { font-size: 1.8rem; line-height: 1; min-width: 2.8rem; min-height: 2.8rem; padding: .35rem .5rem; border-radius: .5rem; border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+	background: var(--paper, Canvas); color: inherit; cursor: pointer; font-family: var(--font-cjk, "Pen"), serif }
+.crv-fix .crv-mine button:hover { border-color: currentColor }
+.crv-fix .crv-mine button svg { display: block; width: 1em; height: 1em; margin: auto }
 .crv-fix .crv-hide { display: block; margin: .6rem auto 0; font-size: .85rem }
 .crv-ask p { margin: 0 0 .2rem; font-weight: 600 }
 .crv-offer { margin-top: .7rem; font-size: .85rem; text-align: center; opacity: .85 }
@@ -576,7 +582,9 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 		};
 		drawAs();
 		nameOf().then(() => { if (as.isConnected) drawAs(); });
-		const box = el('div', { className: 'crv-fix' },
+		// the caller's own earlier corrections for this word (review_my_corrections): a click fills the field, Save stores it
+		const mine = el('div', { className: 'crv-mine', hidden: true });
+		const box = el('div', { className: 'crv-fix' }, mine,
 			el('label', { textContent: cjk ? T('What is the right character? (a character or an IDS)', 'Chữ đúng là chữ nào? (một chữ hoặc IDS)') : T('How is it written? (Telex: aa → â, ow → ơ, s → sắc)', 'Viết thế nào? (Telex: aa → â, ow → ơ, s → sắc)') }),
 			el('div', { className: 'crv-in-row' }, input, prev), as, el('div', { className: 'crv-row' }, without, save), hide);
 		input.addEventListener('input', () => {
@@ -591,6 +599,17 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 		s.btns.hidden = true;
 		s.btns.after(box);
 		input.focus();
+		rpc('review_my_corrections', { p_project: p.id, p_item: s.item.item }).then(values => {
+			if (!box.isConnected || !values || !values.length) return;
+			mine.append(el('small', { textContent: T('You entered for this word:', 'Bạn đã nhập cho chữ này:') }), ...values.map(v => {
+				const b = el('button', { type: 'button', textContent: v, title: v });
+				// the input leaves: the candidate bar of ime.js would cover Save
+				b.addEventListener('click', () => { input.value = v; input.dispatchEvent(new Event('input', { bubbles: true })); input.blur(); save.focus(); });
+				if (isIds(v)) { b.setAttribute('aria-label', v); drawIds(b, v); }
+				return b;
+			}));
+			mine.hidden = false;
+		}, () => {});   // no suggestions: the field as before
 		// Telex (and, for a character, the candidates and the IDS of ime.js) of the Chunom site
 		(window.VietIme ? Promise.resolve() : load(SITE + 'chunom/js/ime.js')).then(() => until(() => window.VietIme))
 			.then(ok => { if (ok && input.isConnected) new VietIme(input, cjk ? { candidates: true, defer: true, ids: true, idsResolve: true } : { candidates: false, defer: true }); }).catch(() => {});
