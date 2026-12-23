@@ -1020,9 +1020,11 @@ class ChunomDetail {
     const norm = r => r.trim().normalize('NFC');
     const csvReadings = sortedRelated.filter(r => r[1] === mainNom).map(r => norm(r[0])).filter(Boolean);
     const readings = [];   // [{ reading, unsure }]
+    // the same reading whatever letter the tone mark stands on (hoà, hòa)
+    const same = r => { const d = r.toLowerCase().normalize('NFD'), tone = /[\u0300\u0301\u0303\u0309\u0323]/g; return d.replace(tone, '') + (d.match(tone) || []).join(''); };
     const addReading = (reading, unsure = false) => {
       reading = norm(reading || '');
-      if (reading && !readings.some(r => r.reading.toLowerCase() === reading.toLowerCase())) readings.push({ reading, unsure });
+      if (reading && !readings.some(r => same(r.reading) === same(reading))) readings.push({ reading, unsure });
     };
     // the main reading asked for (the row clicked, else ?r= of the link); it is taken as soon as one of the sources has it
     if (row?.[1] === mainNom) wanted = row[0];
@@ -1130,11 +1132,13 @@ class ChunomDetail {
       first.forEach((place, r) => addReading(r));
       if (readings.length > before) { if (!main) main = readings[0].reading; renderHead(); }
     });
-    // the readings of the IME (all its dictionaries), once it is loaded completely: after Bonet, those without a known source (legacy) last
-    Promise.all([ChunomDetail.loadIme(), bonet]).then(() => {
+    // the readings of the IME (all its dictionaries), once it is loaded completely: after Bonet, then those of the further dictionaries (DICTIONARIES),
+    // those without a known source (legacy) last
+    Promise.all([ChunomDetail.loadIme(), bonet, hex ? ChunomDetail.loadRefs() : {}]).then(([, , refs]) => {
       if (this.currentNom !== mainNom) return;
       const rows = (window.VietIme?.lookupGlyph?.(mainNom) || []).filter(entry => entry.glyph === mainNom);
       rows.filter(r => r.source !== 'legacy').forEach(r => addReading(r.reading));
+      Object.keys(DICTIONARIES).forEach(key => (refs[key]?.[mainNom] || []).forEach(place => Array.isArray(place) && addReading(place[0])));
       rows.filter(r => r.source === 'legacy').forEach(r => addReading(r.reading, true));
       if (!main && readings.length) main = readings[0].reading;
       renderHead();
