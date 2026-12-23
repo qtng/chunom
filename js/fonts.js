@@ -38,7 +38,7 @@ var QATT_FONTS = [
   { family: "QATT Khai v2",          label: "Khai v2 (draft)",     file: "v2-qatt-khai", admin: true },
   { family: "QATT Prototype Light",  label: "Prototype light",     file: "qatt-prototype-light", admin: true },
   { family: "QATT Brush",            label: "Brush-like",          file: "qatt-brush", admin: true },
-  { family: "Nom Ink Composed Even", label: "Nôm Ink composed (draft)", big: "nom-ink-composed-even", cjk: true, admin: true },   // Chữ Nôm and Han characters only (17,029; no QATT letters, PA or Latin: no file, so only its CJK slices): composed from the handwriting of Nôm Ink (feature ink of the private repository), cut by the table below
+  { family: "Nom Ink Composed Even", label: "Nôm Ink composed (draft)", big: "nom-ink-composed-even", cjk: true },   // Chữ Nôm and Han characters only (17,029; no QATT letters, PA or Latin: no file, so only its CJK slices): composed from the handwriting of Nôm Ink (feature ink of the private repository), cut by the table below
 ];
 // PA, the phonetic annotation (pa/index.html). The big fonts (cjk: true) have PA in them (merge_pa.py of the private repository, the slice web/<big>-pa.woff2); these files are for the fonts without CJK (legacy): the families "PA" and "PA Phong Thao", used by the writer behind the QATT font
 var PA_FONTS = [
