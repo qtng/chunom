@@ -11,7 +11,7 @@ stroke by stroke, then its written form (Khải Phong) stands at the top and the
       speak     (text) => …, speaks it itself: used when there is neither
       controls  false: without the bar above the stage (Quốc Ngữ, PA, QATT; again, close)
       onScript  (kind) => …, a script was chosen in the bar
-      onEnd, onClose   the end is reached; the close button was pressed (or nothing could be loaded)
+      onEnd, onClose   the end is reached; the close button was pressed (with the error when nothing could be loaded)
   player.stop() ends it and empties the host, .finish() jumps to the end, .replay(), .setScript('pa'), .ended, .timeline
 A tap on the stage jumps to the end, a tap at the end plays it again. With prefers-reduced-motion only the end is shown and the reading is spoken.
 Loaded when they are needed: GSAP with DrawSVGPlugin and EB Garamond (../vendor/), fonts.js, parser.js, pa-text.js, qatt-text.js (next to this script), the strokes (cdn.qatt.org/stroke/r1/<HEX>.json:
@@ -245,8 +245,10 @@ function play(host, options) {
   stage.className = 'pz-stage';
   let wanted = 'qn', data = null, now = null, voice = null, stopped = false, ended = false;
   const hush = () => { try { voice?.stop(); } catch { /* not started */ } voice = null; };
+  // a context that the browser has not opened (no click yet) stays silent: what is started in it would all sound at once later
   const say = () => {   // twice in a presentation: after the reading has fallen in and at the end
     hush();
+    if (ctx.state !== 'running') return;
     if (data.voice) { voice = ctx.createBufferSource(); voice.buffer = data.voice; voice.connect(ctx.destination); voice.start(); }
     else if (options.reading) options.speak?.(options.reading);
   };
@@ -268,7 +270,7 @@ function play(host, options) {
       let last = 0;
       p.tl.eventCallback('onUpdate', () => {
         const time = p.tl.time();
-        for (const [at, kind] of p.sounds) if (at > last && at <= time) tone(ctx, SOUNDS[kind]);
+        for (const [at, kind] of p.sounds) if (at > last && at <= time && ctx.state === 'running') tone(ctx, SOUNDS[kind]);
         for (const at of p.cues) if (at > last && at <= time) say();
         last = Math.max(last, time);
       });
@@ -294,7 +296,7 @@ function play(host, options) {
     data = d;
     player.setScript(wanted);   // now it is known whether the reading can be written in it
     player.replay();
-  }).catch(err => { console.error('Presentation not available', err); if (!stopped) { player.stop(); options.onClose?.(); } });
+  }).catch(err => { console.error('Presentation not available', err); if (!stopped) { player.stop(); options.onClose?.(err); } });
   return player;
 }
 

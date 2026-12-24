@@ -179,6 +179,7 @@ class ChunomDetail {
   static #instance;
   static #data;
   static #audio;
+  static #sound;
   static #bonet;
   static #refs;
   static #bonetNew;
@@ -858,26 +859,52 @@ class ChunomDetail {
   }
 
   // The button "Animation" under the big glyph: plays the presentation of the character (js/present.js) with the main reading on a stage at the top of the popup;
-  // what() gives { reading, meaning } at the time of the click. The end stays until the close button, the button itself, another character or the end of the popup.
+  // what() gives { reading, meaning } at the time of the start. Once opened, the presentation starts by itself for every character (autoPresent, kept in
+  // localStorage.presentAuto) until it is closed by hand: the close button of the stage or this button. Closing the popup only ends the one that is playing.
   presentButton(nom, what) {
     const icon = el('i', { className: 'bi bi-stars' }), text = el('span', { textContent: 'Animation', 'data-vi': 'Hoạt hình' });
     const button = el('button', { type: 'button', className: 'so-play' }, icon, text);
-    button.addEventListener('click', async () => {
-      if (this.presentation) return this.stopPresentation();
-      this.stopStrokes?.();
-      // the sound has to be opened in the click itself, not after the script is loaded
-      const audio = this.sound ??= new (window.AudioContext || window.webkitAudioContext)();
-      audio.resume();
-      const box = el('div', { className: 'present-box' }), mine = this.presentation = { box, player: null };
-      this.modalBody.before(box);
-      this.modalBody.closest('.modal').scrollTo({ top: 0, behavior: 'smooth' });
-      const Present = await loadPresent();
-      if (this.presentation !== mine) return;
-      if (!Present) return this.stopPresentation();
-      mine.player = Present.play(box, { char: nom, ...what(), script: this.presentScript(), onScript: kind => window.Readings?.set(kind), audio, speech: ChunomDetail.speech, speak: ChunomDetail.speak,
-        onClose: () => { this.stopPresentation(); button.focus(); } });
+    button.addEventListener('click', () => {
+      const on = !this.presentation;
+      ChunomDetail.autoPresent(on);
+      if (on) this.startPresentation(nom, what, button); else this.stopPresentation();
     });
     return button;
+  }
+
+  async startPresentation(nom, what, button) {
+    this.stopStrokes?.();
+    const audio = ChunomDetail.sound();
+    const box = el('div', { className: 'present-box' }), mine = this.presentation = { box, player: null };
+    this.modalBody.before(box);
+    this.modalBody.closest('.modal').scrollTo({ top: 0, behavior: 'smooth' });
+    const Present = await loadPresent();
+    if (this.presentation !== mine) return;
+    if (!Present) return this.stopPresentation();
+    mine.player = Present.play(box, { char: nom, ...what(), script: this.presentScript(), onScript: kind => window.Readings?.set(kind), audio, speech: ChunomDetail.speech, speak: ChunomDetail.speak,
+      onClose: err => { if (!err) ChunomDetail.autoPresent(false); this.stopPresentation(); button.focus(); } });
+  }
+
+  // Starts it by itself when it was left open: once the popup is on the screen (the drawing has to be measured) and its character is still the same
+  startLeftOpen(nom, what, button) {
+    const start = () => { if (this.currentNom === nom && button.isConnected && !this.presentation && ChunomDetail.autoPresent()) this.startPresentation(nom, what, button); };
+    const modalEl = this.modalBody.closest('.modal');
+    if (modalEl.classList.contains('show') && !this.modal._isTransitioning) setTimeout(start); else modalEl.addEventListener('shown.bs.modal', start, { once: true });
+  }
+
+  // Whether the presentation starts by itself; with a value: sets it
+  static autoPresent(on) {
+    try {
+      if (on !== undefined) { if (on) localStorage.presentAuto = '1'; else localStorage.removeItem('presentAuto'); }
+      return localStorage.presentAuto === '1';
+    } catch { return false; }
+  }
+
+  // The AudioContext of the presentation: some browsers open it only in a click itself (below: every click, while the presentation starts by itself)
+  static sound() {
+    const audio = ChunomDetail.#sound ??= new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state !== 'running') audio.resume();
+    return audio;
   }
 
   // 'qn', 'pa' or 'qatt', the reading chosen for the whole site; a presentation that is open follows a change of it
@@ -1095,7 +1122,7 @@ class ChunomDetail {
     const meta = el('div', { className: 'd-flex flex-column gap-1 mt-3 small text-secondary' });
     const others = el('div', { className: 'other-readings small' });
     // the presentation: only a single character with a reading; the meaning (English, short) of the entry with the main reading, on the English page only
-    const presentButton = hex && this.presentButton(mainNom, () => {
+    const presented = () => {
       const vi = (typeof Lang !== 'undefined' ? Lang.current : document.documentElement.lang) === 'vi';
       const text = vi ? '' : (sortedRelated.find(r => r[1] === mainNom && same(norm(r[0])) === same(main) && (r[2] || '').trim())?.[2] || '').trim();
       // the first senses, as many as stay legible, without the brackets of a bound word
@@ -1103,10 +1130,13 @@ class ChunomDetail {
       let meaning = senses[0] || '';
       for (const sense of senses.slice(1)) { if (`${meaning}, ${sense}`.length > 20) break; meaning += `, ${sense}`; }
       return { reading: main, meaning };
-    });
-    const renderHead = () => {
+    };
+    const presentButton = hex && this.presentButton(mainNom, presented);
+    let leftOpen = ChunomDetail.autoPresent();   // still to be started: as soon as the main reading is known
+    const renderHead = (all = false) => {   // all: every source of readings has been asked
       pick();
       if (presentButton) presentButton.hidden = !main;
+      if (presentButton && leftOpen && main && (all || !wanted || main.toLowerCase() === wanted)) { leftOpen = false; this.startLeftOpen(mainNom, presented, presentButton); }
       this.currentQn = main;
       if (this.currentNom === mainNom && history.state?.modalOpen) history.replaceState(history.state, '', this.urlFor(mainNom, main));
       head.replaceChildren(main
@@ -1210,7 +1240,7 @@ class ChunomDetail {
       Object.keys(DICTIONARIES).forEach(key => (refs[key]?.[mainNom] || []).forEach(place => Array.isArray(place) && addReading(place[0])));
       rows.filter(r => r.source === 'legacy').forEach(r => addReading(r.reading, true));
       if (!main && readings.length) main = readings[0].reading;
-      renderHead();
+      renderHead(true);
       this.renderCompounds(compounds, mainNom, new Set(entries.map(r => r[1])));
       if (hex && adminSession()) this.renderVariants(variantsBox, mainNom, readings.map(r => r.reading));
     });
@@ -1252,5 +1282,6 @@ class ChunomDetail {
   }
 }
 
+document.addEventListener('click', () => { if (ChunomDetail.autoPresent()) ChunomDetail.sound(); }, true);
 window.ChunomDetail = ChunomDetail;
 })();
