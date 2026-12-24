@@ -7,7 +7,8 @@ stroke by stroke, then its written form (Khải Phong) stands at the top and the
       meaning   shown below the reading; '' = none
       script    'qn' (Quốc Ngữ), 'pa' (Phiên âm tự) or 'qatt' (Quốc Âm Tân Tự); Quốc Ngữ when the reading cannot be written in it
       audio     an AudioContext made in the click itself (some browsers give sound only to such a one); default: one of this script
-      speak     (text) => …, used when there is no recording of the reading
+      speech    async (text) => the bytes of a sound file or null, asked once when there is no recording of the reading
+      speak     (text) => …, speaks it itself: used when there is neither
       controls  false: without the bar above the stage (Quốc Ngữ, PA, QATT; again, close)
       onScript  (kind) => …, a script was chosen in the bar
       onEnd, onClose   the end is reached; the close button was pressed (or nothing could be loaded)
@@ -75,7 +76,7 @@ function draws(font, char) {
   ink.textBaseline = 'alphabetic';
   return !same;
 }
-async function load({ char, reading = '' }, ctx) {
+async function load({ char, reading = '', speech }, ctx) {
   await library();
   const hex = char.codePointAt(0).toString(16).toUpperCase();
   const pa = reading && typeof PaText !== 'undefined' && PaText.word(reading.toLowerCase(), new VietnameseParser()) || '';
@@ -83,7 +84,8 @@ async function load({ char, reading = '' }, ctx) {
   const font = (family, text) => text ? document.fonts.load(`100px ${family}`, text).catch(() => {}) : null;
   const [strokes, voice] = await Promise.all([
     fetch(`https://cdn.qatt.org/stroke/r1/${hex}.json`).then(r => r.ok ? r.json() : null).catch(() => null),
-    reading ? fetch(new URL(`../../chunom-assets/audio/tts/vi-VN-Standard-A/${encodeURIComponent(audioName(reading))}.mp3`, BASE)).then(r => r.ok ? r.arrayBuffer() : null).then(b => b && ctx.decodeAudioData(b)).catch(() => null) : null,
+    reading ? fetch(new URL(`../../chunom-assets/audio/tts/vi-VN-Standard-A/${encodeURIComponent(audioName(reading))}.mp3`, BASE)).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null)
+      .then(b => b || (speech && Promise.race([speech(reading), new Promise(ok => setTimeout(ok, 4000))]))).then(b => b && ctx.decodeAudioData(b)).catch(() => null) : null,
     font('"EB Garamond"', reading), font('"PA Pen"', pa), font('Pen', qatt), font('Pen', char), font('KhaiPhong', char)]);
   return { strokes, voice, pa, qatt, brushFont: draws('KhaiPhong', char) ? 'KhaiPhong' : 'Pen' };
 }
@@ -243,10 +245,10 @@ function play(host, options) {
   stage.className = 'pz-stage';
   let wanted = 'qn', data = null, now = null, voice = null, stopped = false, ended = false;
   const hush = () => { try { voice?.stop(); } catch { /* not started */ } voice = null; };
-  const say = first => {
+  const say = () => {   // twice in a presentation: after the reading has fallen in and at the end
     hush();
     if (data.voice) { voice = ctx.createBufferSource(); voice.buffer = data.voice; voice.connect(ctx.destination); voice.start(); }
-    else if (first && options.reading) options.speak?.(options.reading);   // no recording: spoken once
+    else if (options.reading) options.speak?.(options.reading);
   };
   const clear = () => { hush(); if (now) { now.tl.kill(); now.root.remove(); now = null; } };
   const end = () => { if (!ended) { ended = true; options.onEnd?.(); } };
@@ -262,12 +264,12 @@ function play(host, options) {
       if (!data || stopped) return;
       clear(); ended = false;
       const p = now = present(svg, options, data);
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) { player.finish(); say(true); return; }
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) { player.finish(); say(); return; }
       let last = 0;
       p.tl.eventCallback('onUpdate', () => {
         const time = p.tl.time();
         for (const [at, kind] of p.sounds) if (at > last && at <= time) tone(ctx, SOUNDS[kind]);
-        p.cues.forEach((at, i) => { if (at > last && at <= time) say(!i); });
+        for (const at of p.cues) if (at > last && at <= time) say();
         last = Math.max(last, time);
       });
       p.tl.eventCallback('onComplete', end);

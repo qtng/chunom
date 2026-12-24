@@ -204,12 +204,19 @@ class ChunomDetail {
   /** Opens the popup for a character or word (Nôm). */
   // Pronounce Vietnamese text: the browser voice if there is one, else Google TTS through audiomanager.js
   static async speak(text) {
-    if (!text) return;
+    if (text) return (await ChunomDetail.#audioManager()).speak(text, 'auto');
+  }
+  static async #audioManager() {
     if (!ChunomDetail.#audio) {
       await ChunomDetail.loadScript(new URL('../decks/audiomanager.js', BASE).href, () => typeof AudioManager !== 'undefined' && AudioManager);
-      ChunomDetail.#audio = new AudioManager(new Audio(), {});
+      ChunomDetail.#audio ??= new AudioManager(new Audio(), {});
     }
-    return ChunomDetail.#audio.speak(text, 'auto');
+    return ChunomDetail.#audio;
+  }
+  // The speech of a text without a recording as the bytes of an MP3 (Google TTS), not played; null when there is none
+  static async speech(text) {
+    const content = await (await ChunomDetail.#audioManager()).cloudAudio(text);
+    return content ? Uint8Array.from(atob(content), c => c.charCodeAt(0)).buffer : null;
   }
   // A small speaker button for a reading
   static speakButton(text) {
@@ -867,7 +874,7 @@ class ChunomDetail {
       const Present = await loadPresent();
       if (this.presentation !== mine) return;
       if (!Present) return this.stopPresentation();
-      mine.player = Present.play(box, { char: nom, ...what(), script: this.presentScript(), onScript: kind => window.Readings?.set(kind), audio, speak: ChunomDetail.speak,
+      mine.player = Present.play(box, { char: nom, ...what(), script: this.presentScript(), onScript: kind => window.Readings?.set(kind), audio, speech: ChunomDetail.speech, speak: ChunomDetail.speak,
         onClose: () => { this.stopPresentation(); button.focus(); } });
     });
     return button;

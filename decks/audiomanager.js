@@ -193,8 +193,9 @@ class AudioManager {
         });
     }
 
-    async speakCloud(text, lang= "vi-VN", voice = "vi-VN-Standard-A", ssml = false) {
-        if (!this.googleApiKey) return false;
+    // the speech of Google TTS as base64 MP3, not played; null when there is none
+    async cloudAudio(text, lang = "vi-VN", voice = "vi-VN-Standard-A", ssml = false) {
+        if (!this.googleApiKey) return null;
 
         const url = `https://texttospeech.googleapis.com/v1/text:synthesize?key=${this.googleApiKey}`;
         const input = !ssml ? {text: text} : {ssml: text};
@@ -213,33 +214,34 @@ class AudioManager {
 
             if (!response.ok) {
                 console.error(`Google Cloud TTS API error (HTTP ${response.status}):`, result.error || result);
-                return false;
+                return null;
             }
-
-            if (result.audioContent) {
-                return new Promise((resolve) => {
-                    this.stopSpeech();
-                    const audio = new Audio(`data:audio/mp3;base64,${result.audioContent}`);
-                    this.currentCloudAudio = audio;
-                    audio.onended = () => {
-                        this.currentCloudAudio = null;
-                        resolve(true);
-                    };
-                    audio.onerror = () => {
-                        this.currentCloudAudio = null;
-                        resolve(false);
-                    };
-                    audio.play().catch(() => resolve(false));
-                });
-            }
-            else {
-                console.warn("Google TTS response had no audioContent:", result);
-                return false;
-            }
+            if (!result.audioContent) console.warn("Google TTS response had no audioContent:", result);
+            return result.audioContent || null;
         } catch (err) {
             console.error("Cloud TTS failed:", err);
-            return false;
+            return null;
         }
+    }
+
+    // resolves true when it was played to the end
+    async speakCloud(text, lang, voice, ssml) {
+        const content = await this.cloudAudio(text, lang, voice, ssml);
+        if (!content) return false;
+        return new Promise((resolve) => {
+            this.stopSpeech();
+            const audio = new Audio(`data:audio/mp3;base64,${content}`);
+            this.currentCloudAudio = audio;
+            audio.onended = () => {
+                this.currentCloudAudio = null;
+                resolve(true);
+            };
+            audio.onerror = () => {
+                this.currentCloudAudio = null;
+                resolve(false);
+            };
+            audio.play().catch(() => resolve(false));
+        });
     }
 
     stopSpeech() {
