@@ -8,7 +8,8 @@ stroke by stroke, then its written form (Khải Phong) stands at the top and the
       script    'qn' (Quốc Ngữ), 'pa' (Phiên âm tự) or 'qatt' (Quốc Âm Tân Tự); Quốc Ngữ when the reading cannot be written in it
       audio     an AudioContext made in the click itself (some browsers give sound only to such a one); default: one of this script
       speak     (text) => …, used when there is no recording of the reading
-      controls  false: without the buttons in the corner (again, close)
+      controls  false: without the bar above the stage (Quốc Ngữ, PA, QATT; again, close)
+      onScript  (kind) => …, a script was chosen in the bar
       onEnd, onClose   the end is reached; the close button was pressed (or nothing could be loaded)
   player.stop() ends it and empties the host, .finish() jumps to the end, .replay(), .setScript('pa'), .ended, .timeline
 A tap on the stage jumps to the end, a tap at the end plays it again. With prefers-reduced-motion only the end is shown and the reading is spoken.
@@ -23,13 +24,16 @@ const round = { fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'rou
 const node = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs || {}) e.setAttribute(k, attrs[k]); parent?.appendChild(e); return e; };
 
 const STYLE = `
-.pz-stage { position: relative; width: 100%; height: 100%; background: #000; overflow: hidden; }
-.pz-stage svg { display: block; width: 100%; height: 100%; cursor: pointer; stroke: none; stroke-width: 0; }
+.pz-stage { display: flex; flex-direction: column; width: 100%; height: 100%; background: #000; overflow: hidden; }
+.pz-stage svg { display: block; width: 100%; flex: 1; min-height: 0; cursor: pointer; stroke: none; stroke-width: 0; }
 .pz-stage:not([data-script="qn"]) .pz-qn, .pz-stage:not([data-script="pa"]) .pz-pa, .pz-stage:not([data-script="qatt"]) .pz-qatt { display: none; }
 .pz-qn { font-family: "EB Garamond", serif; }
 .pz-pa { font-family: "PA Pen"; }
 .pz-glyph, .pz-qatt { font-family: Pen; }
-.pz-bar { position: absolute; top: .25rem; right: .25rem; display: flex; }
+.pz-bar { display: flex; padding: 0 .25rem; }
+.pz-bar .pz-gap { flex: 1; }
+.pz-bar button[hidden] { display: none; }
+.pz-bar button[aria-pressed="true"] { color: #fff; text-decoration: underline; text-underline-offset: .4em; }
 .pz-bar button { min-width: 2.6rem; height: 2.6rem; padding: 0 .5rem; border: 0; background: none; color: #58c4dd; font: 1rem/1 system-ui, sans-serif; cursor: pointer; }
 .pz-bar button:hover, .pz-bar button:focus-visible { color: #fff; }`;
 
@@ -246,12 +250,14 @@ function play(host, options) {
   };
   const clear = () => { hush(); if (now) { now.tl.kill(); now.root.remove(); now = null; } };
   const end = () => { if (!ended) { ended = true; options.onEnd?.(); } };
+  const kinds = {};   // the buttons of the scripts; one in which the reading cannot be written is hidden
+  const mark = () => { for (const k in kinds) { kinds[k].setAttribute('aria-pressed', stage.dataset.script === k); kinds[k].hidden = !!data && k !== 'qn' && !data[k]; } };
   const player = {
     get ended() { return ended; },
     get timeline() { return now?.tl; },
     stop() { stopped = true; clear(); stage.remove(); },
     finish() { if (!now || ended) return; now.tl.eventCallback('onUpdate', null); now.tl.seek(now.end, true).pause(); end(); },
-    setScript(kind) { wanted = kind; stage.dataset.script = ['pa', 'qatt'].includes(kind) && (!data || data[kind]) ? kind : 'qn'; },
+    setScript(kind) { wanted = kind; stage.dataset.script = ['pa', 'qatt'].includes(kind) && (!data || data[kind]) ? kind : 'qn'; mark(); },
     replay() {
       if (!data || stopped) return;
       clear(); ended = false;
@@ -271,9 +277,12 @@ function play(host, options) {
   if (options.controls !== false) {
     const bar = document.createElement('div'), button = (text, label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.title = label; b.setAttribute('aria-label', label); b.onclick = fn; bar.append(b); return b; };
     bar.className = 'pz-bar';
+    if (options.reading) for (const [k, text, label] of [['qn', 'Quốc Ngữ', 'Quốc Ngữ'], ['pa', 'PA', 'Phiên âm tự'], ['qatt', 'QATT', 'Quốc Âm Tân Tự']])
+      kinds[k] = button(text, label, () => { player.setScript(k); options.onScript?.(k); });
+    bar.append(Object.assign(document.createElement('span'), { className: 'pz-gap' }));
     button('⟳', t('Play again', 'Xem lại'), () => player.replay());
     if (options.onClose) button('✕', t('Close', 'Đóng'), () => { player.stop(); options.onClose(); });
-    stage.append(bar);
+    stage.prepend(bar);
   }
   svg.addEventListener('click', () => { if (ended) player.replay(); else player.finish(); });
   player.setScript(options.script);

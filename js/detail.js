@@ -92,7 +92,7 @@ const STYLE = `
 #detailModal .glyph-box.so-playing > :not(.so-overlay) { visibility: hidden !important; }   /* whatever the box shows (the animated gif, an svg, the character as text) is hidden while the animation plays; !important: the image has an inline visibility of its own */
 #detailModal .so-overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; --so-done: CanvasText; }   /* the stroke being drawn is in the ink of the player (cinnabar), it turns black once drawn (white in a dark theme, where Canvas is dark) */
 #detailModal .so-overlay .so-svg { width: auto; height: 100%; aspect-ratio: 1; --so-still: var(--dm-ink); }
-#detailModal .present-box { height: min(86vw, 62vh, 28rem); background: #000; }   /* the stage of js/present.js, across the popup below its head */
+#detailModal .present-box { height: calc(min(86vw, 62vh, 28rem) + 2.6rem); background: #000; }   /* the stage of js/present.js, across the popup below its head */
 #detailModal .badge-rank { font-weight: 400; border: 1px solid var(--dm-field); color: var(--dm-muted); font-size: .65rem; background: transparent; }
 #detailModal .clickable-meta { cursor: pointer; transition: opacity .2s; }
 #detailModal .clickable-meta:hover { opacity: 1 !important; text-decoration: underline; }
@@ -867,7 +867,7 @@ class ChunomDetail {
       const Present = await loadPresent();
       if (this.presentation !== mine) return;
       if (!Present) return this.stopPresentation();
-      mine.player = Present.play(box, { char: nom, ...what(), script: this.presentScript(), audio, speak: ChunomDetail.speak,
+      mine.player = Present.play(box, { char: nom, ...what(), script: this.presentScript(), onScript: kind => window.Readings?.set(kind), audio, speak: ChunomDetail.speak,
         onClose: () => { this.stopPresentation(); button.focus(); } });
     });
     return button;
