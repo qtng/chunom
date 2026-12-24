@@ -5,14 +5,14 @@ stroke by stroke, then its written form (Khải Phong) stands at the top and the
   const player = Present.play(host, { char: '大', reading: 'đại', meaning: 'big', script: 'qn', audio, speak, controls, onEnd, onClose });
       host      an element with a size of its own; it is filled with a black stage (view box 1280 x 1100)
       meaning   shown below the reading; '' = none
-      script    'qn' (Quốc Ngữ) or 'pa' (Phiên âm tự)
+      script    'qn' (Quốc Ngữ), 'pa' (Phiên âm tự) or 'qatt' (Quốc Âm Tân Tự); Quốc Ngữ when the reading cannot be written in it
       audio     an AudioContext made in the click itself (some browsers give sound only to such a one); default: one of this script
       speak     (text) => …, used when there is no recording of the reading
-      controls  false: without the buttons in the corner (PA, again, close)
+      controls  false: without the buttons in the corner (again, close)
       onEnd, onClose   the end is reached; the close button was pressed (or nothing could be loaded)
   player.stop() ends it and empties the host, .finish() jumps to the end, .replay(), .setScript('pa'), .ended, .timeline
 A tap on the stage jumps to the end, a tap at the end plays it again. With prefers-reduced-motion only the end is shown and the reading is spoken.
-Loaded when they are needed: GSAP with DrawSVGPlugin and EB Garamond (../vendor/), fonts.js, parser.js, pa-text.js (next to this script), the strokes (cdn.qatt.org/stroke/r1/<HEX>.json:
+Loaded when they are needed: GSAP with DrawSVGPlugin and EB Garamond (../vendor/), fonts.js, parser.js, pa-text.js, qatt-text.js (next to this script), the strokes (cdn.qatt.org/stroke/r1/<HEX>.json:
 lines L, strokes g = groups of lines, S = lines left out, q 0 = approximate: drawn once, then the character of Pen; no file: only the font) and the recording of the reading.
 */
 window.Present ??= (() => {
@@ -25,10 +25,10 @@ const node = (tag, attrs, parent) => { const e = document.createElementNS(NS, ta
 const STYLE = `
 .pz-stage { position: relative; width: 100%; height: 100%; background: #000; overflow: hidden; }
 .pz-stage svg { display: block; width: 100%; height: 100%; cursor: pointer; stroke: none; stroke-width: 0; }
-.pz-stage:not(.pz-is-pa) .pz-pa, .pz-stage.pz-is-pa .pz-qn { display: none; }
+.pz-stage:not([data-script="qn"]) .pz-qn, .pz-stage:not([data-script="pa"]) .pz-pa, .pz-stage:not([data-script="qatt"]) .pz-qatt { display: none; }
 .pz-qn { font-family: "EB Garamond", serif; }
 .pz-pa { font-family: "PA Pen"; }
-.pz-glyph { font-family: Pen; }
+.pz-glyph, .pz-qatt { font-family: Pen; }
 .pz-bar { position: absolute; top: .25rem; right: .25rem; display: flex; }
 .pz-bar button { min-width: 2.6rem; height: 2.6rem; padding: 0 .5rem; border: 0; background: none; color: #58c4dd; font: 1rem/1 system-ui, sans-serif; cursor: pointer; }
 .pz-bar button:hover, .pz-bar button:focus-visible { color: #fff; }`;
@@ -50,7 +50,7 @@ const library = () => base ??= (async () => {
   if (!document.getElementById('present-css')) document.head.append(Object.assign(document.createElement('style'), { id: 'present-css', textContent: STYLE }));
   if (![...document.fonts].some(f => f.family.replace(/"/g, '') === 'EB Garamond'))
     for (const [part, unicodeRange] of Object.entries(GARAMOND)) document.fonts.add(new FontFace('EB Garamond', `url(${new URL(`../vendor/eb-garamond/${part}.woff2`, BASE).href})`, { unicodeRange }));
-  const pa = script('parser.js', () => typeof VietnameseParser !== 'undefined').then(() => script('pa-text.js', () => typeof PaText !== 'undefined')).catch(() => {});   // without it: only Quốc Ngữ
+  const pa = script('parser.js', () => typeof VietnameseParser !== 'undefined').then(() => Promise.all([script('pa-text.js', () => typeof PaText !== 'undefined'), script('qatt-text.js', () => typeof QattText !== 'undefined')])).catch(() => {});   // without it: only Quốc Ngữ
   await Promise.all([pa, script('fonts.js', () => typeof QATT_FONTS !== 'undefined').catch(() => {}),
     script('../vendor/gsap/gsap.min.js', () => window.gsap).then(() => script('../vendor/gsap/DrawSVGPlugin.min.js', () => window.DrawSVGPlugin))]);
   gsap.registerPlugin(DrawSVGPlugin);
@@ -75,16 +75,17 @@ async function load({ char, reading = '' }, ctx) {
   await library();
   const hex = char.codePointAt(0).toString(16).toUpperCase();
   const pa = reading && typeof PaText !== 'undefined' && PaText.word(reading.toLowerCase(), new VietnameseParser()) || '';
+  const qatt = reading && typeof QattText !== 'undefined' && QattText.word(reading.toLowerCase(), new VietnameseParser()) || '';
   const font = (family, text) => text ? document.fonts.load(`100px ${family}`, text).catch(() => {}) : null;
   const [strokes, voice] = await Promise.all([
     fetch(`https://cdn.qatt.org/stroke/r1/${hex}.json`).then(r => r.ok ? r.json() : null).catch(() => null),
     reading ? fetch(new URL(`../../chunom-assets/audio/tts/vi-VN-Standard-A/${encodeURIComponent(audioName(reading))}.mp3`, BASE)).then(r => r.ok ? r.arrayBuffer() : null).then(b => b && ctx.decodeAudioData(b)).catch(() => null) : null,
-    font('"EB Garamond"', reading), font('"PA Pen"', pa), font('Pen', char), font('KhaiPhong', char)]);
-  return { strokes, voice, pa, brushFont: draws('KhaiPhong', char) ? 'KhaiPhong' : 'Pen' };
+    font('"EB Garamond"', reading), font('"PA Pen"', pa), font('Pen', qatt), font('Pen', char), font('KhaiPhong', char)]);
+  return { strokes, voice, pa, qatt, brushFont: draws('KhaiPhong', char) ? 'KhaiPhong' : 'Pen' };
 }
 
 // ---------------------------------------------------------------- the timeline of one character
-function present(svg, { char, reading = '', meaning = '' }, { strokes: rec, pa, brushFont }) {
+function present(svg, { char, reading = '', meaning = '' }, { strokes: rec, pa, qatt, brushFont }) {
   const el = (tag, attrs, parent) => node(tag, attrs, parent);
   const root = el('g', {}, svg), scene = el('g', {}, root), world = el('g', {}, scene), sounds = [], cues = [];
   const flash = el('rect', { x: -1000, y: -1000, width: 3280, height: 2720, fill: '#fff', opacity: 0, 'pointer-events': 'none' }, root);
@@ -121,8 +122,8 @@ function present(svg, { char, reading = '', meaning = '' }, { strokes: rec, pa, 
   const spark = el('circle', { r: 8, fill: '#fff' }, box);
   spark.style.filter = 'drop-shadow(0 0 14px #fff)';
 
-  // the reading: Quốc Ngữ letter by letter, PA in one piece; centred on x 0
-  const word = el('g', {}, world), qnBox = el('g', { class: 'pz-qn' }, word), paBox = el('g', { class: 'pz-pa', opacity: .75 }, word);
+  // the reading: Quốc Ngữ letter by letter, PA and QATT in one piece; centred on x 0
+  const word = el('g', {}, world), qnBox = el('g', { class: 'pz-qn' }, word);
   ink.font = '220px "EB Garamond"';
   const wide = ink.measureText(reading).width, k = Math.min(1, 620 / wide);
   qnBox.setAttribute('transform', `translate(0 65) scale(${k})`);
@@ -133,12 +134,12 @@ function present(svg, { char, reading = '', meaning = '' }, { strokes: rec, pa, 
     return e;
   });
   const falling = [letters];
-  if (pa) {
-    ink.font = '200px "PA Pen"';
-    const m = ink.measureText(pa), h = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent, s = 190 / h;
-    paBox.setAttribute('transform', `translate(0 105) scale(${s}) translate(${(m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2} ${-m.actualBoundingBoxDescent})`);
-    const e = el('text', { x: 0, y: 0, 'font-size': 200, fill: '#fff' }, paBox);
-    e.textContent = pa;
+  for (const [text, name, font] of [[pa, 'pz-pa', '"PA Pen"'], [qatt, 'pz-qatt', 'Pen']]) if (text) {
+    ink.font = `200px ${font}`;
+    const m = ink.measureText(text), h = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent, s = Math.min(190 / h, 560 / m.width);
+    const box = el('g', { class: name, opacity: .75, transform: `translate(0 105) scale(${s}) translate(${(m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2} ${-m.actualBoundingBoxDescent})` }, word);
+    const e = el('text', { x: 0, y: 0, 'font-size': 200, fill: '#fff' }, box);
+    e.textContent = text;
     falling.push([e]);
   }
   const tr = el('text', { class: 'pz-tr', x: 0, y: 208, 'text-anchor': 'middle', 'font-size': 76, 'font-weight': 800, 'font-family': 'system-ui, sans-serif', fill: GOLD }, word);
@@ -150,7 +151,7 @@ function present(svg, { char, reading = '', meaning = '' }, { strokes: rec, pa, 
   gsap.set(hero, { x: 640, y: 350 });
   gsap.set(word, { x: 900, y: 330 });
   gsap.set(ring, { drawSVG: '0%', opacity: 0 });
-  gsap.set([comet, spark, box, ...letters, ...(falling[1] || []), tr], { opacity: 0 });
+  gsap.set([comet, spark, box, ...letters, ...falling.slice(1).flat(), tr], { opacity: 0 });
 
   // 1 it strikes; the comet draws the circle
   tl.fromTo(hero, { scale: 5, rotation: -25 }, { scale: 1, rotation: 0, duration: .4, ease: 'power4.in', immediateRender: false }, .1)
@@ -236,7 +237,7 @@ function play(host, options) {
   ctx.resume?.();
   const stage = document.createElement('div'), svg = node('svg', { viewBox: '0 -190 1280 1100', role: 'img', 'aria-label': [options.char, options.reading, options.meaning].filter(Boolean).join(', ') }, stage);
   stage.className = 'pz-stage';
-  let data = null, now = null, voice = null, stopped = false, ended = false;
+  let wanted = 'qn', data = null, now = null, voice = null, stopped = false, ended = false;
   const hush = () => { try { voice?.stop(); } catch { /* not started */ } voice = null; };
   const say = first => {
     hush();
@@ -250,7 +251,7 @@ function play(host, options) {
     get timeline() { return now?.tl; },
     stop() { stopped = true; clear(); stage.remove(); },
     finish() { if (!now || ended) return; now.tl.eventCallback('onUpdate', null); now.tl.seek(now.end, true).pause(); end(); },
-    setScript(kind) { stage.classList.toggle('pz-is-pa', kind === 'pa' && !(data && !data.pa)); if (pa) pa.textContent = stage.classList.contains('pz-is-pa') ? 'QN' : 'PA'; },
+    setScript(kind) { wanted = kind; stage.dataset.script = ['pa', 'qatt'].includes(kind) && (!data || data[kind]) ? kind : 'qn'; },
     replay() {
       if (!data || stopped) return;
       clear(); ended = false;
@@ -267,11 +268,9 @@ function play(host, options) {
       p.tl.play(0);
     },
   };
-  let pa = null;
   if (options.controls !== false) {
     const bar = document.createElement('div'), button = (text, label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.title = label; b.setAttribute('aria-label', label); b.onclick = fn; bar.append(b); return b; };
     bar.className = 'pz-bar';
-    if (options.reading) pa = button('PA', 'Quốc Ngữ / Phiên âm tự', () => player.setScript(stage.classList.contains('pz-is-pa') ? 'qn' : 'pa'));
     button('⟳', t('Play again', 'Xem lại'), () => player.replay());
     if (options.onClose) button('✕', t('Close', 'Đóng'), () => { player.stop(); options.onClose(); });
     stage.append(bar);
@@ -282,7 +281,7 @@ function play(host, options) {
   load(options, ctx).then(d => {
     if (stopped) return;
     data = d;
-    if (!d.pa) { player.setScript('qn'); pa?.remove(); }
+    player.setScript(wanted);   // now it is known whether the reading can be written in it
     player.replay();
   }).catch(err => { console.error('Presentation not available', err); if (!stopped) { player.stop(); options.onClose?.(); } });
   return player;

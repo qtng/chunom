@@ -867,10 +867,19 @@ class ChunomDetail {
       const Present = await loadPresent();
       if (this.presentation !== mine) return;
       if (!Present) return this.stopPresentation();
-      mine.player = Present.play(box, { char: nom, ...what(), script: window.Readings?.state.pa ? 'pa' : 'qn', audio, speak: ChunomDetail.speak,
+      mine.player = Present.play(box, { char: nom, ...what(), script: this.presentScript(), audio, speak: ChunomDetail.speak,
         onClose: () => { this.stopPresentation(); button.focus(); } });
     });
     return button;
+  }
+
+  // 'qn', 'pa' or 'qatt', the reading chosen for the whole site; a presentation that is open follows a change of it
+  presentScript() {
+    if (!this.presentHooked && window.Readings) {
+      this.presentHooked = true;
+      document.addEventListener('readingschange', () => this.presentation?.player?.setScript(this.presentScript()));
+    }
+    return window.Readings?.shown()[0] || 'qn';
   }
 
   stopPresentation() {
