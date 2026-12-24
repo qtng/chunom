@@ -76,6 +76,15 @@ function draws(font, char) {
   ink.textBaseline = 'alphabetic';
   return !same;
 }
+// a PA syllable as it is put together: onset, with the nucleus, with the tone, the whole one with the coda (a syllable without tone or coda has fewer steps)
+function paSteps(text) {
+  const [onset, joiner, nucleus, ...rest] = text, is = (c, from, to) => c.codePointAt(0) >= from && c.codePointAt(0) <= to;
+  const tone = rest.find(c => is(c, 0xF0109, 0xF010E)), coda = rest.find(c => is(c, 0xF00FF, 0xF0108));
+  const steps = [onset, onset + joiner + nucleus];
+  if (tone && coda) steps.push(steps[1] + String.fromCodePoint(PaText.K) + tone);
+  if (rest.length) steps.push(text);
+  return steps;
+}
 async function load({ char, reading = '', speech }, ctx) {
   await library();
   const hex = char.codePointAt(0).toString(16).toUpperCase();
@@ -97,11 +106,11 @@ function present(svg, { char, reading = '', meaning = '' }, { strokes: rec, pa, 
   const flash = el('rect', { x: -1000, y: -1000, width: 3280, height: 2720, fill: '#fff', opacity: 0, 'pointer-events': 'none' }, root);
   const tl = gsap.timeline({ paused: true });
   // only sparks = low; every event has one sound (see docs/README.md)
-  function burst(t, x, y, count, reach) {
+  function burst(t, x, y, count, reach, parent = world) {
     if (count >= 20) sounds.push([t, 'boom']);
     for (let i = 0; i < count; i++) {
       const a = (i + Math.random()) / count * 2 * Math.PI, d = reach * (.5 + Math.random() * .7);
-      const p = el('line', { x1: -10 - Math.random() * 14, y1: 0, x2: 8, y2: 0, stroke: COLORS[i % 5], 'stroke-width': 4 + Math.random() * 6, 'stroke-linecap': 'round' }, world);
+      const p = el('line', { x1: -10 - Math.random() * 14, y1: 0, x2: 8, y2: 0, stroke: COLORS[i % 5], 'stroke-width': 4 + Math.random() * 6, 'stroke-linecap': 'round' }, parent);
       gsap.set(p, { opacity: 0 });
       tl.fromTo(p, { x, y, rotation: a * 180 / Math.PI, scale: 1.4, opacity: 1 },
         { x: x + Math.cos(a) * d, y: y + Math.sin(a) * d + 40, scale: .2, opacity: 0, duration: .5 + Math.random() * .5, ease: 'power3.out', immediateRender: false }, t);
@@ -128,8 +137,9 @@ function present(svg, { char, reading = '', meaning = '' }, { strokes: rec, pa, 
   const spark = el('circle', { r: 8, fill: '#fff' }, box);
   spark.style.filter = 'drop-shadow(0 0 14px #fff)';
 
-  // the reading: Quốc Ngữ letter by letter, PA and QATT in one piece; centred on x 0
+  // the reading: Quốc Ngữ letter by letter, PA put together in steps (paSteps), QATT in one piece; centred on x 0
   const word = el('g', {}, world), qnBox = el('g', { class: 'pz-qn' }, word);
+  const sparks = Object.fromEntries(['qn', 'pa', 'qatt'].map(k => [k, el('g', { class: `pz-${k}` }, world)]));
   ink.font = '220px "EB Garamond"';
   const wide = ink.measureText(reading).width, k = Math.min(1, 620 / wide);
   qnBox.setAttribute('transform', `translate(0 65) scale(${k})`);
@@ -139,14 +149,13 @@ function present(svg, { char, reading = '', meaning = '' }, { strokes: rec, pa, 
     e.textContent = c;
     return e;
   });
-  const falling = [letters];
+  let steps = [], whole = [];
   for (const [text, name, font] of [[pa, 'pz-pa', '"PA Pen"'], [qatt, 'pz-qatt', 'Pen']]) if (text) {
     ink.font = `200px ${font}`;
     const m = ink.measureText(text), h = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent, s = Math.min(190 / h, 560 / m.width);
     const box = el('g', { class: name, opacity: .75, transform: `translate(0 105) scale(${s}) translate(${(m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2} ${-m.actualBoundingBoxDescent})` }, word);
-    const e = el('text', { x: 0, y: 0, 'font-size': 200, fill: '#fff' }, box);
-    e.textContent = text;
-    falling.push([e]);
+    const pieces = (name === 'pz-pa' ? paSteps(text) : [text]).map(t => { const e = el('text', { x: 0, y: 0, 'font-size': 200, fill: '#fff' }, box); e.textContent = t; return e; });
+    if (name === 'pz-pa') steps = pieces; else whole = pieces;
   }
   const tr = el('text', { class: 'pz-tr', x: 0, y: 208, 'text-anchor': 'middle', 'font-size': 76, 'font-weight': 800, 'font-family': 'system-ui, sans-serif', fill: GOLD }, word);
   tr.textContent = meaning;
@@ -157,7 +166,7 @@ function present(svg, { char, reading = '', meaning = '' }, { strokes: rec, pa, 
   gsap.set(hero, { x: 640, y: 350 });
   gsap.set(word, { x: 900, y: 330 });
   gsap.set(ring, { drawSVG: '0%', opacity: 0 });
-  gsap.set([comet, spark, box, ...letters, ...falling.slice(1).flat(), tr], { opacity: 0 });
+  gsap.set([comet, spark, box, ...letters, ...steps, ...whole, tr], { opacity: 0 });
 
   // 1 it strikes; the comet draws the circle
   tl.fromTo(hero, { scale: 5, rotation: -25 }, { scale: 1, rotation: 0, duration: .4, ease: 'power4.in', immediateRender: false }, .1)
@@ -173,14 +182,27 @@ function present(svg, { char, reading = '', meaning = '' }, { strokes: rec, pa, 
   tl.to(hero, { x: 330, scale: .82, duration: .5, ease: 'back.inOut(1.8)' }, 1.65);
   sounds.push([1.65, 'whoosh']);
   const step = Math.min(.18, .7 / Math.max(1, letters.length));
-  for (const list of falling) list.forEach((e, i) => {
+  const fall = (e, i) => {
     const at = 2.1 + i * step;
     tl.fromTo(e, { y: -560, opacity: 1, rotation: i % 2 ? 35 : -35, transformOrigin: '50% 100%' }, { y: 0, rotation: 0, opacity: 1, duration: .25, ease: 'power3.in', immediateRender: false }, at)
       .to(e, { scaleY: .65, scaleX: 1.3, duration: .07 }, at + .25).to(e, { scaleY: 1, scaleX: 1, duration: .4, ease: 'elastic.out(1.4, .4)' }, at + .32);
-  });
-  letters.forEach((e, i) => { const at = 2.35 + i * step; burst(at, 900 + (i - (letters.length - 1) / 2) * wide * k / letters.length, 330, 9, 110); sounds.push([at, 'pop']); });
+  };
+  letters.forEach(fall);
+  whole.forEach(fall);
   tl.fromTo(tr, { opacity: 0, scale: 0, transformOrigin: '50% 50%' }, { opacity: 1, scale: 1, duration: .45, ease: 'back.out(3)', immediateRender: false }, 2.7);
   const said = 2.45 + letters.length * step;
+  // every letter, step of PA and QATT syllable that lands has its sparks and its one sound; only those of the script that is shown are seen and heard
+  const land = (script, at, x) => { burst(at, x, 330, 9, 110, sparks[script]); sounds.push([at, 'pop', script]); };
+  letters.forEach((e, i) => land('qn', 2.35 + i * step, 900 + (i - (letters.length - 1) / 2) * wide * k / letters.length));
+  whole.forEach(() => land('qatt', 2.35, 900));
+  const beat = Math.min(.24, (said - 2.45) / Math.max(1, steps.length - 1));   // the last step has landed before the reading is spoken
+  steps.forEach((e, i) => {
+    const at = 2.35 + i * beat;
+    if (!i) fall(e, 0);
+    else tl.set(steps[i - 1], { opacity: 0 }, at).set(e, { opacity: 1 }, at)
+      .fromTo(e, { scaleY: .8, scaleX: 1.15, transformOrigin: '50% 100%' }, { scaleY: 1, scaleX: 1, duration: .4, ease: 'elastic.out(1.4, .4)', immediateRender: false }, at);
+    land('pa', at, 900);
+  });
   cues.push(said);
   let done = said + 1.1;
   // 3 it bursts and is written stroke by stroke
@@ -270,7 +292,7 @@ function play(host, options) {
       let last = 0;
       p.tl.eventCallback('onUpdate', () => {
         const time = p.tl.time();
-        for (const [at, kind] of p.sounds) if (at > last && at <= time && ctx.state === 'running') tone(ctx, SOUNDS[kind]);
+        for (const [at, kind, script] of p.sounds) if (at > last && at <= time && ctx.state === 'running' && (!script || script === stage.dataset.script)) tone(ctx, SOUNDS[kind]);
         for (const at of p.cues) if (at > last && at <= time) say();
         last = Math.max(last, time);
       });
