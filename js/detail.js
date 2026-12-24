@@ -57,6 +57,11 @@ function loadStrokeOrder() {
   return strokeOrderScript;
 }
 
+// The presentation of a character (js/present.js), loaded on the first click on its button: resolves to window.Present, null when it cannot be loaded
+let presentScript = null;
+const loadPresent = () => presentScript ||= ChunomDetail.loadScript(new URL('present.js', BASE).href, () => window.Present).then(() => window.Present || null)
+  .catch(() => { presentScript = null; return null; });
+
 const NOM_CHAR = /[一-鿿㐀-䶿\u{20000}-\u{323af}]/u;
 
 // The look of the popup: the colours come from the variables of the page (--ink, --cinnabar, … of qatt.org and its themes; the values after the comma are the
@@ -82,10 +87,12 @@ const STYLE = `
 #detailModal .so-play { margin-top: .4rem; padding: .15rem .7rem; border-radius: 999px; display: inline-flex; align-items: center; gap: .3rem; font-size: .8rem; line-height: 1.2;
   border: 1px solid var(--dm-line); background: transparent; color: var(--dm-muted); }
 #detailModal .so-play i { font-size: 1rem; }
+#detailModal .so-play[hidden] { display: none; }
 #detailModal .so-play:hover { color: var(--dm-ink); }
 #detailModal .glyph-box.so-playing > :not(.so-overlay) { visibility: hidden !important; }   /* whatever the box shows (the animated gif, an svg, the character as text) is hidden while the animation plays; !important: the image has an inline visibility of its own */
 #detailModal .so-overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; --so-done: CanvasText; }   /* the stroke being drawn is in the ink of the player (cinnabar), it turns black once drawn (white in a dark theme, where Canvas is dark) */
 #detailModal .so-overlay .so-svg { width: auto; height: 100%; aspect-ratio: 1; --so-still: var(--dm-ink); }
+#detailModal .present-box { height: min(86vw, 62vh, 28rem); background: #000; }   /* the stage of js/present.js, across the popup below its head */
 #detailModal .badge-rank { font-weight: 400; border: 1px solid var(--dm-field); color: var(--dm-muted); font-size: .65rem; background: transparent; }
 #detailModal .clickable-meta { cursor: pointer; transition: opacity .2s; }
 #detailModal .clickable-meta:hover { opacity: 1 !important; text-decoration: underline; }
@@ -455,6 +462,7 @@ class ChunomDetail {
       if (history.state && history.state.modalOpen) history.back();
       this.returnFocus?.focus();
     });
+    modalEl.addEventListener('hide.bs.modal', () => this.stopPresentation());
   }
 
   // Capture: these clicks win over the clickable row or tile below them
@@ -822,7 +830,9 @@ class ChunomDetail {
       if (overlay) overlay.replaceChildren(SO.still(record));
       playing(false);
     };
+    this.stopStrokes = () => { if (player) stop(); };
     const start = () => {
+      this.stopPresentation();   // never both at once
       if (!overlay) {
         overlay = el('div', { className: 'so-overlay' });
         overlay.addEventListener('click', ev => ev.stopPropagation());
@@ -837,7 +847,37 @@ class ChunomDetail {
       event.stopPropagation();   // not a click to copy the glyph
       if (player) stop(); else start();
     });
-    if (exact && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) start();
+    if (exact && !this.presentation && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) start();
+  }
+
+  // The button "Animation" under the big glyph: plays the presentation of the character (js/present.js) with the main reading on a stage at the top of the popup;
+  // what() gives { reading, meaning } at the time of the click. The end stays until the close button, the button itself, another character or the end of the popup.
+  presentButton(nom, what) {
+    const icon = el('i', { className: 'bi bi-stars' }), text = el('span', { textContent: 'Animation', 'data-vi': 'Hoạt hình' });
+    const button = el('button', { type: 'button', className: 'so-play' }, icon, text);
+    button.addEventListener('click', async () => {
+      if (this.presentation) return this.stopPresentation();
+      this.stopStrokes?.();
+      // the sound has to be opened in the click itself, not after the script is loaded
+      const audio = this.sound ??= new (window.AudioContext || window.webkitAudioContext)();
+      audio.resume();
+      const box = el('div', { className: 'present-box' }), mine = this.presentation = { box, player: null };
+      this.modalBody.before(box);
+      this.modalBody.closest('.modal').scrollTo({ top: 0, behavior: 'smooth' });
+      const Present = await loadPresent();
+      if (this.presentation !== mine) return;
+      if (!Present) return this.stopPresentation();
+      mine.player = Present.play(box, { char: nom, ...what(), script: window.Readings?.state.pa ? 'pa' : 'qn', audio, speak: ChunomDetail.speak,
+        onClose: () => { this.stopPresentation(); button.focus(); } });
+    });
+    return button;
+  }
+
+  stopPresentation() {
+    const { box, player } = this.presentation || {};
+    this.presentation = null;
+    player?.stop();
+    box?.remove();
   }
 
   async copyText(text, target) {
@@ -1001,6 +1041,8 @@ class ChunomDetail {
     if (!history.state || !history.state.modalOpen) history.pushState({ modalOpen: true }, "", location.href);
 
     if (mainNom !== this.currentNom) this.deckIds = new Set();
+    this.stopPresentation();
+    this.stopStrokes = null;
     this.currentNom = mainNom;
     this.closeDeckSheet();
     this.updateDeckUi();
@@ -1036,8 +1078,19 @@ class ChunomDetail {
     const head = el('div', { className: 'd-flex flex-column w-100' });
     const meta = el('div', { className: 'd-flex flex-column gap-1 mt-3 small text-secondary' });
     const others = el('div', { className: 'other-readings small' });
+    // the presentation: only a single character with a reading; the meaning (English, short) of the entry with the main reading, on the English page only
+    const presentButton = hex && this.presentButton(mainNom, () => {
+      const vi = (typeof Lang !== 'undefined' ? Lang.current : document.documentElement.lang) === 'vi';
+      const text = vi ? '' : (sortedRelated.find(r => r[1] === mainNom && same(norm(r[0])) === same(main) && (r[2] || '').trim())?.[2] || '').trim();
+      // the first senses, as many as stay legible, without the brackets of a bound word
+      const senses = text.replace(/^\[(.*)\]$/, '$1').split(/[;,]\s*/).filter(Boolean);
+      let meaning = senses[0] || '';
+      for (const sense of senses.slice(1)) { if (`${meaning}, ${sense}`.length > 20) break; meaning += `, ${sense}`; }
+      return { reading: main, meaning };
+    });
     const renderHead = () => {
       pick();
+      if (presentButton) presentButton.hidden = !main;
       this.currentQn = main;
       if (this.currentNom === mainNom && history.state?.modalOpen) history.replaceState(history.state, '', this.urlFor(mainNom, main));
       head.replaceChildren(main
@@ -1154,6 +1207,7 @@ class ChunomDetail {
       el('div', { className: 'd-flex align-items-start gap-4 mb-3 p-2' },
         el('div', { className: 'd-flex flex-column align-items-center' },
           glyphBox,
+          presentButton,
           this.relatedBox),
         el('div', { className: 'flex-grow-1' }, head, meta)),
       el('div', { className: 'px-2 mb-3 d-flex flex-column gap-3' }, others, bonetBox, refsBox, variantsBox),
