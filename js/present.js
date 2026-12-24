@@ -322,5 +322,5 @@ function play(host, options) {
   return player;
 }
 
-return { play };
+return { play, library, audioName, paSteps };   // library: loads GSAP, the fonts and the parser; also used by the animations (/apps/anim/)
 })();
