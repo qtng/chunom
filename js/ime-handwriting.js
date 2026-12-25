@@ -8,7 +8,7 @@ field (a preview, no input event); 1.5 s after the last stroke it is taken (the 
 again), a tap on another candidate takes that one. The candidates stay after taking: a tap replaces the character taken. The space with strokes
 on the pad takes at once, with the candidates of a character taken it keeps that one (both times the row shows the symbols again), else it
 writes an ideographic space. ⏸ stops the automatic taking (kept in this browser). While the pad is empty and no candidates are open, the row shows
-symbols (。 、 ？ ！ 𖿱 𖿰 〈 〉 「 」 【 】 and the IDS characters ⿰–⿻; with the option ids of ime.js the IDS characters first, and the space key shows
+symbols (。 、 ？ ！ 𡿨 𖿰 〈 〉 「 」 【 】 and the IDS characters ⿰–⿻; with the option ids of ime.js the IDS characters first, and the space key shows
 "⿰⿱⿺…"), a tap writes one. While the pad is open the
 field keeps the focus and the caret but asks for no keyboard (inputmode none), so that the keyboard of a phone stays closed. A tap on the field
 switches to typing: what is written is taken, the pad is emptied, the field asks for its keyboard again (a phone or tablet opens it; a box over
@@ -33,7 +33,7 @@ texts (handwriting/frequency.txt) and how often it was taken here, and put in th
   const FREQ_WEIGHT = 0.5, FREQ_ALPHA = 0.5, USE_COUNTS = 10, PART_PENALTY = 2;   // as the keyboard NomKey and the app
   const KEY = 'vietime-handwriting';
   // shown in the row while the pad is empty and no candidates are open (not when the strokes found nothing): a tap writes one at once
-  const SYMBOLS = ['。', '、', '？', '！', '𖿱', '𖿰', '〈', '〉', '「', '」', '【', '】', '⿰', '⿱', '⿲', '⿳', '⿴', '⿵', '⿶', '⿷', '⿸', '⿹', '⿺', '⿻'];   // { paused, use: { codePoint: count } }
+  const SYMBOLS = ['。', '、', '？', '！', '𡿨', '𖿰', '〈', '〉', '「', '」', '【', '】', '⿰', '⿱', '⿲', '⿳', '⿴', '⿵', '⿶', '⿷', '⿸', '⿹', '⿺', '⿻'];   // { paused, use: { codePoint: count } }
   const t = (en, vi) => (window.Lang && Lang.t) ? Lang.t(en, vi) : en;
 
   let store = { paused: false, use: {} };
