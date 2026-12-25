@@ -60,7 +60,7 @@ dialog.crv::backdrop { background: rgba(20, 15, 10, .55) }
 .crv-claimrow { display: flex; justify-content: center; align-items: baseline; gap: .9rem; flex-wrap: wrap }
 .crv-qn { font-size: 1.5rem; opacity: .85 }
 .crv-page[hidden] { display: none }
-.crv-page { display: block; text-align: center; margin-top: .5rem; font-size: .9rem }
+.crv-page { display: block; width: fit-content; margin: .5rem auto 0; font-size: .9rem }
 .crv-claim.cjk { font-family: var(--font-cjk, "Pen"), serif; font-weight: 400; font-size: 3rem; line-height: 1.1 }
 .crv-win { position: relative; overflow: hidden; margin: 0 auto; max-width: 100%; background: #fff; border-radius: .5rem; box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 15%, transparent) }
 .crv-win canvas, .crv-win .crv-frame { transition: opacity .15s }
