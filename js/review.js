@@ -421,7 +421,7 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 		return win;
 	}
 
-	function question(p, claim, qn) {
+	function question(p, claim, qn, modern) {
 		// an empty claim: the frame holds no character according to the transcription
 		if (!claim) return el('div', { className: 'crv-q' }, el('p', { textContent: T('Is there no character in the frame?', 'Trong khung không có chữ nào?') }));
 		const q = T(p.question_en, p.question_vi), [a, b] = q.split('{claim}');
@@ -429,7 +429,8 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 		const c = el('span', { className: `crv-claim${p.claim_kind === 'cjk' ? ' cjk' : ''}`, textContent: claim, lang: p.claim_kind === 'cjk' ? 'zh-Hant' : 'vi' });
 		if (isIds(claim)) { c.title = claim; drawIds(c, claim); }
 		// the reading confirmed for this place (the transcription's own checked reading) beside the character
-		const row = qn ? el('div', { className: 'crv-claimrow' }, c, el('span', { className: 'crv-qn', lang: 'vi', textContent: qn, title: T('Confirmed reading', 'Âm đọc đã xác nhận') })) : c;
+		const row = qn ? el('div', { className: 'crv-claimrow' }, c, el('span', { className: 'crv-qn', lang: 'vi', textContent: qn, title: T('Confirmed reading', 'Âm đọc đã xác nhận') }),
+			modern ? el('span', { className: 'crv-qn', lang: 'vi', textContent: `(${modern})`, title: T('Modern spelling', 'Chính tả hiện nay') }) : null) : c;
 		return el('div', { className: 'crv-q' }, el('p', { textContent: a + '…' + (b ?? '') }), row);
 	}
 
@@ -483,7 +484,7 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 		const undo = el('button', { type: 'button', className: 'crv-link crv-undo', disabled: !s.hist.length },
 			el('i', { className: 'bi bi-arrow-counterclockwise', ariaHidden: 'true' }), el('span', { textContent: T('Undo', 'Hoàn tác') }));
 		undo.addEventListener('click', undoLast);
-		body.replaceChildren(question(p, d.claim, d.qn), win, pageLink(d, it.item), s.btns, offer ?? '', el('div', { className: 'crv-skipline' }, undo, skip, el('span')), s.msg, el('div', { className: 'crv-foot' }, projects_, finish));
+		body.replaceChildren(question(p, d.claim, d.qn, d.qn_modern), win, pageLink(d, it.item), s.btns, offer ?? '', el('div', { className: 'crv-skipline' }, undo, skip, el('span')), s.msg, el('div', { className: 'crv-foot' }, projects_, finish));
 		s.win = win;
 		// nothing to see (not loaded, or the device could not draw it): the answers greyed out, Skip stays
 		const grey = blank => { s.btns.querySelectorAll('button').forEach(b => { b.disabled = blank || s.busy; }); if (s.btns.sync) s.btns.sync(); };

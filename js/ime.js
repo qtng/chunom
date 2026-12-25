@@ -35,7 +35,7 @@
 		                       replaces the sequence with it. Loads js/ids-resolve.js and its table (about 0.6 MB) only when first needed.
 		                       The other way: two spaces right after a CJK character replace it with its IDS (彊 → ⿰弓畺; again after the last
 		                       part: ⿰弓⿱一畕…); also ". " that a phone keyboard makes of two spaces, but only when it turns the space just typed
-		                       after the character into it (a period typed by hand never does). Backspace right after it gives the character back
+		                       after the character into it (a period typed by hand never does).
 
 	Without JavaScript of the page: <input data-vietime-handwriting> gets a VietIme (no Telex, no list) with the pen button; a button (or any
 	element) <button data-vietime-handwriting-for="id-of-a-field"> opens and closes the pad of that field (a VietIme the page made, else a new one).
@@ -887,17 +887,14 @@
 		}
 
 		// the option idsResolve the other way: two spaces after a CJK character (or the ". " of a phone keyboard made of the second space)
-		// replace it with its IDS; a backspace right after it gives the character back. Called after every input.
+		// replace it with its IDS. Called after every input.
 		splitIds() {
 			if (this.busy || this.composing) return;
 			const input = this.input, value = input.value, caret = input.selectionEnd;
-			const last = this.idsLast, split = this.idsSplit;
-			this.idsLast = this.idsSplit = null;
+			const last = this.idsLast;
+			this.idsLast = null;
 			if (input.selectionStart != caret) return;
 			const before = value.slice(0, caret), after = value.slice(caret);
-			if (split && after == split.after && before == split.before.slice(0, -[...split.before].pop().length)) {   // undo with backspace
-				return this.replace(split.from, caret, split.char + ' ');
-			}
 			const han = s => /^\p{Script=Han}$/u.test(s);
 			const chars = [...before];
 			if (chars.length >= 2 && chars[chars.length - 1] == ' ' && han(chars[chars.length - 2])) { this.idsLast = { before, after }; }
@@ -911,8 +908,6 @@
 				const ids = (IdsResolve.idsCached(ch) || [])[0];
 				if (!ids) return;
 				this.replace(from, caret, ids);
-				const b = input.value.slice(0, input.selectionEnd);
-				this.idsSplit = { from, char: ch, before: b, after: input.value.slice(input.selectionEnd) };
 				this.refresh();
 			};
 			if (window.IdsResolve && IdsResolve.idsCached(ch) !== undefined) return go();
