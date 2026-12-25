@@ -93,6 +93,11 @@ dialog.crv::backdrop { background: rgba(20, 15, 10, .55) }
 .crv-v.wrong .sign, .crv-v.ok .sign, .crv-v.unsure .sign { color: #fff }
 .crv-v.wrong:hover, .crv-v.ok:hover, .crv-v.unsure:hover { background: color-mix(in srgb, var(--c) 85%, #000); border-color: color-mix(in srgb, var(--c) 85%, #000) }
 .crv-fix { margin-top: 1rem; padding: .8rem; border-radius: .7rem; background: color-mix(in srgb, #c92a2a 8%, transparent) }
+.crv-fix { position: relative }
+.crv-fix .crv-back { position: absolute; top: .15rem; right: .15rem; width: 2.6rem; height: 2.6rem; border: 0; background: none; color: inherit; opacity: .75; font-size: 1.05rem; line-height: 1; cursor: pointer }
+.crv-fix .crv-back:hover { opacity: 1 }
+.crv-fix > .crv-back + * { padding-right: 2.2rem }
+.crv-fix > .crv-mine[hidden] + label { padding-right: 2.2rem }
 .crv-fix label { display: block; font-size: .9rem; margin-bottom: .4rem }
 .crv-fix input { width: 100%; box-sizing: border-box; font-size: 1.4rem; padding: .35rem .6rem; border-radius: .5rem; border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
 	background: var(--paper, Canvas); color: inherit }
@@ -539,6 +544,14 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 		setTimeout(() => plus.remove(), 900);
 	}
 
+	// the × of the box after "Wrong" (a click on "Wrong" by mistake): the box goes, the three answers are back, nothing is stored
+	function cancelFix(box) {
+		const s = state;
+		const x = el('button', { type: 'button', className: 'crv-back', title: T('Back to the answers', 'Quay lại các câu trả lời'), ariaLabel: T('Back to the answers', 'Quay lại các câu trả lời') }, el('i', { className: 'bi bi-x-lg', ariaHidden: 'true' }));
+		x.addEventListener('click', () => { document.activeElement?.blur(); box.remove(); s.fixing = false; s.clickAt = null; s.btns.hidden = false; });
+		box.prepend(x);
+	}
+
 	// the question after the first "Wrong": Yes shows the field (and keeps it), No sends "Wrong" (and keeps that)
 	function askWhether() {
 		const s = state;
@@ -553,6 +566,7 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 		yes.addEventListener('click', () => { setFix('yes'); box.remove(); s.fixing = false; askFix(); });
 		no.addEventListener('click', () => { setFix('no'); box.remove(); s.fixing = false; s.btns.hidden = false; answer(-1, null); });
 		s.btns.hidden = true;
+		cancelFix(box);
 		s.btns.after(box);
 		yes.focus();
 	}
@@ -598,6 +612,7 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 		without.addEventListener('click', () => done(null));
 		hide.addEventListener('click', () => { setFix('no'); done(null); });
 		s.btns.hidden = true;
+		cancelFix(box);
 		s.btns.after(box);
 		input.focus();
 		rpc('review_my_corrections', { p_project: p.id, p_item: s.item.item }).then(values => {
