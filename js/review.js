@@ -226,7 +226,7 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 	const nameOf = async () => { if (myName === undefined) { try { myName = (await sp.getProfile() || {}).name || null; } catch { myName = null; } } return myName; };
 	// an IDS (a claim or a correction) drawn by js/ids-render.js
 	const isIds = v => /^[⿰-⿿㇯]/.test(v || '');
-	const IDS_ARITY = { '⿰': 2, '⿱': 2, '⿲': 3, '⿳': 3, '⿴': 2, '⿵': 2, '⿶': 2, '⿷': 2, '⿸': 2, '⿹': 2, '⿺': 2, '⿻': 2, '⿼': 2, '⿽': 2, '⿾': 1, '⿿': 1, '㇯': 2 };
+	const IDS_ARITY = { '⿰': 2, '⿱': 2, '⿲': 3, '⿳': 3, '⿴': 2, '⿵': 2, '⿶': 2, '⿷': 2, '⿸': 2, '⿹': 2, '⿺': 2, '⿻': 2, '⿼': 2, '⿽': 2, '⿾': 1, '⿿': 1, '㇯': 2, '〾': 1 };
 	function idsComplete(v) {
 		const cs = [...(v || '').replace(/\s+/g, '')];
 		if (!IDS_ARITY[cs[0]]) return false;

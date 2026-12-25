@@ -311,7 +311,7 @@ texts (handwriting/frequency.txt) and how often it was taken here, and put in th
         cands.append(b);
       });
       // the option ids of ime.js: the IDS characters first
-      const symbols = ime.options.ids ? [...'⿰⿱⿺⿸⿹⿵⿶⿷⿴⿻⿲⿳'].concat(SYMBOLS.filter(ch => !/[⿰-⿻]/.test(ch))) : SYMBOLS;   // the common ones first (the owner)
+      const symbols = ime.options.ids ? [...'⿰⿱⿺⿸⿹⿽⿵⿶⿷⿼⿴⿻⿲⿳⿾⿿〾㇯'].concat(SYMBOLS.filter(ch => !/[⿰-⿿〾㇯]/.test(ch))) : SYMBOLS;   // the common ones first (the owner)
       if (!list.length && !strokes.length && !current) for (const ch of symbols) {
         const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'option'); b.className = 'vietime-option vietime-symbol';
         const r = document.createElement('span'); r.className = 'vietime-reading'; r.textContent = '\u00a0';

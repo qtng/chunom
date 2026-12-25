@@ -29,7 +29,7 @@
 		                       into it as a preview (no input event), e.g. for a search that follows it
 		handwritingLazy [false] an open pad reads the model only at the first stroke (else when it opens)
 		ids [false]            the IDS mode: the list is shown as soon as the field has the focus, also without input; while no word is typed
-		                       before the caret it holds the IDS characters ⿰ ⿱ ⿺ ⿸ ⿹ ⿵ ⿶ ⿷ ⿴ ⿻ ⿲ ⿳ (a click writes one at the caret); the handwriting pad puts them
+		                       before the caret it holds the IDS characters ⿰ ⿱ ⿺ ⿸ ⿹ ⿽ ⿵ ⿶ ⿷ ⿼ ⿴ ⿻ ⿲ ⿳ ⿾ ⿿ 〾 ㇯ (a click writes one at the caret); the handwriting pad puts them
 		                       first in its row of symbols (in this order) and its space key shows "⿰⿱⿺…" (the key does the same)
 		idsResolve [false]     a complete IDS before the caret (⿰弓畺) offers the Unicode character it describes (彊) as the first candidate; a click
 		                       replaces the sequence with it. Loads js/ids-resolve.js and its table (about 0.6 MB) only when first needed.
@@ -65,7 +65,7 @@
 	'use strict';
 
 	let idsResolveScript = null;   // the option idsResolve: js/ids-resolve.js, loaded once
-	const IDS_CHARS = [...'⿰⿱⿺⿸⿹⿵⿶⿷⿴⿻⿲⿳'];   // the option ids: the list of an empty word, the common ones first (the owner)
+	const IDS_CHARS = [...'⿰⿱⿺⿸⿹⿽⿵⿶⿷⿼⿴⿻⿲⿳⿾⿿〾㇯'];   // the option ids: the list of an empty word, the common ones first (the owner)
 
 	// ---------- Telex engine (VietUni) ----------
 
