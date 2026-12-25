@@ -235,9 +235,10 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 		return need === 0;
 	}
 	let idsLib = null;
-	async function drawIds(box, v) {
+	// parts: from the parts as typed, also when the whole sequence is a character of Unicode (its glyph may have another form of a part: ⿰礻少 = U+25624 with 示)
+	async function drawIds(box, v, parts = false) {
 		idsLib ||= window.IdsRender ? Promise.resolve() : load(QATT + 'js/ids-render.js');
-		try { await idsLib; const r = await IdsRender.draw(v, { size: '1em' }); if (r && r.svg && box.isConnected !== false) { box.innerHTML = r.svg; box.title = v; } } catch { /* the IDS as text */ }
+		try { await idsLib; const r = await IdsRender.draw(v, { size: '1em', wholeChar: !parts }); if (r && r.svg && box.isConnected !== false) { box.innerHTML = r.svg; box.title = v; } } catch { /* the IDS as text */ }
 	}
 
 	// ---------- a session ----------
@@ -604,7 +605,7 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 			el('div', { className: 'crv-in-row' }, input, prev), as, el('div', { className: 'crv-row' }, without, save), hide);
 		input.addEventListener('input', () => {
 			const v = input.value.trim(); save.disabled = !v; prev.textContent = '';
-			if (cjk && idsComplete(v)) drawIds(prev, v).then(() => { if (input.value.trim() !== v) prev.textContent = ''; });
+			if (cjk && idsComplete(v)) drawIds(prev, v, true).then(() => { if (input.value.trim() !== v) prev.textContent = ''; });
 		});
 		input.addEventListener('keydown', e => { if (e.key === 'Enter' && input.value.trim() && !document.querySelector('.vietime:not([hidden])')) { e.preventDefault(); save.click(); } e.stopPropagation(); });
 		const done = c => { box.remove(); s.fixing = false; s.btns.hidden = false; answer(-1, c); };
@@ -621,7 +622,7 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 				const b = el('button', { type: 'button', textContent: v, title: v });
 				// the input leaves: the candidate bar of ime.js would cover Save
 				b.addEventListener('click', () => { input.value = v; input.dispatchEvent(new Event('input', { bubbles: true })); input.blur(); save.focus(); });
-				if (isIds(v)) { b.setAttribute('aria-label', v); drawIds(b, v); }
+				if (isIds(v)) { b.setAttribute('aria-label', v); drawIds(b, v, true); }
 				return b;
 			}));
 			mine.hidden = false;
