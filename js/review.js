@@ -60,7 +60,7 @@ dialog.crv::backdrop { background: rgba(20, 15, 10, .55) }
 .crv-claimrow { display: flex; justify-content: center; align-items: baseline; gap: .9rem; flex-wrap: wrap }
 .crv-qn { font-size: 1.5rem; opacity: .85 }
 .crv-pre { display: flex; justify-content: center; align-items: center; gap: .45rem; margin-top: .2rem }
-.crv-pre .cjk { font-size: 1.6rem; line-height: 1.1 }
+.crv-pre .cjk { font-family: var(--font-cjk, "Pen"), serif; font-size: 1.6rem; line-height: 1.1 }
 .crv-pre .cjk svg { display: block; width: 1em; height: 1em }
 .crv-pre small { opacity: .7 }
 .crv-at { display: flex; justify-content: center; gap: .3rem 1.1rem; flex-wrap: wrap; margin-top: .6rem; font-size: .9rem }
