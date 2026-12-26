@@ -22,6 +22,10 @@
     return "";
   }
 
+  // an image service of level 0 (Columbia) has only ready-made files: the whole page with a longest side of 256, 768 or 1280, and tiles of 512
+  const level0 = svc => !!svc && /level0/.test(JSON.stringify(svc.profile || ""));
+  const LEVEL0_SIZES = [256, 768, 1280], TILE = 512;
+
   // the pages of a manifest: label, image service (or a plain image), width, height
   function canvases(manifest) {
     const out = [];
@@ -30,7 +34,7 @@
         const res = (first(c.images) || {}).resource;
         if (!res) continue;
         const svc = first(res.service);
-        out.push({ label: label(c.label), service: svc && (svc["@id"] || svc.id), image: res["@id"],
+        out.push({ label: label(c.label), service: svc && (svc["@id"] || svc.id), level0: level0(svc), image: res["@id"],
           original: (first(c.rendering) || {})["@id"],
           width: res.width || c.width, height: res.height || c.height });
       }
@@ -40,7 +44,7 @@
         const body = anno && first(anno.body);
         if (!body) continue;
         const svc = first(body.service);
-        out.push({ label: label(c.label), service: svc && (svc.id || svc["@id"]), image: body.id,
+        out.push({ label: label(c.label), service: svc && (svc.id || svc["@id"]), level0: level0(svc), image: body.id,
           original: (first(c.rendering) || {}).id,   // e.g. the original file on Wikimedia Commons
           width: body.width || c.width, height: body.height || c.height });
       }
@@ -65,10 +69,33 @@
 
   function imageUrl(page, width) {
     if (!page.service) return commonsUrl(page.image, width, page.width) || page.image;
+    if (page.level0) {
+      const long = Math.min(page.width > page.height ? width : width * page.height / page.width, Math.max(page.width, page.height));
+      const n = LEVEL0_SIZES.find(x => x >= long * .9);
+      if (n || !page.width) return `${page.service.replace(/\/$/, "")}/full/!${n || 1280},${n || 1280}/0/default.jpg`;
+      let f = 1;
+      while (page.width / (f * 2) >= width * .9) f *= 2;
+      return `tiles:${f}`;   // sharper than the whole pages: put together from the tiles, a pixel of them = f pixels of the scan
+    }
     const w = page.width ? Math.min(width, page.width) : width;
     return `${page.service.replace(/\/$/, "")}/full/${w},/0/default.jpg`;
   }
+  // the page put together from its tiles, as an address of the browser
+  async function tiled(page, f) {
+    const base = page.service.replace(/\/$/, ""), c = document.createElement("canvas"), step = TILE * f, jobs = [];
+    c.width = Math.ceil(page.width / f); c.height = Math.ceil(page.height / f);
+    const g = c.getContext("2d");
+    for (let y = 0; y < page.height; y += step) for (let x = 0; x < page.width; x += step) {
+      const w = Math.min(step, page.width - x), h = Math.min(step, page.height - y), im = new Image();
+      im.crossOrigin = "anonymous";
+      im.src = `${base}/${x},${y},${w},${h}/${Math.ceil(w / f)},/0/default.jpg`;
+      jobs.push(im.decode().then(() => g.drawImage(im, x / f, y / f)));
+    }
+    await Promise.all(jobs);
+    return URL.createObjectURL(await new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error("canvas")), "image/jpeg", .92)));
+  }
   function fullUrl(page) {
+    if (page.level0) return `${page.service.replace(/\/$/, "")}/full/!1280,1280/0/default.jpg`;
     if (page.service) return `${page.service.replace(/\/$/, "")}/full/full/0/default.jpg`;
     return page.original || page.image;
   }
@@ -294,11 +321,11 @@
       if (this.img.dataset.src === src) return;
       this.img.dataset.src = src;
       this.img.alt = t(`Page ${this.index + 1}`, `Trang ${this.index + 1}`);
-      const pre = this.fetch(src);
+      const pre = this.fetch(src, page);
       const done = () => {
         if (this.img.dataset.src !== src) return;
         this.shown = page;
-        this.img.src = src;
+        this.img.src = pre.src;
         this.img.style.backgroundImage = "";
         this.loading(false);
         this.ahead();
@@ -333,14 +360,18 @@
       const w = Math.round(this.zoom === 0 ? fitW : stageW * ZOOMS[this.zoom]);
       // ask the server for the pixels the screen needs, in steps of 400 so the browser can reuse them
       const need = Math.ceil((w * (window.devicePixelRatio || 1)) / 400) * 400;
-      return { w, h: Math.round(w / ratio), url: imageUrl(page, need) };
+      const url = imageUrl(page, need);
+      return { w, h: Math.round(w / ratio), url: url.startsWith("tiles:") ? `${url}:${this.pages.indexOf(page)}` : url };
     }
 
-    fetch(url) {
+    fetch(url, page) {
       let im = this.fetched.get(url);
       if (!im || (im.complete && !im.naturalWidth)) {   // none yet, or one that failed
         im = new Image();
-        im.src = url;
+        if (url.startsWith("tiles:")) {
+          const it = im;
+          tiled(page, +url.split(":")[1]).then(u => { it.src = u; }, () => it.dispatchEvent(new Event("error")));
+        } else im.src = url;
         this.fetched.set(url, im);
       }
       return im;
@@ -349,13 +380,15 @@
     // the next page and the one before, so that turning is fast; only unzoomed
     ahead() {
       if (this.zoom !== 0) return;
-      const keep = [this.index, this.index + 1, this.index - 1].map(i => this.pages[i]).filter(Boolean).map(p => this.size(p).url);
+      const near = new Map([this.index, this.index + 1, this.index - 1].map(i => this.pages[i]).filter(Boolean).map(p => [this.size(p).url, p]));
+      const keep = [...near.keys()];
       for (const [url, im] of this.fetched) {
         if (keep.includes(url)) continue;
         if (!im.complete) im.src = "";   // left behind while turning on: stop the download
+        else if (im.src.startsWith("blob:") && im.src !== this.img.src) URL.revokeObjectURL(im.src);
         this.fetched.delete(url);
       }
-      keep.forEach(url => this.fetch(url));
+      near.forEach((p, url) => { if (!url.startsWith("tiles:") || p === this.pages[this.index]) this.fetch(url, p); });
     }
 
     loading(on) {

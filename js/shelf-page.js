@@ -120,6 +120,8 @@ Unicode), 〓 is <span class="unk">. A character that has a code point is plain 
     out.push(nom ? '  <p class="qn mb-1">' + e(qn) + '</p>\n  <h1 class="mb-2" lang="vi-Hani">' + pairsHtml(w.title) + '</h1>\n' : '  <h1 class="mb-2">' + e(qn) + '</h1>\n');
     if (w.subtitle) out.push('  <p class="lead mx-auto mb-2 title-en">' + e(w.subtitle) + '</p>\n');
     out.push('  <small class="d-block text-secondary">' + footnote(x) + '</small>\n');
+    // the print the text was transcribed from: work.scan = "<work>/<item>" of the catalogue
+    if (w.scan) out.push('  <p class="mt-3 mb-0"><a class="btn btn-sm btn-pill btn-accent" href="/chunom/catalog/view.html?work=' + encodeURIComponent(w.scan.split('/')[0]) + '&amp;item=' + encodeURIComponent(w.scan.split('/')[1]) + '"><i class="bi bi-image" aria-hidden="true"></i> <span data-vi="Xem bản quét">View the scan</span></a></p>\n');
     var coverHtml = function (kind, size, lazy) { return '<div class="cover ' + kind + '"><img src="/chunom-assets/' + e(cover) + '" alt="" width="' + size + '" height="' + size + '"' + (lazy ? ' loading="lazy"' : '') + '></div>\n'; };
     if (cover) out.push('</div>\n' + coverHtml('cover-side', 256, false));
     out.push('</div></header>\n<main class="container py-4">\n');

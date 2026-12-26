@@ -228,6 +228,15 @@
       }
     },
     {
+      "id": "https://dlc.library.columbia.edu/iiif/3/presentation/10.7916/d8-psjv-sc53/manifest",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Bài ca răn cờ bạc (National Library of Vietnam (Thư viện Quốc gia Việt Nam), R.1938)"
+        ]
+      }
+    },
+    {
       "id": "https://collections.library.yale.edu/manifests/10687885",
       "type": "Manifest",
       "label": {
@@ -386,6 +395,15 @@
       "label": {
         "none": [
           "Bướm hoa tân truyện (Bibliothèque nationale de France, Département des Manuscrits, Vietnamien B 82)"
+        ]
+      }
+    },
+    {
+      "id": "https://dlc.library.columbia.edu/iiif/3/presentation/10.7916/d8-8kxk-4430/manifest",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Bướm hoa tân truyện (National Library of Vietnam (Thư viện Quốc gia Việt Nam), R.54)"
         ]
       }
     },
@@ -2496,6 +2514,15 @@
       }
     },
     {
+      "id": "https://dlc.library.columbia.edu/iiif/3/presentation/10.7916/d8-90v1-4g46/manifest",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Lưu Bình Dương Lễ Tân Truyện (National Library of Vietnam (Thư viện Quốc gia Việt Nam), R.50)"
+        ]
+      }
+    },
+    {
       "id": "https://collections.library.yale.edu/manifests/10700782",
       "type": "Manifest",
       "label": {
@@ -2663,6 +2690,15 @@
       "label": {
         "none": [
           "Mông Sơn thí thực khoa nghi (Not stated (upload to the Internet Archive), not stated)"
+        ]
+      }
+    },
+    {
+      "id": "https://dlc.library.columbia.edu/iiif/3/presentation/10.7916/d8-3y66-z996/manifest",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Mỹ nữ cống Hồ (National Library of Vietnam (Thư viện Quốc gia Việt Nam), R.1940)"
         ]
       }
     },
@@ -3518,6 +3554,15 @@
       "label": {
         "none": [
           "Phạm Kinh Vỹ niên phả (Bibliothèque universitaire des langues et civilisations (BULAC), fonds Hoàng Xuân Hãn, ARC.HOANG.49)"
+        ]
+      }
+    },
+    {
+      "id": "https://dlc.library.columbia.edu/iiif/3/presentation/10.7916/d8-jvvs-1j82/manifest",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Phan Bội Châu tiểu sử (National Library of Vietnam (Thư viện Quốc gia Việt Nam), R.98)"
         ]
       }
     },
@@ -4391,6 +4436,15 @@
       "label": {
         "none": [
           "Sự lý dung thông (Not stated (upload to the Internet Archive), not stated)"
+        ]
+      }
+    },
+    {
+      "id": "https://dlc.library.columbia.edu/iiif/3/presentation/10.7916/d8-7hpa-2v02/manifest",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Sự tích ông Trạng Quỳnh (National Library of Vietnam (Thư viện Quốc gia Việt Nam), R.1858)"
         ]
       }
     },
@@ -5714,6 +5768,15 @@
       "label": {
         "none": [
           "Văn Tiên Cổ Tích Tân Truyện (Yale University Library, Manuscripts and Archives (Maurice Durand papers), MS 1728, Box 14, folder 149)"
+        ]
+      }
+    },
+    {
+      "id": "https://dlc.library.columbia.edu/iiif/3/presentation/10.7916/d8-qcvp-xj23/manifest",
+      "type": "Manifest",
+      "label": {
+        "none": [
+          "Vân Tiên cổ tích truyện (National Library of Vietnam (Thư viện Quốc gia Việt Nam), R.403)"
         ]
       }
     },

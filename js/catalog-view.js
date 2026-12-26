@@ -48,6 +48,23 @@
   };
 
   let work, viewer, item, texts = [];   // texts: the transcriptions of the work (/chunom/reader/texts.json), read in reader/
+  let shelf = [];   // the works of the Bookshelf that were transcribed from a copy of this work: [{id, item}] (work.scan of shelf_list)
+  async function loadShelf() {
+    const key = "sb_publishable_99iUsu3_BQ6mp1TbZUEWlw_iVhDJhPi";
+    try {
+      const res = await fetch("https://kfgqhhmdzboszpwsqkxt.supabase.co/rest/v1/rpc/shelf_list", { method: "POST", headers: { apikey: key, "Content-Type": "application/json" }, body: "{}" });
+      shelf = (await res.json()).works.map(w => ({ id: w.id, scan: String(w.meta.work.scan || "").split("/") }))
+        .filter(x => x.scan[0] === work.id).map(x => ({ id: x.id, item: x.scan[1] }));
+      shelfLink();
+    } catch { /* without the Bookshelf the scan is shown all the same */ }
+  }
+  function shelfLink() {
+    $("to-shelf")?.remove();
+    const x = item && shelf.find(x => x.item === item.id);
+    if (x) ($("to-text") || $("work-authors")).after(el("p", { id: "to-shelf", class: "mt-3 mb-0" },
+      el("a", { class: "btn btn-sm btn-pill btn-accent", href: `/chunom/shelf/?w=${x.id}` },
+        el("i", { class: "bi bi-book" }), " ", el("span", { "data-vi": "Đọc trên tủ sách" }, "Read on the Bookshelf"))));
+  }
 
   // the link to the reader of the transcription: for a copy with the same scan on the same page (the same query, only the path differs),
   // else, when another copy of the work has one, to that transcription
@@ -153,6 +170,7 @@
     $("item-select").value = item.id;
     renderSource();
     state(page);
+    shelfLink();
     await viewer.load(item.digital.iiif_manifest, page);
   }
 
@@ -202,6 +220,7 @@
     const page = parseInt((location.hash.match(/p=(\d+)/) || [])[1] || "1", 10);
     $("item-select").addEventListener("change", e => showItem(e.target.value));
     document.addEventListener("langchange", () => { renderWork(); $("item-select").value = item.id; renderSource(); });
+    loadShelf();
     await showItem(params.get("item"), page);
   }
 
