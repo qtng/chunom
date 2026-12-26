@@ -59,6 +59,10 @@ dialog.crv::backdrop { background: rgba(20, 15, 10, .55) }
 .crv-claim { display: block; margin-top: .15rem; font-weight: 600; font-size: 2.1rem; line-height: 1.2; letter-spacing: .01em; color: var(--accent, #a8362a) }
 .crv-claimrow { display: flex; justify-content: center; align-items: baseline; gap: .9rem; flex-wrap: wrap }
 .crv-qn { font-size: 1.5rem; opacity: .85 }
+.crv-pre { display: flex; justify-content: center; align-items: center; gap: .45rem; margin-top: .2rem }
+.crv-pre .cjk { font-size: 1.6rem; line-height: 1.1 }
+.crv-pre .cjk svg { display: block; width: 1em; height: 1em }
+.crv-pre small { opacity: .7 }
 .crv-page[hidden] { display: none }
 .crv-page { display: block; width: fit-content; margin: .5rem auto 0; font-size: .9rem }
 .crv-claim.cjk { font-family: var(--font-cjk, "Pen"), serif; font-weight: 400; font-size: 3rem; line-height: 1.1 }
@@ -427,7 +431,13 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 		return win;
 	}
 
-	function question(p, claim, qn, modern) {
+	// data.pre = [[character, probability], …], the best first: what a machine read at this place; the first one under the claim, all of them after "Wrong"
+	function preLine(pre) {
+		const c = el('span', { className: 'cjk', lang: 'zh-Hant', textContent: pre[0][0] });
+		if (isIds(pre[0][0])) { c.title = pre[0][0]; drawIds(c, pre[0][0]); }
+		return el('div', { className: 'crv-pre' }, el('span', { textContent: T('The index says', 'Chỉ mục ghi') }), c, el('small', { textContent: `${Math.max(1, Math.round(pre[0][1] * 100))} %` }));
+	}
+	function question(p, claim, qn, modern, pre) {
 		// an empty claim: the frame holds no character according to the transcription
 		if (!claim) return el('div', { className: 'crv-q' }, el('p', { textContent: T('Is there no character in the frame?', 'Trong khung không có chữ nào?') }));
 		const q = T(p.question_en, p.question_vi), [a, b] = q.split('{claim}');
@@ -437,7 +447,7 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 		// the reading confirmed for this place (the transcription's own checked reading) beside the character
 		const row = qn ? el('div', { className: 'crv-claimrow' }, c, el('span', { className: 'crv-qn', lang: 'vi', textContent: qn, title: T('Confirmed reading', 'Âm đọc đã xác nhận') }),
 			modern ? el('span', { className: 'crv-qn', lang: 'vi', textContent: `(${modern})`, title: T('Modern spelling', 'Chính tả hiện nay') }) : null) : c;
-		return el('div', { className: 'crv-q' }, el('p', { textContent: a + '…' + (b ?? '') }), row);
+		return el('div', { className: 'crv-q' }, el('p', { textContent: a + '…' + (b ?? '') }), row, pre && pre.length ? preLine(pre) : '');
 	}
 
 	// the original page: a link to the reader on the page of the place (data.ref = { item, page }; reader/texts.json says which canvas the page is)
@@ -490,7 +500,7 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 		const undo = el('button', { type: 'button', className: 'crv-link crv-undo', disabled: !s.hist.length },
 			el('i', { className: 'bi bi-arrow-counterclockwise', ariaHidden: 'true' }), el('span', { textContent: T('Undo', 'Hoàn tác') }));
 		undo.addEventListener('click', undoLast);
-		body.replaceChildren(question(p, d.claim, d.qn, d.qn_modern), win, pageLink(d, it.item), s.btns, offer ?? '', el('div', { className: 'crv-skipline' }, undo, skip, el('span')), s.msg, el('div', { className: 'crv-foot' }, projects_, finish));
+		body.replaceChildren(question(p, d.claim, d.qn, d.qn_modern, d.pre), win, pageLink(d, it.item), s.btns, offer ?? '', el('div', { className: 'crv-skipline' }, undo, skip, el('span')), s.msg, el('div', { className: 'crv-foot' }, projects_, finish));
 		s.win = win;
 		// nothing to see (not loaded, or the device could not draw it): the answers greyed out, Skip stays
 		const grey = blank => { s.btns.querySelectorAll('button').forEach(b => { b.disabled = blank || s.busy; }); if (s.btns.sync) s.btns.sync(); };
@@ -600,7 +610,8 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 		nameOf().then(() => { if (as.isConnected) drawAs(); });
 		// the caller's own earlier corrections for this word (review_my_corrections): a click fills the field, Save stores it
 		const mine = el('div', { className: 'crv-mine', hidden: true });
-		const box = el('div', { className: 'crv-fix' }, mine,
+		const read = el('div', { className: 'crv-mine crv-read', hidden: true });   // what the machine read (data.pre)
+		const box = el('div', { className: 'crv-fix' }, read, mine,
 			el('label', { textContent: cjk ? T('What is the right character? (a character or an IDS)', 'Chữ đúng là chữ nào? (một chữ hoặc IDS)') : T('How is it written? (Telex: aa → â, ow → ơ, s → sắc)', 'Viết thế nào? (Telex: aa → â, ow → ơ, s → sắc)') }),
 			el('div', { className: 'crv-in-row' }, input, prev), as, el('div', { className: 'crv-row' }, without, save), hide);
 		input.addEventListener('input', () => {
@@ -616,16 +627,20 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 		cancelFix(box);
 		s.btns.after(box);
 		input.focus();
-		rpc('review_my_corrections', { p_project: p.id, p_item: s.item.item }).then(values => {
-			if (!box.isConnected || !values || !values.length) return;
-			mine.append(el('small', { textContent: T('You entered for this word:', 'Bạn đã nhập cho chữ này:') }), ...values.map(v => {
+		const offerValues = (row, label, values) => {
+			row.append(el('small', { textContent: label }), ...values.map(v => {
 				const b = el('button', { type: 'button', textContent: v, title: v });
 				// the input leaves: the candidate bar of ime.js would cover Save
 				b.addEventListener('click', () => { input.value = v; input.dispatchEvent(new Event('input', { bubbles: true })); input.blur(); save.focus(); });
 				if (isIds(v)) { b.setAttribute('aria-label', v); drawIds(b, v, true); }
 				return b;
 			}));
-			mine.hidden = false;
+			row.hidden = false;
+		};
+		const pre = (s.item.data.pre || []).map(x => x[0]).filter(v => v !== s.item.data.claim);
+		if (pre.length) offerValues(read, T('The index says:', 'Chỉ mục ghi:'), pre);
+		rpc('review_my_corrections', { p_project: p.id, p_item: s.item.item }).then(values => {
+			if (box.isConnected && values && values.length) offerValues(mine, T('You entered for this word:', 'Bạn đã nhập cho chữ này:'), values);
 		}, () => {});   // no suggestions: the field as before
 		// Telex (and, for a character, the candidates and the IDS of ime.js) of the Chunom site
 		(window.VietIme ? Promise.resolve() : load(SITE + 'chunom/js/ime.js')).then(() => until(() => window.VietIme))
