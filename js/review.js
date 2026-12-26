@@ -63,6 +63,20 @@ dialog.crv::backdrop { background: rgba(20, 15, 10, .55) }
 .crv-pre .cjk { font-size: 1.6rem; line-height: 1.1 }
 .crv-pre .cjk svg { display: block; width: 1em; height: 1em }
 .crv-pre small { opacity: .7 }
+.crv-at { display: flex; justify-content: center; gap: .3rem 1.1rem; flex-wrap: wrap; margin-top: .6rem; font-size: .9rem }
+.crv-note { margin: .5rem auto 0; max-width: 30rem; font-size: .85rem; line-height: 1.35; opacity: .8; text-align: center }
+.crv-more { display: block; margin: .8rem auto 0; font-size: .9rem }
+.crv-fix.crv-three { background: color-mix(in srgb, currentColor 6%, transparent) }
+.crv-typing .crv-q > p, .crv-typing .crv-pre, .crv-typing .crv-note, .crv-typing .crv-at { display: none }
+.crv-typing .crv-claim.cjk { font-size: 1.8rem }
+.crv-fix.crv-three { margin-top: .7rem; padding: .7rem .8rem }
+.crv-three .crv-f + .crv-f { margin-top: .6rem }
+.crv-fix.crv-three .crv-mine small { width: auto }
+.crv-fix.crv-three .crv-mine { margin-bottom: .35rem }
+.crv-fix.crv-three .crv-mine button { font-size: 1.5rem; min-width: 2.5rem; min-height: 2.5rem; padding: .25rem .4rem }
+.crv-fix.crv-three label { margin-bottom: .2rem }
+.crv-fix.crv-three input { font-size: 1.25rem; padding: .25rem .6rem }
+.crv-three label b { font-weight: 600 } .crv-three label small { opacity: .75 }
 .crv-page[hidden] { display: none }
 .crv-page { display: block; width: fit-content; margin: .5rem auto 0; font-size: .9rem }
 .crv-claim.cjk { font-family: var(--font-cjk, "Pen"), serif; font-weight: 400; font-size: 3rem; line-height: 1.1 }
@@ -314,7 +328,21 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 	// the page images, loaded in the background (one promise per address: the image when loaded, null when it failed); crossOrigin: the canvas
 	// that shows the part must stay readable (the scans are served with Access-Control-Allow-Origin: *)
 	const images = new Map();
-	function preload(src) {
+	// data.tiles = { w, h, size }: data.image is an image service with ready-made tiles only (IIIF level 0); the tiles under the place are put together,
+	// ox, oy: where the part begins in the whole page
+	async function fromTiles(d) {
+		const z = d.tiles.size, m = (d.box[2] - d.box[0]) * .4, k = d.tiles.w / d.w, lo = v => Math.max(0, Math.floor((v - m) * k / z)), hi = (v, n) => Math.min(Math.ceil(n / z) - 1, Math.floor((v + m) * k / z));
+		const x0 = lo(d.box[0]), y0 = lo(d.box[1]), x1 = hi(d.box[2], d.tiles.w), y1 = hi(d.box[3], d.tiles.h);
+		const cv = el('canvas', { width: (x1 - x0 + 1) * z, height: (y1 - y0 + 1) * z }), ctx = cv.getContext('2d'), all = [];
+		for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+			const w = Math.min(z, d.tiles.w - x * z), h = Math.min(z, d.tiles.h - y * z);
+			all.push(preload({ image: `${d.image}/${x * z},${y * z},${w},${h}/${w},/0/default.jpg` }).then(i => { if (!i) return false; ctx.drawImage(i, (x - x0) * z, (y - y0) * z); return true; }));
+		}
+		return (await Promise.all(all)).every(Boolean) ? Object.assign(cv, { naturalWidth: d.tiles.w, naturalHeight: d.tiles.h, ox: x0 * z, oy: y0 * z }) : null;
+	}
+	function preload(d) {
+		if (d.tiles) return fromTiles(d);
+		const src = d.image;
 		if (!images.has(src)) images.set(src, new Promise(ok => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => (i.decode ? i.decode().catch(() => {}) : Promise.resolve()).then(() => ok(i)); i.onerror = () => ok(null); i.src = src; }));
 		if (images.size > 40) images.delete(images.keys().next().value);
 		return images.get(src);
@@ -347,13 +375,13 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 		if (!it) { thanks(true); return; }
 		// the question and the buttons only once the scan is loaded (so that the scan can follow them at a fixed time)
 		const slow = setTimeout(() => { if (state === s) body.replaceChildren(el('p', { textContent: T('Loading the scan…', 'Đang tải bản quét…') })); }, 250);
-		const loaded = await preload(it.data.image);
+		const loaded = await preload(it.data);
 		clearTimeout(slow);
 		if (state !== s) return;
 		s.item = it; s.fixing = false;
 		card(loaded);
 		if (s.next) return;   // still the one fetched ahead before an Undo
-		fetchItem(it.item).then(n => { if (state === s && s.item === it) { s.next = n; if (n) preload(n.data.image); } }).catch(() => {});
+		fetchItem(it.item).then(n => { if (state === s && s.item === it) { s.next = n; if (n) preload(n.data); } }).catch(() => {});
 	}
 	const progress = () => state.batch ? `${state.n} / ${state.batch}` : (state.n ? String(state.n) : '');
 
@@ -370,7 +398,7 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 		const sx = Math.max(0, x0 * k), sy = Math.max(0, y0 * k), ex = Math.min(image.naturalWidth, x1 * k), ey = Math.min(image.naturalHeight, y1 * k);
 		if (ex <= sx || ey <= sy) return false;
 		const f = W / ((x1 - x0) * k);
-		try { ctx.drawImage(image, sx, sy, ex - sx, ey - sy, (sx - x0 * k) * f, (sy - y0 * k) * f, (ex - sx) * f, (ey - sy) * f); } catch { return false; }
+		try { ctx.drawImage(image, sx - (image.ox || 0), sy - (image.oy || 0), ex - sx, ey - sy, (sx - x0 * k) * f, (sy - y0 * k) * f, (ex - sx) * f, (ey - sy) * f); } catch { return false; }
 		let px;
 		try { px = ctx.getImageData(0, 0, W, H); } catch { return true; }   // not readable: shown as it is, not checked
 		const a = px.data;
@@ -402,7 +430,7 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 			// with the box hidden: the view of the item (the headword and the box painted black)
 			const m = (d.box[2] - d.box[0]) * .18;
 			const [x0, y0, x1, y1] = showBox === false ? d.view : [d.box[0] - m, d.box[1] - m, d.box[2] + m, d.box[3] + m];
-			const s = showBox === false ? Math.min(2.4, width / (x1 - x0)) : Math.min(4, width / (x1 - x0), Math.min(320, innerHeight * .4) / (y1 - y0));
+			const s = showBox === false ? Math.min(2.4, width / (x1 - x0)) : Math.min(4, width / (x1 - x0), (win.small ? Math.min(150, innerHeight * .2) : Math.min(320, innerHeight * .4)) / (y1 - y0));
 			// the window as wide as the part shown, centred (nothing beside it: with the box shown not even the headword)
 			const w = Math.round((x1 - x0) * s), h = Math.round((y1 - y0) * s);
 			win.style.height = `${h}px`;
@@ -465,6 +493,13 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 	}
 	function pageLink(d, key) {
 		const ref = d.ref;
+		// data.at = { verse, pos, page, scan: '<work>/<item>' of the catalogue }: where one is and what is left; the page number leads to the scan
+		if (d.at) {
+			const p = state.project, [work, item] = d.at.scan.split('/'), left = Math.max(1, p.items - p.mine);
+			return el('div', { className: 'crv-at' }, el('span', { textContent: T('Verse ', 'Câu ') + d.at.verse + T(', character ', ', chữ ') + d.at.pos }),
+				el('a', { className: 'crv-link', target: '_blank', rel: 'noopener', href: `${SITE}chunom/catalog/view.html?work=${encodeURIComponent(work)}&item=${encodeURIComponent(item)}#p=${d.at.page}`, textContent: T('Page ', 'Trang ') + d.at.page }),
+				el('span', { textContent: T('left: ', 'còn: ') + left }));
+		}
 		if (!ref || !ref.item || ref.page == null) return '';
 		const a = el('a', { className: 'crv-link crv-page', target: '_blank', rel: 'noopener', hidden: true, title: T('Open this page in the reader', 'Mở trang này trong trình đọc') },
 			el('i', { className: 'bi bi-box-arrow-up-right me-1', ariaHidden: 'true' }), el('span', { textContent: T('Original page', 'Trang gốc') + ' (' + T('p. ', 'tr. ') + ref.page + ')' }));
@@ -500,7 +535,15 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 		const undo = el('button', { type: 'button', className: 'crv-link crv-undo', disabled: !s.hist.length },
 			el('i', { className: 'bi bi-arrow-counterclockwise', ariaHidden: 'true' }), el('span', { textContent: T('Undo', 'Hoàn tác') }));
 		undo.addEventListener('click', undoLast);
-		body.replaceChildren(question(p, d.claim, d.qn, d.qn_modern, d.pre), win, pageLink(d, it.item), s.btns, offer ?? '', el('div', { className: 'crv-skipline' }, undo, skip, el('span')), s.msg, el('div', { className: 'crv-foot' }, projects_, finish));
+		// a project with three fields: the character may be right, the usual form or the reading not
+		let more = null;
+		if (p.fields) {
+			more = el('button', { type: 'button', className: 'crv-link crv-more', textContent: T('Enter the usual form or change the reading', 'Nhập chữ thông dụng hoặc sửa âm đọc') });
+			more.addEventListener('click', () => { if (!s.busy && !win.blank) { s.clickAt = performance.now(); askThree(d.claim); } });
+		}
+		s.more = more; body.classList.remove('crv-typing');
+		const note = d.note ? el('p', { className: 'crv-note', textContent: T(d.note.en, d.note.vi || d.note.en) }) : '';
+		body.replaceChildren(question(p, d.claim, d.qn, d.qn_modern, d.pre), win, pageLink(d, it.item), note, s.btns, offer ?? '', more ?? '', el('div', { className: 'crv-skipline' }, undo, skip, el('span')), s.msg, el('div', { className: 'crv-foot' }, projects_, finish));
 		s.win = win;
 		// nothing to see (not loaded, or the device could not draw it): the answers greyed out, Skip stays
 		const grey = blank => { s.btns.querySelectorAll('button').forEach(b => { b.disabled = blank || s.busy; }); if (s.btns.sync) s.btns.sync(); };
@@ -511,10 +554,11 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 		setTimeout(() => { if (state === s && s.item === it) { win.reveal(); if (!win.blank) s.shownAt = performance.now(); } }, REVEAL);
 	}
 
-	async function answer(v, correction) {
+	async function answer(v, correction, extra) {
 		const s = state;
 		if (!s || s.busy || !s.item || (s.win && s.win.blank)) return;
 		if (correction === undefined) s.clickAt = performance.now();   // a correction keeps the time of its click on "wrong"
+		if (v === -1 && s.project.fields && correction === undefined) { askThree(''); return; }
 		if (v === -1 && s.project.correction && correction === undefined) {   // the optional correction: asked once, then as chosen
 			const f = getFix();
 			if (f === 'yes') { askFix(); return; }
@@ -523,11 +567,13 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 		}
 		const at = s.clickAt ?? performance.now();
 		const ms = s.shownAt != null && at >= s.shownAt ? Math.round(at - s.shownAt) : s.shownAt == null && s.item && at - s.cardAt < REVEAL ? -Math.max(1, Math.round(REVEAL - (at - s.cardAt))) : null;
+		s.item.last = s.project.fields && (extra || correction) ? { glyph: correction || s.item.data.claim, modern: extra?.modern || '', qn: extra?.qn || s.item.data.qn } : null;   // for Undo, and when the answer could not be saved
 		s.busy = true;
 		fly(v);
 		s.btns.querySelectorAll('button').forEach(b => b.disabled = true);
 		try {
-			const r = await rpc('review_vote', { p_project: s.project.id, p_item: s.item.item, p_verdict: v, p_correction: correction ?? null, p_ms: ms, p_anon: !!correction && (getAnon() || !myName) });
+			const r = await rpc(s.project.fields ? 'review_vote_full' : 'review_vote', { p_project: s.project.id, p_item: s.item.item, p_verdict: v, p_correction: correction ?? null, p_ms: ms, p_anon: !!correction && (getAnon() || !myName),
+				...(s.project.fields ? { p_modern: extra?.modern || null, p_qn: extra?.qn || null } : {}) });
 			s.project.mine = r.mine;
 		} catch (e) {
 			s.busy = false;
@@ -559,7 +605,7 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 	function cancelFix(box) {
 		const s = state;
 		const x = el('button', { type: 'button', className: 'crv-back', title: T('Back to the answers', 'Quay lại các câu trả lời'), ariaLabel: T('Back to the answers', 'Quay lại các câu trả lời') }, el('i', { className: 'bi bi-x-lg', ariaHidden: 'true' }));
-		x.addEventListener('click', () => { document.activeElement?.blur(); box.remove(); s.fixing = false; s.clickAt = null; s.btns.hidden = false; });
+		x.addEventListener('click', () => { document.activeElement?.blur(); box.remove(); s.fixing = false; s.clickAt = null; s.btns.hidden = false; if (s.more) { s.more.hidden = false; small(false); } });
 		box.prepend(x);
 	}
 
@@ -647,6 +693,71 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 			.then(ok => { if (ok && input.isConnected) new VietIme(input, cjk ? { candidates: true, defer: true, ids: true, idsResolve: true } : { candidates: false, defer: true }); }).catch(() => {});
 	}
 
+	const small = on => { body.classList.toggle('crv-typing', on); state.win.small = on; state.win.place(); };   // the scan smaller while the three fields are open
+	// three fields (review_projects.fields): the printed form, the usual character it stands for (empty: the same), the reading. glyph: what the first field holds
+	function askThree(glyph) {
+		const s = state, d = s.item.data;
+		if (s.fixing) return;
+		s.fixing = true;
+		const last = s.item.last;   // what was entered before an Undo
+		const save = el('button', { type: 'button', className: 'crv-b main crv-save', textContent: T('Save', 'Lưu') });
+		const field = (cls, en, vi, small, cjk, value) => {
+			const input = el('input', { type: 'text', className: `${cls}${cjk ? ' cjk' : ''}`, value: value || '', autocomplete: 'off', spellcheck: false, autocapitalize: 'off', maxLength: cjk ? 100 : 20, lang: cjk ? '' : 'vi' });
+			const prev = el('span', { className: 'crv-prev' }), offers = el('div', { className: 'crv-mine', hidden: true });
+			const draw = () => {
+				const v = input.value.trim(); prev.textContent = '';
+				if (cjk && idsComplete(v)) drawIds(prev, v, true).then(() => { if (input.value.trim() !== v) prev.textContent = ''; });
+			};
+			input.addEventListener('input', () => { draw(); sync(); });
+			input.addEventListener('keydown', e => { if (e.key === 'Enter' && !save.disabled && !document.querySelector('.vietime:not([hidden])')) { e.preventDefault(); save.click(); } e.stopPropagation(); });
+			const offer = (label, values) => {
+				offers.append(el('small', { textContent: label }), ...values.map(v => {
+					const b = el('button', { type: 'button', textContent: v, title: v });
+					b.addEventListener('click', () => { input.value = v; input.dispatchEvent(new Event('input', { bubbles: true })); input.blur(); });
+					if (isIds(v)) { b.setAttribute('aria-label', v); drawIds(b, v, true); }
+					return b;
+				}));
+				offers.hidden = false;
+			};
+			const f = { input, draw, offer, cjk, box: el('div', { className: 'crv-f' }, el('label', {}, el('b', { textContent: T(en, vi) }), small ? el('small', { textContent: ' ' + small }) : ''), offers, el('div', { className: 'crv-in-row' }, input, prev)) };
+			return f;
+		};
+		const shape = field('crv-in-shape', 'Printed form', 'Dạng chữ in', T('(a character or an IDS)', '(một chữ hoặc IDS)'), true, last ? last.glyph : glyph);
+		const usual = field('crv-in-usual', 'Usual character', 'Chữ thông dụng', T('(empty: the same)', '(để trống: giống trên)'), true, last ? last.modern : d.modern);
+		const read = field('crv-in-qn', 'Reading', 'Âm đọc', '', false, last ? last.qn : d.qn);
+		// the character of the text is offered as the usual one; it is filled in by itself when the printed form is a known variant of it (data.forms) or the text
+		// differs from the print on purpose (data.keep), until the field is touched
+		let touched = !!(last && last.modern) || !!d.modern;
+		usual.input.addEventListener('input', () => { touched = true; });
+		const known = v => v !== d.claim && (d.keep || (d.forms || []).includes(v));
+		const sync = () => {
+			const v = shape.input.value.trim();
+			if (!touched) { usual.input.value = v && known(v) ? d.claim : ''; usual.draw(); }
+			save.disabled = !v || (!!d.qn && !read.input.value.trim());
+		};
+		const box = el('div', { className: 'crv-fix crv-three' }, shape.box, usual.box, read.box, el('div', { className: 'crv-row' }, save));
+		save.addEventListener('click', () => {
+			const g = shape.input.value.trim(), m = usual.input.value.trim(), q = read.input.value.trim().toLowerCase().normalize('NFC');
+			box.remove(); s.fixing = false; s.btns.hidden = false;
+			const same = g === d.claim;
+			small(false);
+			answer(same ? 1 : -1, same ? null : g, { modern: m && m !== g ? m : null, qn: q && q !== d.qn ? q : null });
+		});
+		s.btns.hidden = true; s.more.hidden = true;
+		small(true);
+		cancelFix(box);
+		s.btns.after(box);
+		const pre = (d.pre || []).map(x => x[0]).filter(v => v !== d.claim);
+		if (pre.length) shape.offer(T('The index says:', 'Chỉ mục ghi:'), pre);
+		if (d.claim && !NO_CHAR.has(d.claim)) usual.offer(T('In the text so far:', 'Trong văn bản hiện nay:'), [d.claim]);
+		rpc('review_my_corrections', { p_project: s.project.id, p_item: s.item.item }).then(all => { const v = (all || []).filter(x => !pre.includes(x)); if (box.isConnected && v.length) shape.offer(T('You entered for this word:', 'Bạn đã nhập cho chữ này:'), v); }, () => {});
+		shape.draw(); usual.draw(); sync();
+		(glyph && !last ? usual : shape).input.focus();
+		(window.VietIme ? Promise.resolve() : load(SITE + 'chunom/js/ime.js')).then(() => until(() => window.VietIme))
+			.then(ok => { if (ok) for (const f of [shape, usual, read]) if (f.input.isConnected) new VietIme(f.input, f.cjk ? { candidates: true, defer: true, ids: true, idsResolve: true } : { candidates: false, defer: true }); }).catch(() => {});
+	}
+	const NO_CHAR = new Set(['〓', '□']);
+
 	// "Other projects": the review page with all projects (every answer is already saved); on that page itself the popup just closes
 	const REVIEW_PAGE = SITE + 'chunom/review/';
 	function toProjects() {
@@ -690,7 +801,7 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 		s.busy = true;
 		// the answer is taken back at once (with its correction as a suggestion, unless others voted on it): leaving the place after Undo leaves no answer
 		const back = rpc('review_unvote', { p_project: s.project.id, p_item: prev.item.item }).then(r => { if (r && typeof r.mine === 'number') s.project.mine = r.mine; }, () => {});
-		const image = await preload(prev.item.data.image);
+		const image = await preload(prev.item.data);
 		await back;
 		s.busy = false;
 		if (state !== s) return;
