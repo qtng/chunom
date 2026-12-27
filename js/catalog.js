@@ -3,7 +3,9 @@
 // Texts of the interface: data-vi in the page, Lang.t() for texts made here; the data of the catalogue is shown as it is.
 (function () {
   "use strict";
-  const DATA = "/chunom/catalog/catalog.json";
+  const DATA = "/chunom/catalog/catalog.json", COPIES = "/chunom/catalog/copies.json", SAMPLES = "/chunom-assets/catalog/sample/";
+  let main = {};   // {work: its best copy}: these works have a sample of their script (SAMPLES, one square per work)
+  const hasSample = w => w.items.some(i => i.id === main[w.id]);
   const $ = id => document.getElementById(id);
   const t = (en, vi) => (window.Lang ? Lang.t(en, vi) : en);
 
@@ -78,7 +80,9 @@
     const nc = work.items.some(i => !i.withheld && i.license && i.license.commercial_use === false);
     const held = work.items.filter(i => i.withheld).length;
     const sc = SCRIPTS[scriptOf(work)];
-    return el("a", { class: "card-box work d-block text-decoration-none", href: `view.html?work=${encodeURIComponent(work.id)}` },
+    const sample = hasSample(work);
+    return el("a", { class: "card-box work d-block text-decoration-none" + (sample ? " has-sample" : ""), href: `view.html?work=${encodeURIComponent(work.id)}` },
+      sample ? el("img", { class: "work-sample", src: `${SAMPLES}${encodeURIComponent(work.id)}.webp`, width: 112, height: 112, loading: "lazy", alt: "" }) : null,
       sc ? el("span", { class: `badge-script script-${scriptOf(work)}` }, t(sc[0], sc[1])) : null,
       han ? el("span", { class: "nom", lang: "vi-Hani" }, han) : null,
       el("span", { class: "qn" }, qn),
@@ -94,17 +98,18 @@
 
   function render() {
     const q = fold($("q").value.trim());
-    const lib = $("library").value, type = $("type").value, script = $("script").value;
+    const lib = $("library").value, type = $("type").value, script = $("script").value, sample = $("sample").checked;
     const shown = works.filter(w =>
       (!q || q.split(/\s+/).every(word => w._hay.includes(word))) &&
       matchesScript(w, script) &&
+      (!sample || hasSample(w)) &&
       (!lib || w.items.some(i => libraryName(i.holding.institution) === lib)) &&
       (!type || w.items.some(i => i.physical.type === type)));
     $("works").replaceChildren(...shown.map(card));
     $("count").textContent = t(`${shown.length} of ${works.length} works`, `${shown.length} trên ${works.length} tác phẩm`);
     // keep the search in the address, so it can be shared and survives going back
     const params = new URLSearchParams(location.search);
-    for (const [k, v] of [["q", $("q").value.trim()], ["script", script], ["library", lib], ["type", type]]) v ? params.set(k, v) : params.delete(k);
+    for (const [k, v] of [["q", $("q").value.trim()], ["script", script], ["library", lib], ["type", type], ["sample", sample ? "1" : ""]]) v ? params.set(k, v) : params.delete(k);
     const qs = params.toString();
     history.replaceState(null, "", qs ? `?${qs}` : location.pathname);
   }
@@ -119,6 +124,7 @@
       $("works").replaceChildren(el("p", { class: "text-danger" }, t("The catalogue could not be loaded.", "Không tải được thư mục.")));
       return;
     }
+    try { main = (await (await fetch(COPIES)).json()).main || {}; } catch { /* the list without samples */ }
     const admin = isAdmin();
     for (const w of data.works) if (!admin) w.items = w.items.filter(i => !i.withheld);
     works = data.works.filter(w => w.items.length);
@@ -134,6 +140,8 @@
     $("type").value = params.get("type") || "";
     $("script").value = params.get("script") || "";
 
+    $("sample").checked = params.get("sample") === "1";
+    $("sample").addEventListener("change", render);
     $("q").addEventListener("input", render);
     $("library").addEventListener("change", render);
     $("type").addEventListener("change", render);
