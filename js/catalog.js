@@ -55,10 +55,10 @@
     return lo === hi ? String(lo) : `${lo}–${hi}`;
   }
 
-  // everything a search may match: titles, authors, shelfmarks, libraries, the title as written on the copy
+  // everything a search may match: titles, authors, shelfmarks, libraries, the source of the scan, the title as written on the copy
   function haystack(work) {
     const parts = [work.id, ...(work.titles || []).map(x => x.text), authorLine(work)];
-    for (const i of work.items) parts.push(i.holding.shelfmark, i.holding.institution, i.title_on_item);
+    for (const i of work.items) parts.push(i.holding.shelfmark, i.holding.institution, i.title_on_item, i.digital.source_name);
     return fold(parts.join(" "));
   }
   // compare without diacritics and case, so "kim van kieu" finds "Kim Vân Kiều"
