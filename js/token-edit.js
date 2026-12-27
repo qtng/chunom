@@ -22,7 +22,8 @@ const TokenEdit = (() => {
       dialog.te .te-err { color: #b02a37; font-size: .85rem; margin-top: .4rem; }
       dialog.te .te-alts { display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; margin-top: .25rem; }
       dialog.te .te-alts .btn { --bs-btn-padding-y: 0; border: 1px solid #d9cdb2; }
-      dialog.te .te-cands { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: .25rem; }
+      dialog.te .te-cands { display: flex; flex-wrap: wrap; gap: .25rem; margin: .25rem 0; }
+      dialog.te .te-cands:empty { margin: 0; }
       dialog.te .te-cands .btn { --bs-btn-padding-y: 0; border: 1px solid #d9cdb2; font-family: var(--font-cjk, serif); font-size: 1.3rem; }
       dialog.te .te-cands svg { width: 1em; height: 1em; vertical-align: -.12em; }
       dialog.te .te-acts { display: flex; gap: .5rem; margin-top: .8rem; }` }));
@@ -75,7 +76,7 @@ const TokenEdit = (() => {
     const save = el('button', { type: 'submit', className: 'btn btn-sm btn-cinnabar btn-pill', textContent: t('Save', 'Lưu') });
     const form = el('form', { method: 'dialog' },
       el('h2', { textContent: t('Edit the place', 'Sửa chỗ này') }),
-      el('label', { className: 'te-l', textContent: t('Character (as written)', 'Chữ (nguyên văn)') }), g, candBox.childElementCount ? candBox : null, formBox,
+      el('label', { className: 'te-l', textContent: t('Character (as written)', 'Chữ (nguyên văn)') }), candBox.childElementCount ? candBox : null, formBox, g,   // above the field: the list of the IME covers what is under it
       el('label', { className: 'te-l', textContent: t('Usual form (if different)', 'Tự dạng thông dụng (nếu khác)') }), gm,
       el('label', { className: 'te-l', textContent: t('Reading (as written)', 'Âm đọc (nguyên văn)') }), q, alt(q, 'qn'),
       el('label', { className: 'te-l', textContent: t('Modern spelling (if different)', 'Chính tả ngày nay (nếu khác)') }), m, alt(m, 'qn_modern'),
@@ -93,8 +94,8 @@ const TokenEdit = (() => {
     });
     form.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type === 'text' && !e.target.classList.contains('te-han') && !document.querySelector('.vietime:not([hidden])')) { e.preventDefault(); form.requestSubmit(); } });
     dlg.replaceChildren(form);
-    // the characters with the IME of the site (candidates, IDS)
-    const attach = () => { if (window.VietIme) { new VietIme(g, { defer: true }); new VietIme(gm, { defer: true }); } };
+    // the characters with the IME of the site: candidates, the IDS characters while nothing is typed, a complete IDS offers its character, two spaces after a character write its IDS
+    const attach = () => { if (window.VietIme) for (const f of [g, gm]) new VietIme(f, { defer: true, ids: true, idsResolve: true }); };
     if (window.VietIme) attach();
     else { const s = el('script', { src: '/chunom/js/ime.js' }); s.onload = attach; document.head.append(s); }
   }
