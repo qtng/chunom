@@ -359,7 +359,9 @@
       $("work-title").textContent = t("The catalogue could not be loaded.", "Không tải được thư mục.");
       return;
     }
-    work = data.works.find(w => w.id === params.get("work"));
+    // works joined or renamed: the old id still opens the work
+    const asked = params.get("work"), id = ((data.aliases || {}).works || {})[asked] || asked;
+    work = data.works.find(w => w.id === id);
     if (work && !isAdmin()) work.items = work.items.filter(i => !i.withheld);
     if (!work || !work.items.length) {
       $("work-title").textContent = t("This work is not in the catalogue.", "Tác phẩm này không có trong thư mục.");
