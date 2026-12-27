@@ -96,16 +96,29 @@
 
   let works = [];
 
+  // the list is built in pieces: the next ones when its end comes near
+  const PIECE = 60;
+  let shown = [], end = null;
+  function more() {
+    const n = $("works").querySelectorAll(".work").length;
+    end.remove();
+    $("works").append(...shown.slice(n, n + PIECE).map(card));
+    if (n + PIECE < shown.length) { $("works").append(end); watch.unobserve(end); watch.observe(end); }
+  }
+  const watch = new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) more(); }, { rootMargin: "1500px" });
+
   function render() {
     const q = fold($("q").value.trim());
     const lib = $("library").value, type = $("type").value, script = $("script").value, sample = $("sample").checked;
-    const shown = works.filter(w =>
+    shown = works.filter(w =>
       (!q || q.split(/\s+/).every(word => w._hay.includes(word))) &&
       matchesScript(w, script) &&
       (!sample || hasSample(w)) &&
       (!lib || w.items.some(i => libraryName(i.holding.institution) === lib)) &&
       (!type || w.items.some(i => i.physical.type === type)));
-    $("works").replaceChildren(...shown.map(card));
+    end = el("span", { "aria-hidden": "true" });
+    $("works").replaceChildren(end);
+    more();
     $("count").textContent = t(`${shown.length} of ${works.length} works`, `${shown.length} trên ${works.length} tác phẩm`);
     // keep the search in the address, so it can be shared and survives going back
     const params = new URLSearchParams(location.search);
