@@ -16,7 +16,7 @@ const TokenEdit = (() => {
       dialog.te h2 { font-size: 1.05rem; margin: 0 0 .6rem; }
       dialog.te label.te-l { display: block; font-size: .8rem; color: #7b6c58; margin: .55rem 0 .15rem; }
       dialog.te .te-row { display: flex; gap: .5rem; align-items: center; }
-      dialog.te input.te-han { font-family: var(--font-cjk, serif); font-size: 1.15rem; }
+      dialog.te input.te-han { font-family: var(--font-cjk, "Pen"), serif; font-size: 1.15rem; }
       dialog.te .te-pre { background: #fff3cd; }
       dialog.te .te-checks { display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; margin-top: .7rem; }
       dialog.te .te-err { color: #b02a37; font-size: .85rem; margin-top: .4rem; }
@@ -24,7 +24,7 @@ const TokenEdit = (() => {
       dialog.te .te-alts .btn { --bs-btn-padding-y: 0; border: 1px solid #d9cdb2; }
       dialog.te .te-cands { display: flex; flex-wrap: wrap; gap: .25rem; margin: .25rem 0; }
       dialog.te .te-cands:empty { margin: 0; }
-      dialog.te .te-cands .btn { --bs-btn-padding-y: 0; border: 1px solid #d9cdb2; font-family: var(--font-cjk, serif); font-size: 1.3rem; }
+      dialog.te .te-cands .btn { --bs-btn-padding-y: 0; border: 1px solid #d9cdb2; font-family: var(--font-cjk, "Pen"), serif !important; font-style: normal !important; font-weight: 400 !important; font-size: 1.3rem !important; }   /* the theme gives every button its own italic font */
       dialog.te .te-cands svg { width: 1em; height: 1em; vertical-align: -.12em; }
       dialog.te .te-acts { display: flex; gap: .5rem; margin-top: .8rem; }` }));
   }
