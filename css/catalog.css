@@ -35,10 +35,12 @@ dialog.overview { margin: auto; width: fit-content; max-width: min(96vw, 80rem);
 
 /* the whole viewer fits the screen between the bars of the site (60px each; the lower one only on a phone, see js/navigation.js); the stage takes
    what the toolbar and the strip leave, but never less than 15rem */
-.iiif-viewer { --bars: 60px; display: flex; flex-direction: column; height: min(calc(100vh - var(--bars) - 1rem), 72rem); height: min(calc(100svh - var(--bars) - 1rem), 72rem); min-height: min-content; padding: .6rem; }
+.iiif-viewer { --bars: 60px; --peek: 0px; display: flex; flex-direction: column; height: min(calc(100vh - var(--bars) - 1rem - var(--peek)), 72rem); height: min(calc(100svh - var(--bars) - 1rem - var(--peek)), 72rem); min-height: min-content; padding: .6rem; }
 .iiif-viewer[hidden] { display: none; }
 .iiif-viewer > * { flex: none; }
 @media (max-width: 767.98px) and (min-height: 480px) { .iiif-viewer { --bars: calc(121px + env(safe-area-inset-bottom)); } }
+/* on a screen high enough the upper edge of the next card shows below the viewer: the page goes on there */
+@media (min-height: 700px) { .iiif-viewer { --peek: 1.2rem; } }
 body.viewer-in-sight .help-badge { display: none; }   /* it lies on the buttons of the viewer (js/catalog-view.js) */
 .iiif-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin-bottom: .5rem; }
 .iiif-pageno { display: inline-flex; align-items: center; gap: .3rem; }

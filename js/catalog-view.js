@@ -193,6 +193,28 @@
     }));
   }
 
+  // on a phone held upright, scrolling with the finger that ends within NEAR px of the viewer brings it exactly below the bar (scroll-margin-top of
+  // #viewer). Scrolling on from there is free after LEAVE px, so that what stands below can be read (scroll-snap of CSS pulls back from much farther
+  // away and already moves the page as it opens).
+  function snap() {
+    const NEAR = 80, LEAVE = 24, box = $("viewer"), phone = matchMedia("(max-width: 767.98px) and (orientation: portrait) and (min-height: 480px)");
+    const off = () => box.getBoundingClientRect().top - parseFloat(getComputedStyle(box).scrollMarginTop);
+    let from = null, touching = false, timer;
+    const wait = () => { clearTimeout(timer); if (from !== null && !touching) timer = setTimeout(rest, 140); };
+    const rest = () => {
+      const start = from, d = off();
+      from = null;
+      if (!phone.matches || box.hidden || Math.abs(d) < 1 || Math.abs(d) > (Math.abs(start) < 2 ? LEAVE : NEAR)) return;
+      if ((window.visualViewport && visualViewport.scale > 1.05) || document.querySelector("dialog[open]") || document.activeElement.matches("input, textarea")) return;
+      window.scrollTo({ top: window.scrollY + d, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    };
+    addEventListener("touchstart", () => { touching = true; clearTimeout(timer); from = off(); }, { passive: true });
+    const end = e => { touching = e.touches.length > 0; wait(); };
+    addEventListener("touchend", end, { passive: true });
+    addEventListener("touchcancel", end, { passive: true });
+    addEventListener("scroll", wait, { passive: true });
+  }
+
   function toViewer(id, page) { showItem(id, page); $("viewer").scrollIntoView({ block: "start", behavior: "smooth" }); }
 
   // all pages of a copy on one picture; a click on a page goes there
@@ -289,6 +311,7 @@
 
   async function init() {
     viewer = new IIIFViewer($("viewer"), { onPage: n => state(n) });
+    snap();
     // the round button of the site (js/navigation.js) leaves while the buttons of the viewer are in the upper part of the screen, where it lies on them
     if (window.IntersectionObserver) new IntersectionObserver(es => document.body.classList.toggle("viewer-in-sight", es[es.length - 1].isIntersecting),
       { rootMargin: "-60px 0px -60% 0px" }).observe($("viewer").querySelector(".iiif-toolbar"));
