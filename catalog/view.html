@@ -22,10 +22,7 @@
   <p class="lead mx-auto mb-0" id="work-authors"></p>
 </div></header>
 <main class="container catalog-wide py-4">
-<div id="items" class="catalog-items mb-3" hidden>
-  <label class="form-label small mb-1" for="item-select" data-vi="Bản / tập">Copy / volume</label>
-  <select class="form-select" id="item-select"></select>
-</div>
+<section id="copies" class="copies mb-3" hidden></section>
 
 <section class="iiif-viewer card-box" id="viewer" aria-label="Viewer" data-vi-aria-label="Trình xem">
   <div class="iiif-toolbar">
@@ -50,6 +47,7 @@
 
 <section class="card-box small" id="source"></section>
 </main>
+<dialog id="overview" class="overview card-box"></dialog>
 <footer class="container py-4 small text-body-secondary">
   <span>The images are loaded directly from the holding library via IIIF.</span>
 </footer>
