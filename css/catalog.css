@@ -4,9 +4,9 @@
 .badge-script { display: inline-block; padding: 0 .45rem; border: 1px solid var(--line, currentColor); border-radius: 1rem; font-size: .75rem; line-height: 1.5; color: var(--muted, currentColor); }
 .badge-script.script-nom, .badge-script.script-han-nom { border-color: var(--accent, currentColor); color: var(--accent, currentColor); }
 .works .badge-script { float: right; margin: .2rem 0 0 .4rem; }
-/* the sample of the script in the list: cut from the best copy, 3:4 */
-.works .has-sample { position: relative; min-height: 11.35rem; padding-left: 8.8rem; }
-.work-sample { position: absolute; left: 1rem; top: 1rem; width: 7rem; height: 9.33rem; object-fit: cover; border-radius: .15rem; }
+/* the sample of the script in the list: cut from the best copy, 2:3 */
+.works .has-sample { position: relative; min-height: 12.5rem; padding-left: 8.8rem; }
+.work-sample { position: absolute; left: 1rem; top: 1rem; width: 7rem; height: 10.5rem; object-fit: cover; border-radius: .15rem; }
 .badge-withheld { display: inline-block; padding: 0 .35rem; border: 1px dashed var(--accent, currentColor); border-radius: .3rem; font-size: .72rem; color: var(--accent, currentColor); }
 .badge-nc { display: inline-block; padding: 0 .35rem; border: 1px solid var(--line, currentColor); border-radius: .3rem; font-size: .72rem; letter-spacing: .03em; }
 main.catalog-wide { max-width: 76rem; }

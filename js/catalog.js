@@ -84,7 +84,7 @@
     const sc = SCRIPTS[scriptOf(work)];
     const sample = hasSample(work);
     return el("a", { class: "card-box work d-block text-decoration-none" + (sample ? " has-sample" : ""), href: `view.html?work=${encodeURIComponent(work.id)}` },
-      sample ? el("img", { class: "work-sample", src: `${SAMPLES}${encodeURIComponent(work.id)}.webp`, width: 112, height: 149, loading: "lazy", alt: "" }) : null,
+      sample ? el("img", { class: "work-sample", src: `${SAMPLES}${encodeURIComponent(work.id)}.webp`, width: 112, height: 168, loading: "lazy", alt: "" }) : null,
       sc ? el("span", { class: `badge-script script-${scriptOf(work)}` }, t(sc[0], sc[1])) : null,
       han ? el("span", { class: "nom", lang: "vi-Hani" }, han) : null,
       el("span", { class: "qn" }, qn),
