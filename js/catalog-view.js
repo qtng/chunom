@@ -51,14 +51,48 @@
   let known = { works: {}, copies: {} };   // copies.json
   let work, viewer, item, texts = [];   // texts: the transcriptions of the work (/chunom/reader/texts.json), read in reader/
   let shelf = [];   // the works of the Bookshelf that were transcribed from a copy of this work: [{id, item}] (work.scan of shelf_list)
+  let shelfSummary = null;   // of the work of the Bookshelf that copies.json names (shelf)
   async function loadShelf() {
     const key = "sb_publishable_99iUsu3_BQ6mp1TbZUEWlw_iVhDJhPi";
     try {
       const res = await fetch("https://kfgqhhmdzboszpwsqkxt.supabase.co/rest/v1/rpc/shelf_list", { method: "POST", headers: { apikey: key, "Content-Type": "application/json" }, body: "{}" });
-      shelf = (await res.json()).works.map(w => ({ id: w.id, scan: String(w.meta.work.scan || "").split("/") }))
-        .filter(x => x.scan[0] === work.id).map(x => ({ id: x.id, item: x.scan[1] }));
+      const all = (await res.json()).works, same = all.find(w => w.id === (known.shelf || {})[work.id]);
+      shelfSummary = same ? same.meta.summary : null;
+      shelf = all.map(w => ({ id: w.id, scan: String(w.meta.work.scan || "").split("/"), summary: w.meta.summary }))
+        .filter(x => x.scan[0] === work.id).map(x => ({ id: x.id, item: x.scan[1], summary: x.summary }));
       shelfLink();
+      renderSummary();
     } catch { /* without the Bookshelf the scan is shown all the same */ }
+  }
+  // what the work is about, as on its page of the Bookshelf (js/shelf-page.js): the beginning, the rest opens with the triangle. The text of the
+  // Bookshelf when the work is there (the longest), else the one of the catalogue (copies.json, from the notes)
+  let summaryOpen = null;   // chosen by the reader
+  function renderSummary() {
+    const box = $("summary"), own = [...shelf.map(x => x.summary), shelfSummary].filter(s => s && s.en).sort((a, b) => (b.en + (b.en_more || "")).length - (a.en + (a.en_more || "")).length)[0];
+    const s = own || (known.summaries || {})[work.id];
+    box.hidden = !s;
+    box.onclick = null;
+    if (!s) return;
+    box.replaceChildren(el("h2", { class: "h6 mb-2" }, t("Summary", "Tóm tắt")),
+      el("p", { class: "mb-0" }, t(s.en, s.vi || s.en), " ", el("small", { class: "text-muted", title: t("AI-generated summary", "Bản tóm tắt do AI tạo") }, "[AI]")));
+    if (!s.en_more) return;
+    const more = el("p", { class: "mt-2 mb-0", id: "summary-more" }, t(s.en_more, s.vi_more || s.en_more));
+    const b = el("button", { type: "button", class: "summary-toggle", "aria-controls": "summary-more" }, el("i", { class: "bi" }));
+    const set = on => {
+      more.hidden = !on;
+      b.setAttribute("aria-expanded", on);
+      b.setAttribute("aria-label", on ? t("Show less", "Thu gọn") : t("Show more", "Xem thêm"));
+      b.firstChild.className = `bi bi-caret-${on ? "up" : "down"}-fill`;
+    };
+    // as on the Bookshelf (js/shelf.js): open from the start on a wide screen, where only the triangle works; on a phone the whole box is the button
+    const wide = matchMedia("(min-width: 992px)");
+    box.onclick = e => {
+      if (wide.matches ? !e.target.closest(".summary-toggle") : String(getSelection())) return;
+      summaryOpen = more.hidden;
+      set(summaryOpen);
+    };
+    set(summaryOpen ?? wide.matches);
+    box.append(more, b);
   }
   function shelfLink() {
     $("to-shelf")?.remove();
@@ -341,6 +375,7 @@
     work.items.sort((a, b) => (hasText(b) - hasText(a)) || (rank.indexOf(a.content || "original") - rank.indexOf(b.content || "original"))
       || ((a.physical.date_earliest || 9999) - (b.physical.date_earliest || 9999)) || a.id.localeCompare(b.id));
     renderWork();
+    renderSummary();
     const page = parseInt((location.hash.match(/p=(\d+)/) || [])[1] || "1", 10);
     $("copies").addEventListener("click", e => {
       const b = e.target.closest("button"), d = b ? b.dataset : {};
@@ -349,7 +384,7 @@
       else if (d.show) toViewer(d.show);
     });
     $("overview").addEventListener("click", e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
-    document.addEventListener("langchange", () => { renderWork(); renderCopies(); renderSource(); });
+    document.addEventListener("langchange", () => { renderWork(); renderSummary(); renderCopies(); renderSource(); });
     loadShelf();
     await showItem(params.get("item"), page);
   }
