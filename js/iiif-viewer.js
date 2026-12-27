@@ -2,7 +2,7 @@
 // one page at a time, with thumbnails, page number, zoom and panning. The images come from the IIIF Image API
 // of the library in the size that is needed (sharper when zooming in). While a page comes from the library (some are slow), its
 // thumbnail stands in its place, blurred, with a loading ring; the pages before and after are fetched ahead; on a phone a swipe turns
-// the page (not while zoomed), two fingers zoom the page (not the website), one finger moves the zoomed page, a double tap zooms in and back.
+// the page (while zoomed only from the edge of the page), two fingers zoom the page (not the website), one finger moves the zoomed page, a double tap zooms in and back.
 //   const v = new IIIFViewer(sectionElement, { onPage: n => … });
 //   await v.load(manifestUrl, startPage);   // pages count from 1
 // The markup is in catalog/view.html (data-act buttons, data-role parts).
@@ -219,9 +219,10 @@
     }
 
     // swiping turns the page, as in the reader: the page follows the finger, a pill at the edge shows the target page,
-    // released after 80px it turns. A finger to the left = the next page. Only a clearly horizontal drag of an unzoomed page counts.
+    // released after 80px it turns. A finger to the left = the next page. Only a clearly horizontal drag counts.
+    // A zoomed page is moved first: it turns only when it already touched that edge as the finger landed (as in dict/viewer.js).
     swipe() {
-      const COMMIT = 80;
+      const COMMIT = 80, EDGE = 2;
       const hint = side => {
         const h = document.createElement("div");
         h.className = `iiif-swipe iiif-swipe-${side}`;
@@ -240,14 +241,15 @@
       };
       this.stage.addEventListener("touchstart", e => {
         drag = null;
-        if (this.zoom !== 1 || e.touches.length !== 1 || (window.visualViewport && visualViewport.scale > 1.15)) return;
-        drag = { x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, h: null };
+        if (e.touches.length !== 1 || (window.visualViewport && visualViewport.scale > 1.15)) return;
+        drag = { x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, h: null,
+          atLeft: this.stage.scrollLeft <= EDGE, atRight: this.stage.scrollLeft >= this.stage.scrollWidth - this.stage.clientWidth - EDGE };
       }, { passive: true });
       this.stage.addEventListener("touchmove", e => {
         if (!drag) return;
         if (e.touches.length !== 1) { drag = null; reset(); return; }
         const dx = e.touches[0].clientX - drag.x, dy = e.touches[0].clientY - drag.y;
-        if (drag.h == null && Math.hypot(dx, dy) > 10) drag.h = Math.abs(dx) > Math.abs(dy) * 1.5;
+        if (drag.h == null && Math.hypot(dx, dy) > 10) drag.h = Math.abs(dx) > Math.abs(dy) * 1.5 && (dx > 0 ? drag.atLeft : drag.atRight);
         if (!drag.h) return;
         drag.dx = dx;
         const dir = dx < 0 ? 1 : -1, ok = valid(this.index + dir);
@@ -334,6 +336,7 @@
       if (!this.pages.length) return;
       i = Math.min(Math.max(i, 0), this.pages.length - 1);
       if (i === this.index && !initial && this.img.src) return;
+      const back = !initial && i === this.index - 1;
       this.index = i;
       this.input.value = i + 1;
       this.part("label").textContent = this.pages[i].label && this.pages[i].label !== String(i + 1) ? this.pages[i].label : "";
@@ -347,6 +350,8 @@
       if (tb) strip.scrollLeft = tb.offsetLeft - strip.offsetLeft - (strip.clientWidth - tb.offsetWidth) / 2;
       this.stage.scrollTo(0, 0);
       this.show();
+      if (back) this.stage.scrollLeft = this.stage.scrollWidth;   // zoomed: the page before begins at its right edge, where one left it
+      this.loader.style.left = `${this.stage.scrollLeft + this.stage.clientWidth / 2}px`;   // in sight on a zoomed page too
       this.onPage(i + 1);
     }
 
