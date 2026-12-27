@@ -688,6 +688,8 @@
     const by = el("span", { "data-vi": "Bản chép tay của" }, "Copied by");
     $("work-writer").replaceChildren(...(entry.writer ? [by, " ", entry.writer === "Maurice Durand" ? el("a", { href: "/chunom/durand/" }, entry.writer) : entry.writer] : []));
     document.title = `${qn} – ${t("Read", "Đọc")}`;
+    // the review project of the text, for those who may see it (js/review-links.js)
+    loadScript(QATT + "js/review-links.js").then(() => ReviewLinks.add([entry.item, ...Object.keys(entry.copies)], document.querySelector(".crumbs"), "crumb")).catch(() => {});
     // the copy in the address: the one asked for, else the first with the same scan that the catalogue shows, else the own one
     urlItem = entry.copies[asked] != null ? asked : (Object.keys(entry.copies).find(i => catalogItems.includes(i)) || entry.item);
     urlOffset = entry.copies[urlItem]; ownOffset = entry.copies[entry.item];

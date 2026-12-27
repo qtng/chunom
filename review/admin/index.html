@@ -64,7 +64,7 @@
   };
   const num = n => Number(n || 0).toLocaleString('en');
   const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-  const stateOf = g => g.finished_on ? `Finished ${g.finished_on}` : `Running since ${g.started_on}`;
+  const stateOf = g => g.archived_on ? `Archived ${g.archived_on}` : g.finished_on ? `Finished ${g.finished_on}` : `Running since ${g.started_on}`;
   let sp, data = { groups: [], ungrouped: [] };
 
   async function rpc(name, args = {}) {
@@ -89,7 +89,7 @@
       const hidden = g.projects.filter(p => !p.visible).length;
       return el('a', { className: 'group-row', href: '#' + encodeURIComponent(g.id) },
         el('b', { textContent: g.title_en }),
-        el('span', { className: g.finished_on ? '' : 'live', textContent: stateOf(g) }),
+        el('span', { className: g.finished_on || g.archived_on ? '' : 'live', textContent: stateOf(g) }),
         el('small', { textContent: [`${g.projects.length} ${g.projects.length === 1 ? 'project' : 'projects'}`, hidden ? `${hidden} invisible` : null].filter(Boolean).join(' · ') }));
     });
     const n = data.ungrouped.length;
@@ -149,7 +149,7 @@
 
     const form = el('div', { className: 'box', id: 'group-form' },
       el('h2', { className: 'h5', textContent: isNew ? 'New group' : g.title_en }),
-      isNew ? null : el('p', { className: g.finished_on ? 'note' : 'text-success fw-semibold', textContent: stateOf(g) }),
+      isNew ? null : el('p', { className: g.finished_on || g.archived_on ? 'note' : 'text-success fw-semibold', textContent: stateOf(g) }),
       el('div', { className: 'grid2' },
         field('Id (the address, cannot be changed later)', f.id),
         field('Title (en)', f.title_en), field('Title (vi)', f.title_vi),

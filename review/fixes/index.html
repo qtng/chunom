@@ -106,6 +106,7 @@
 <script src="/chunom/js/supabase.js"></script>
 <script src="/chunom/js/login.js"></script>
 <script src="/chunom/js/ime.js"></script>
+<script src="/chunom/js/review.js"></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
@@ -236,7 +237,10 @@
     const ul = el('ul', { className: 'sugg' }); suggList(row, ul);
     const book = BOOKS[project.split('-')[0]];
     const orig = book && d.ref && d.ref.page != null ? el('a', { className: 'orig', href: `${book}#${d.ref.page}@${d.box.map(Math.round).join(',')}`, target: '_blank', rel: 'noopener' },
-      el('span', { textContent: T('See the original place', 'Xem chỗ gốc') }), ' ', el('i', { className: 'bi bi-box-arrow-up-right small' })) : null;
+      el('span', { textContent: T('See the original place', 'Xem chỗ gốc') }), ' ', el('i', { className: 'bi bi-box-arrow-up-right small' }))
+      : d.ref && d.ref.item ? el('a', { className: 'orig', target: '_blank', rel: 'noopener', hidden: true },   // a text: the place in the reader
+        el('span', { textContent: T('Open in the reader', 'Mở trong trình đọc') }), ' ', el('i', { className: 'bi bi-box-arrow-up-right small' })) : null;
+    if (orig && !book) ChunomReview.readerUrl(d.ref.item, d.ref.page, row.item).then(href => { if (href) { orig.href = href; orig.hidden = false; } });
     // a suggestion of one's own: a link opens the field (Telex and the Chữ Nôm candidates of ime.js) and its button
     const add = el('div', { className: 'add' });
     const link = el('button', { type: 'button', className: 'link', textContent: T('Suggest a correction', 'Đề xuất sửa') });
@@ -372,7 +376,9 @@
       $('list').replaceChildren(el('div', { className: 'card-box text-center' }, el('p', { textContent: T('Please sign in to see the places and to suggest corrections.', 'Vui lòng đăng nhập để xem các chỗ và đề xuất sửa lỗi.') }), b));
       return;
     }
-    try { projects = (await rpc('review_projects', {})).map(p => ({ id: p.id, title: { en: p.title_en || (p.title && p.title.en) || p.id, vi: p.title_vi || (p.title && p.title.vi) || p.id } })); }
+    const [want, wv] = decodeURIComponent(location.hash.slice(1)).split('/');
+    // an archived project is only shown when the address names it (the link of its card on the review page)
+    try { projects = (await rpc('review_projects', {})).filter(p => !p.archived || p.id === want).map(p => ({ id: p.id, title: { en: p.title_en || (p.title && p.title.en) || p.id, vi: p.title_vi || (p.title && p.title.vi) || p.id } })); }
     catch (e) { $('list').replaceChildren(el('p', { className: 'how', textContent: T('The projects could not be loaded.', 'Không tải được các dự án.') })); return; }
     // only the projects with places to correct (a finished one has none); no tabs for a single one
     // the projects with places to correct or decided ones (a finished project keeps its corrections)
@@ -382,7 +388,6 @@
     }));
     projects = projects.filter(p => p.open || p.done);
     try { myName = (await sp.getProfile() || {}).name || null; } catch {}
-    const [want, wv] = decodeURIComponent(location.hash.slice(1)).split('/');
     const pick = projects.find(p => p.id === want) || projects.find(p => p.open) || projects[0] || {};
     project = pick.id; view = wv === 'done' || !pick.open ? 'done' : 'open';
     if (!project) { $('list').replaceChildren(el('p', { className: 'how', textContent: T('Nothing to correct here. 🎉', 'Không có gì cần sửa. 🎉') })); return; }

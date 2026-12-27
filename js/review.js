@@ -496,6 +496,13 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 			return e ? `${SITE}chunom/reader/?work=${encodeURIComponent(e.work)}&item=${encodeURIComponent(item)}#p=${+page + e.copies[item]}${t0 ? '&t=' + t0 : ''}` : null;
 		});
 	}
+	// the place in the reader, marked there; stays hidden when the reader does not have the text
+	function placeInReader(ref, key) {
+		if (!ref) return '';
+		const a = el('a', { className: 'crv-link', target: '_blank', rel: 'noopener', hidden: true, textContent: T('Reader', 'Trình đọc') });
+		readerUrl(ref.item, ref.page, key).then(href => { if (href) { a.href = href; a.hidden = false; } });
+		return a;
+	}
 	function pageLink(d, key) {
 		const ref = d.ref;
 		// data.at = { verse, pos, page, scan: '<work>/<item>' of the catalogue }: where one is and what is left; the page number leads to the scan
@@ -503,7 +510,7 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 			const p = state.project, [work, item] = d.at.scan.split('/'), left = Math.max(1, p.items - p.mine);
 			return el('div', { className: 'crv-at' }, el('span', { textContent: T('Verse ', 'Câu ') + d.at.verse + T(', character ', ', chữ ') + d.at.pos }),
 				el('a', { className: 'crv-link', target: '_blank', rel: 'noopener', href: `${SITE}chunom/catalog/view.html?work=${encodeURIComponent(work)}&item=${encodeURIComponent(item)}#p=${d.at.page}`, textContent: T('Page ', 'Trang ') + d.at.page }),
-				el('span', { textContent: T('left: ', 'còn: ') + left }));
+				placeInReader(ref, key), el('span', { textContent: T('left: ', 'còn: ') + left }));
 		}
 		if (!ref || !ref.item || ref.page == null) return '';
 		const a = el('a', { className: 'crv-link crv-page', target: '_blank', rel: 'noopener', hidden: true, title: T('Open this page in the reader', 'Mở trang này trong trình đọc') },
@@ -871,6 +878,10 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 .crb .res-hero .btn { white-space: nowrap }
 .crb .group .gbody > .res-hero { margin-top: .4rem; padding-top: 1rem; border: 1px solid color-mix(in srgb, var(--accent, #a8362a) 28%, transparent) }
 .crb .prelim { text-align: right; font-size: .85rem }
+.crb .g-links { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; padding: .8rem 0 .2rem }
+.crb .g-links .arch { margin-left: auto }
+@media (max-width: 480px) { .crb .g-links .btn { padding: .35rem .6rem; font-size: .85rem } }
+.crb .show-arch { text-align: center; margin: 1.2rem 0 }
 .crb .prelim a { color: var(--crb-muted); text-decoration: none; border-bottom: 1px dotted currentColor }
 .crb .group .gbody > .prelim { margin-top: .8rem }
 .crb .res-sum { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: .6rem }
@@ -1152,10 +1163,43 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 
 		// a group: its projects, the card of its page (info of review_groups) and the thanks to the helpers of its projects (review_helpers(group),
 		// loaded when the group is first opened)
-		const openGroups = new Set(groups && groups.length ? [groups[0].id] : []), helpersOf = new Map();
+		// archived groups (archived_on) are left out until one asks for them; #<group> in the address opens that group, archived or not
+		const asked = grouped ? decodeURIComponent(location.hash.slice(1)) : '', askedGroup = (groups || []).find(g => g.id === asked);
+		let showArchived = !!(askedGroup && askedGroup.archived_on);
+		const firstOpen = askedGroup || (groups || []).find(g => !g.archived_on);
+		const openGroups = new Set(firstOpen ? [firstOpen.id] : []), helpersOf = new Map();
+		// from a group to its text: the reader (reader/texts.json: by the item or by the copy of the catalogue) and the Bookshelf; the owner also puts it into the archive
+		function groupLinks(gr, owner) {
+			const row = el('div', { className: 'g-links' }), link = (href, icon, en, vi) => el('a', { className: 'btn btn-sm btn-pill btn-quiet', href }, el('i', { className: `bi ${icon} me-1`, ariaHidden: 'true' }), T(en, vi));
+			for (const x of gr.texts || []) {
+				const slot = el('span', { hidden: true });
+				row.append(slot);
+				readerIndex().then(list => {
+					const e = list.find(t => t.copies && t.copies[x.item] != null) || (x.scan && list.find(t => t.copies && t.copies[x.scan] != null));
+					if (e) slot.replaceWith(link(`${SITE}chunom/reader/?work=${encodeURIComponent(e.work)}&item=${encodeURIComponent(e.copies[x.item] != null ? x.item : x.scan)}`, 'bi-book', 'Reader', 'Trình đọc')); else slot.remove();
+				});
+				if (x.shelf != null) row.append(link(`${SITE}chunom/shelf/?w=${x.shelf}`, 'bi-bookshelf', 'Bookshelf', 'Tủ sách'));
+			}
+			if (owner) {
+				const b = el('button', { type: 'button', className: 'btn btn-sm btn-pill btn-quiet arch' }, el('i', { className: `bi ${gr.archived_on ? 'bi-arrow-counterclockwise' : 'bi-archive'} me-1`, ariaHidden: 'true' }),
+					gr.archived_on ? T('Take out of the archive', 'Đưa ra khỏi lưu trữ') : T('Archive', 'Lưu trữ'));
+				b.addEventListener('click', async () => {
+					b.disabled = true;
+					try {
+						gr.archived_on = await rpc('review_archive', { p_group: gr.id, p_on: !gr.archived_on });
+						list = await rpc('review_projects', {});
+						draw();
+					} catch (e) { b.disabled = false; b.title = e.message; b.classList.add('text-danger'); }
+				});
+				row.append(b);
+			}
+			return row.childNodes.length ? row : null;
+		}
 		function group(gr) {
 			const d = el('details', { className: 'group card-box', open: openGroups.has(gr.id) });
-			const state = gr.finished_on ? el('span', { className: 'st', textContent: T(`Finished ${gr.finished_on}`, `Đã xong ${gr.finished_on}`) })
+			d.dataset.id = gr.id;
+			const state = gr.archived_on ? el('span', { className: 'st', textContent: T(`Archived ${gr.archived_on}`, `Đã lưu trữ ${gr.archived_on}`) })
+				: gr.finished_on ? el('span', { className: 'st', textContent: T(`Finished ${gr.finished_on}`, `Đã xong ${gr.finished_on}`) })
 				: el('span', { className: 'st live', textContent: T(`Running since ${gr.started_on}`, `Đang chạy từ ${gr.started_on}`) });
 			const ps = gr.projects.map(id => list.find(p => p.id === id)).filter(Boolean);
 			const slot = el('div', { className: 'thanks-slot' });
@@ -1183,7 +1227,7 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 					el('a', { className: 'btn btn-cinnabar btn-pill btn-lg px-4', href }, el('i', { className: 'bi bi-bar-chart-line me-2', ariaHidden: 'true' }), T('Results', 'Kết quả')))
 				: owner && opts.compact !== true
 					? el('p', { className: 'prelim' }, el('a', { href }, el('i', { className: 'bi bi-bar-chart-line me-1', ariaHidden: 'true' }), T('Preliminary results', 'Kết quả tạm thời'))) : null;
-			const body = el('div', { className: 'gbody' }, top, sumSlot,
+			const body = el('div', { className: 'gbody' }, top, sumSlot, groupLinks(gr, owner),
 				...(adopted ? [] : ps.filter(p => !finished_(p)).concat(ps.filter(finished_)).map(project)),   // the finished projects after the open ones
 				gr.info && gr.info.url && opts.info !== false ? story(gr.info) : null, adopted ? null : slot);
 			fill();
@@ -1195,7 +1239,17 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 
 		const draw = () => {
 			if (grouped) {
-				box.replaceChildren(...(groups.length ? groups.map(group) : [el('p', { className: 'how', textContent: T('There are no reviews yet.', 'Chưa có đợt kiểm tra nào.') })]));
+				const put = groups.filter(g => g.archived_on), rest = groups.filter(g => !g.archived_on), kids = rest.map(group);
+				if (!put.length) showArchived = false;
+				if (put.length) {
+					const b = el('button', { type: 'button', className: 'btn btn-sm btn-pill btn-quiet', ariaExpanded: String(showArchived) }, el('i', { className: 'bi bi-archive me-1', ariaHidden: 'true' }),
+						showArchived ? T('Hide the archived reviews', 'Ẩn các đợt đã lưu trữ') : T(`Show archived (${put.length})`, `Hiện mục đã lưu trữ (${put.length})`));
+					b.addEventListener('click', () => { showArchived = !showArchived; draw(); });
+					if (!rest.length) kids.push(el('p', { className: 'how', textContent: T('No reviews are running.', 'Hiện không có đợt kiểm tra nào.') }));
+					kids.push(el('div', { className: 'show-arch' }, b));
+					if (showArchived) kids.push(...put.map(group));
+				}
+				box.replaceChildren(...(kids.length ? kids : [el('p', { className: 'how', textContent: T('There are no reviews yet.', 'Chưa có đợt kiểm tra nào.') })]));
 				return;
 			}
 			const out = [];
@@ -1210,6 +1264,7 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 			box.replaceChildren(...out.filter(Boolean));
 		};
 		draw();
+		if (askedGroup) box.querySelector(`details.group[data-id="${askedGroup.id}"]`)?.scrollIntoView({ block: 'start' });
 		document.addEventListener('langchange', draw);
 	}
 

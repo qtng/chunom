@@ -122,7 +122,7 @@ Unicode), 〓 is <span class="unk">. A character that has a code point is plain 
     if (w.subtitle) out.push('  <p class="lead mx-auto mb-2 title-en">' + e(w.subtitle) + '</p>\n');
     out.push('  <small class="d-block text-secondary">' + footnote(x) + '</small>\n');
     // the print the text was transcribed from: work.scan = "<work>/<item>" of the catalogue
-    if (w.scan) out.push('  <p class="mt-3 mb-0"><a class="btn btn-sm btn-pill btn-accent" href="/chunom/catalog/view.html?work=' + encodeURIComponent(w.scan.split('/')[0]) + '&amp;item=' + encodeURIComponent(w.scan.split('/')[1]) + '"><i class="bi bi-image" aria-hidden="true"></i> <span data-vi="Xem bản quét">View the scan</span></a></p>\n');
+    out.push('  <p class="mt-3 mb-0" id="work-links"' + (w.scan ? '' : ' hidden') + '>' + (!w.scan ? '' : '<a class="btn btn-sm btn-pill btn-accent" href="/chunom/catalog/view.html?work=' + encodeURIComponent(w.scan.split('/')[0]) + '&amp;item=' + encodeURIComponent(w.scan.split('/')[1]) + '"><i class="bi bi-image" aria-hidden="true"></i> <span data-vi="Xem bản quét">View the scan</span></a>') + '</p>\n');
     var coverHtml = function (kind, size, lazy) { return '<div class="cover ' + kind + '"><img src="/chunom-assets/' + e(cover) + '" alt="" width="' + size + '" height="' + size + '"' + (lazy ? ' loading="lazy"' : '') + '></div>\n'; };
     if (cover) out.push('</div>\n' + coverHtml('cover-side', 256, false));
     out.push('</div></header>\n<main class="container py-4">\n');
@@ -208,6 +208,13 @@ Unicode), 〓 is <span class="unk">. A character that has a code point is plain 
     show('<main class="container py-5 text-center"><p data-vi="Không tải được văn bản.">The text could not be loaded.</p><p><a href="./" data-vi="← Các văn bản">← Texts</a></p></main>');
   }
 
+  // the review project of the text, for those who may see it (js/review-links.js)
+  function reviewLink(id, scan) {
+    var s = document.createElement('script'); s.src = BASE.replace(/shelf\/$/, '') + 'js/review-links.js';
+    s.onload = function () { window.ReviewLinks.add(['shelf-' + id].concat(scan ? [scan.split('/')[1]] : []), document.getElementById('work-links'), 'button'); };
+    document.body.appendChild(s);
+  }
+
   window.ShelfPage = {
     // the cards of the featured works for the start page: all of them; it shows 4
     featured: function () { return rpc('shelf_list').then(function (list) { return entries(list).filter(function (x) { return x.featured; }).sort(function (a, b) { return sortKey(plain(a.title, 1)) < sortKey(plain(b.title, 1)) ? -1 : 1; }).map(function (x) { return card(x, BASE, true); }); }); }
@@ -215,7 +222,7 @@ Unicode), 〓 is <span class="unk">. A character that has a code point is plain 
 
   if (!document.getElementById('shelf')) return;
   var q = new URLSearchParams(location.search), id = parseInt(q.get('w'), 10);
-  if (id) rpc('shelf_work', { p_id: id }).then(function (d) { if (!d) throw 0; show(work(d)); }).catch(failed);
+  if (id) rpc('shelf_work', { p_id: id }).then(function (d) { if (!d) throw 0; show(work(d)); reviewLink(id, d.meta.work.scan); }).catch(failed);
   else if (q.has('ids')) Promise.all([rpc('shelf_ids'), rpc('shelf_list')]).then(function (r) { show(idsPage(r[0], r[1])); }).catch(failed);
   else rpc('shelf_list').then(function (list) { show(contents(list)); }).catch(failed);
 })();
