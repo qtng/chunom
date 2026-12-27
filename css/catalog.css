@@ -26,19 +26,32 @@ main.catalog-wide { max-width: 76rem; }
 .copy-scans { padding: 0 .7rem .5rem; font-size: .82rem; color: var(--muted, currentColor); }
 .copy-scans button { margin-right: .5rem; text-decoration: underline; color: var(--accent, currentColor); }
 .copy-scans button[aria-pressed=true] { font-weight: 600; text-decoration: none; }
-#viewer { scroll-margin-top: 5rem; }
+#viewer { scroll-margin-top: calc(60px + .5rem); }
 dialog.overview { margin: auto; width: fit-content; max-width: min(96vw, 80rem); max-height: 92vh; padding: .7rem; border-radius: .7rem; }
 .overview::backdrop { background: rgba(20, 18, 15, .6); }
 .overview-head { display: flex; align-items: center; flex-wrap: wrap; gap: .2rem .7rem; margin-bottom: .5rem; }
 .overview-scroll { overflow: auto; max-height: calc(92vh - 4rem); background: #1b1916; }
 .overview-scroll img { display: block; width: 100%; height: auto; margin: 0 auto; cursor: pointer; }
 
-.iiif-viewer { padding: .6rem; }
+/* the whole viewer fits the screen between the bars of the site (60px each; the lower one only on a phone, see js/navigation.js); the stage takes
+   what the toolbar and the strip leave, but never less than 15rem */
+.iiif-viewer { --bars: 60px; display: flex; flex-direction: column; height: min(calc(100vh - var(--bars) - 1rem), 72rem); height: min(calc(100svh - var(--bars) - 1rem), 72rem); min-height: min-content; padding: .6rem; }
+.iiif-viewer[hidden] { display: none; }
+.iiif-viewer > * { flex: none; }
+@media (max-width: 767.98px) and (min-height: 480px) { .iiif-viewer { --bars: calc(121px + env(safe-area-inset-bottom)); } }
+body.viewer-in-sight .help-badge { display: none; }   /* it lies on the buttons of the viewer (js/catalog-view.js) */
 .iiif-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin-bottom: .5rem; }
 .iiif-pageno { display: inline-flex; align-items: center; gap: .3rem; }
 .iiif-pageno input { width: 4.5rem; }
-.iiif-label { max-width: 14rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.iiif-stage { position: relative; height: min(78vh, 60rem); overflow: auto; background: color-mix(in srgb, currentColor 5%, transparent); border: 1px solid var(--line, currentColor); border-radius: .5rem; text-align: center; outline: none; touch-action: pan-x pan-y; overscroll-behavior-x: contain; }
+@media (max-width: 575.98px) {   /* all buttons in one line */
+  .iiif-toolbar { flex-wrap: nowrap; gap: .25rem; }
+  .iiif-toolbar .btn { flex: none; padding-inline: .45rem; }
+  .iiif-pageno { white-space: nowrap; }
+  .iiif-pageno input { width: 3.2rem; padding-inline: .3rem; text-align: center; appearance: textfield; -moz-appearance: textfield; }
+  .iiif-pageno input::-webkit-inner-spin-button { display: none; }
+  .iiif-thumbs::after { content: ""; flex: 0 0 3.5rem; }   /* the last pages can be moved out from under the round button */
+}
+.iiif-stage { position: relative; flex: 1 0 15rem; height: 0; min-height: 15rem; overflow: auto; background: color-mix(in srgb, currentColor 5%, transparent); border: 1px solid var(--line, currentColor); border-radius: .5rem; text-align: center; outline: none; touch-action: pan-x pan-y; overscroll-behavior-x: contain; }
 .iiif-stage:focus-visible { outline: 2px solid var(--accent, currentColor); outline-offset: 2px; }
 .iiif-stage img { display: inline-block; max-width: none; user-select: none; -webkit-user-drag: none; }
 .iiif-stage.zoomed { cursor: grab; }
@@ -58,6 +71,7 @@ dialog.overview { margin: auto; width: fit-content; max-width: min(96vw, 80rem);
 .iiif-swipe-next { right: 8px; flex-direction: row-reverse; }
 .iiif-swipe.is-ready { background: #198754; }
 .iiif-message { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; margin: 0; padding: 2rem; color: var(--muted, currentColor); }
+@media (max-height: 479.98px) { .iiif-viewer .iiif-thumbs { display: none; } }   /* a phone held sideways: the height is for the page */
 .iiif-thumbs { display: flex; gap: .4rem; overflow-x: auto; padding: .5rem .1rem .2rem; }
 .iiif-thumbs button { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: .1rem; padding: .2rem; border: 2px solid transparent; border-radius: .35rem; background: none; font-size: .7rem; color: var(--muted, currentColor); }
 .iiif-thumbs button.active { border-color: var(--accent, currentColor); color: var(--accent, currentColor); }

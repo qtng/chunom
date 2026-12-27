@@ -342,7 +342,6 @@
       const back = !initial && i === this.index - 1, dir = initial ? 0 : i < this.index ? -1 : 1;
       this.index = i;
       this.input.value = i + 1;
-      this.part("label").textContent = this.pages[i].label && this.pages[i].label !== String(i + 1) ? this.pages[i].label : "";
       this.part("full").href = fullUrl(this.pages[i]);
       this.root.querySelector('[data-act="prev"]').disabled = i === 0;
       this.root.querySelector('[data-act="next"]').disabled = i === this.pages.length - 1;
@@ -471,7 +470,7 @@
     // the page that fits: wholly visible (measured without the scroll bars that a zoomed page brings)
     fit(page) {
       const stageW = this.stage.offsetWidth - 4;
-      const stageH = Math.max(this.stage.offsetHeight - 4, 300);
+      const stageH = Math.max(this.stage.offsetHeight - 4, 200);
       const ratio = page.width && page.height ? page.width / page.height : 0.7;
       return { stageW, ratio, fitW: Math.min(stageW, stageH * ratio) };
     }

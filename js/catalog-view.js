@@ -289,6 +289,9 @@
 
   async function init() {
     viewer = new IIIFViewer($("viewer"), { onPage: n => state(n) });
+    // the round button of the site (js/navigation.js) leaves while the buttons of the viewer are in the upper part of the screen, where it lies on them
+    if (window.IntersectionObserver) new IntersectionObserver(es => document.body.classList.toggle("viewer-in-sight", es[es.length - 1].isIntersecting),
+      { rootMargin: "-60px 0px -60% 0px" }).observe($("viewer").querySelector(".iiif-toolbar"));
     const params = new URLSearchParams(location.search);
     let data;
     try {
