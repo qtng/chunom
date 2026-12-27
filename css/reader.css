@@ -28,10 +28,12 @@ main.texts-wide { max-width: 76rem; }
 .tx-nom-w { font-size: .45em; color: var(--muted, currentColor); margin-left: .05em; }   /* the usual form beside the form of the copy */
 .tx-nom.open { color: var(--accent, currentColor); opacity: .7; }   /* the full-width ？ of an open character: the accent colour, a little faint */
 .tx-text.owner-view { touch-action: auto; }
-.owner-view .tx-qn { font-size: 1.15rem; }
+
 .tx-qs { display: block; flex: none; margin-top: .1rem; border-radius: .15rem; }   /* the owner: the reading on the scan */
 .nom-ic { font-family: var(--font-cjk), serif; font-style: normal; }
 .tx-qn { font-size: 1rem; line-height: 1.25; margin-top: .15rem; white-space: nowrap; color: var(--ink, currentColor); }   /* the size of the text of the page */
+.owner-view .tx-qn { font-size: 1.15rem; }
+@media (max-width: 575.98px) { .owner-view .tx-qn { font-size: 1rem; letter-spacing: -.02em; } }
 @media (max-width: 575.98px) { .tx-qn { font-size: .875rem; letter-spacing: -.01em; } }   /* 14px: larger, and long readings of neighbours run together in the narrow cells of a phone */
 .tx-cell:hover, .tx-cell.on, .tx-cell.pinned { background: color-mix(in srgb, var(--accent, currentColor) 12%, transparent); }
 .tx-cell:focus-visible { outline: 2px solid var(--accent, currentColor); outline-offset: 1px; }
@@ -90,3 +92,15 @@ main.texts-wide { max-width: 76rem; }
 .tx-verse.tx-pass-on { background: color-mix(in srgb, var(--accent, currentColor) 7%, transparent); border-radius: .4rem; }
 .tx-tr-note { margin: 1rem auto 0; text-align: center; color: var(--muted, currentColor); }
 .tx-tr p.tx-tr-vi { font-style: normal; color: var(--ink, currentColor); font-size: .92rem; margin-bottom: .15rem; }
+/* the owner at work: the head of a verse (its number, "all right"), a place where the model reads something else */
+.tx-vhead { display: flex; align-items: center; justify-content: space-between; gap: .5rem; max-width: 34rem; margin: 0 auto .1rem; color: var(--muted, currentColor); }
+.tx-ok { border: 1px solid var(--line, currentColor); border-radius: 2rem; background: none; color: inherit; padding: .2rem .7rem; min-height: 2rem; }
+.tx-ok:hover:not(:disabled) { color: var(--accent, currentColor); border-color: currentColor; }
+.tx-ok.done { color: #198754; border-color: transparent; }
+.tx-cell.todo { outline: 2px dashed color-mix(in srgb, var(--accent, currentColor) 70%, transparent); outline-offset: -1px; }
+.tx-pop-cands { display: flex; flex-wrap: wrap; align-items: baseline; gap: .6rem; margin-top: .5rem; }
+.tx-cand { font-family: var(--font-cjk), serif; font-size: 1.6rem; line-height: 1.1; }
+.tx-cand svg { width: 1em; height: 1em; vertical-align: -.12em; }
+.tx-cand-w small { color: var(--muted, currentColor); margin-left: .15rem; }
+.tx-font { font-family: var(--font-cjk), serif; font-size: calc(var(--ch) * .72); line-height: var(--ch); text-align: center; color: var(--ink, currentColor); }
+.tx-font svg { width: 1em; height: 1em; vertical-align: -.12em; }

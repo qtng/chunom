@@ -45,6 +45,57 @@
     "vi": "Truyện mới về việc kén chồng và duyên phối nhầm, một truyện thơ Nôm theo thể lục bát, chép tay với âm đọc quốc ngữ dưới từng chữ."
    },
    "title_en": "A New Tale of a Husband Chosen and a Match Gone Wrong"
+  },
+  {
+   "item": "shelf-41",
+   "work": "luu-binh-duong-le-tan-truyen",
+   "released": false,
+   "manifest": "https://dlc.library.columbia.edu/iiif/3/presentation/10.7916/d8-90v1-4g46/manifest",
+   "pages": 15,
+   "copies": {
+    "columbia-d8-90v1-4g46": 0,
+    "shelf-41": 0
+   },
+   "mode": "scan",
+   "summary": {
+    "en": "The tale of the friends Lưu Bình and Dương Lễ, the woodblock print of 1919.",
+    "vi": "Truyện đôi bạn Lưu Bình và Dương Lễ, bản khắc gỗ năm 1919."
+   },
+   "title_en": "Lưu Bình and Dương Lễ"
+  },
+  {
+   "item": "shelf-25",
+   "work": "bai-ca-ran-co-bac",
+   "released": false,
+   "manifest": "https://dlc.library.columbia.edu/iiif/3/presentation/10.7916/d8-psjv-sc53/manifest",
+   "pages": 5,
+   "copies": {
+    "columbia-d8-psjv-sc53": 0,
+    "shelf-25": 0
+   },
+   "mode": "scan",
+   "summary": {
+    "en": "A song that warns against gambling, the woodblock print of 1921.",
+    "vi": "Bài ca răn cờ bạc, bản khắc gỗ năm 1921."
+   },
+   "title_en": "A Song Warning against Gambling"
+  },
+  {
+   "item": "shelf-139",
+   "work": "buom-hoa-tan-truyen",
+   "released": false,
+   "manifest": "https://dlc.library.columbia.edu/iiif/3/presentation/10.7916/d8-8kxk-4430/manifest",
+   "pages": 3,
+   "copies": {
+    "columbia-d8-8kxk-4430": 0,
+    "shelf-139": 0
+   },
+   "mode": "scan",
+   "summary": {
+    "en": "The first hundred verses of the tale, the woodblock print of 1916.",
+    "vi": "Một trăm câu đầu của truyện, bản khắc gỗ năm 1916."
+   },
+   "title_en": "A New Tale of the Butterfly and the Flower"
   }
  ]
 }

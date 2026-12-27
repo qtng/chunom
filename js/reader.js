@@ -69,18 +69,19 @@
   const cleaned = new Map(); // canvas -> blob URL of the writing alone
 
   function first(x) { return Array.isArray(x) ? x[0] : x; }
+  const tilesOnly = svc => /level0/.test(JSON.stringify(svc.profile || ""));
   function readCanvases(m) {
     const out = [];
     if (m.sequences) for (const c of (m.sequences[0] || {}).canvases || []) {
       const res = (first(c.images) || {}).resource || {}; const svc = first(res.service) || {};
-      out.push({ service: svc["@id"] || svc.id, image: res["@id"], w: res.width || c.width, h: res.height || c.height });
+      out.push({ service: svc["@id"] || svc.id, image: res["@id"], w: res.width || c.width, h: res.height || c.height, tiled: tilesOnly(svc) });
     } else for (const c of m.items || []) {
       const body = first((((c.items || [])[0] || {}).items || [])[0]?.body) || {}; const svc = first(body.service) || {};
-      out.push({ service: svc.id || svc["@id"], image: body.id, w: body.width || c.width, h: body.height || c.height });
+      out.push({ service: svc.id || svc["@id"], image: body.id, w: body.width || c.width, h: body.height || c.height, tiled: tilesOnly(svc) });
     }
     return out;
   }
-  const imageUrl = c => c.service ? `${c.service.replace(/\/$/, "")}/full/${IMG_W},/0/default.jpg` : c.image;
+  const imageUrl = c => c.blob ? c.blob : c.service ? `${c.service.replace(/\/$/, "")}/full/${IMG_W},/0/default.jpg` : c.image;
 
   async function rpc(name, args) {
     const r = await fetch(SB + name, { method: "POST", headers: { apikey: KEY, Authorization: "Bearer " + KEY, "Content-Type": "application/json" }, body: JSON.stringify(args) });
@@ -97,6 +98,23 @@
   // the writing alone: transparent paper, the ink as alpha (a mask, drawn in the colour of the theme); Durand's red readings dropped
   function loadImage(src) {
     return new Promise((ok, no) => { const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => ok(im); im.onerror = no; im.src = src; });
+  }
+  // a library with ready-made tiles only (IIIF level 0, Columbia): the page is put together from them once, about 2000 px wide; everything else then works as with one image
+  function ready(cv) {
+    if (!cv || !cv.tiled || cv.blob) return Promise.resolve();
+    cv.wait ||= (async () => {
+      const base = cv.service.replace(/\/$/, ""), info = await fetch(base + "/info.json").then(r => r.json()), tl = (info.tiles || [])[0] || { width: 512, scaleFactors: [1] };
+      const z = tl.width, f = Math.max(1, ...tl.scaleFactors.filter(k => info.width / k >= 1600)), c = document.createElement("canvas"), jobs = [];
+      c.width = Math.ceil(info.width / f); c.height = Math.ceil(info.height / f);
+      const g = c.getContext("2d");
+      for (let y = 0; y < info.height; y += z * f) for (let x = 0; x < info.width; x += z * f) {
+        const w = Math.min(z * f, info.width - x), h = Math.min(z * f, info.height - y);
+        jobs.push(loadImage(`${base}/${x},${y},${w},${h}/${Math.ceil(w / f)},/0/default.jpg`).then(im => g.drawImage(im, x / f, y / f)));
+      }
+      await Promise.all(jobs);
+      cv.blob = URL.createObjectURL(await new Promise(ok => c.toBlob(ok, "image/jpeg", .92)));
+    })().catch(e => { cv.wait = null; throw e; });
+    return cv.wait;
   }
   // the scans kept in memory (the last few pages): a new drawing of the same page (after a save) does not fetch the IIIF image again
   const scans = new Map();
@@ -220,7 +238,8 @@
     state();
     const n = textPage(), box = $("text"), mine = p, again = shownP === p;   // again: the same page drawn anew (after a save): no loader, the text stays until it is replaced
     shownP = p;
-    { const src = cv ? imageUrl(cv) : "", im = $("page-img"); if (im.getAttribute("src") !== src) im.src = src; }   // the same scan again (after a save): no reload, the layout does not collapse
+    const wholePage = () => { const src = cv ? imageUrl(cv) : "", im = $("page-img"); if (im.getAttribute("src") !== src) im.src = src; };
+    if (cv && cv.tiled && !cv.blob) $("page-img").removeAttribute("src"); else wholePage();   // the same scan again (after a save): no reload, the layout does not collapse
     $("boxes").replaceChildren();
     if (!cv) { loading(null); return; }
     if (n < 1 || n > entry.pages) {
@@ -246,6 +265,7 @@
     const seqOf = new Map(pass.lines), ends = new Map(pass.passages.map(x => [x[2], x]));
     let mask = null;
     if (!again) loading(t("Loading the scan …", "Đang tải bản quét …"));
+    if (cv.tiled && !cv.blob) { try { await ready(cv); } catch { /* no scan: the text alone */ } if (mine !== p) return; if (cv.blob) wholePage(); }
     if (ink === "clean") { try { mask = await cleanUrl(cv); } catch { mask = null; } if (mine !== p) return; }
     let scan = null;
     if (!mask || (owner && qsOn && own)) { try { scan = await scanOf(imageUrl(cv)); } catch { /* the cells stay empty, the readings are there */ } if (mine !== p) return; }
@@ -276,6 +296,7 @@
         const b = cellData[1];
         const cell = document.createElement("button"); cell.type = "button"; cell.className = "tx-cell"; cell.dataset.k = `${li}.${ci}`;
         const oc = own && own[li] && own[li].cells[ci];
+        if (toCheck(oc)) cell.classList.add("todo");
         const sp = document.createElement("span"); sp.className = "tx-sp" + (mask ? " ink" : "");
         if (b) {
           const cx = px((b[0] + b[2]) / 2, W), cy = px((b[1] + b[3]) / 2, H);
@@ -293,6 +314,8 @@
           Object.assign(ov.style, { left: b[0] / 100 + "%", top: b[1] / 100 + "%", width: (b[2] - b[0]) / 100 + "%", height: (b[3] - b[1]) / 100 + "%" });
           $("boxes").append(ov);
         }
+        const noScan = !b || (!mask && !scan);
+        if (noScan && cellData[8] && !(owner && nomOn && own)) { sp.classList.add("tx-font"); sp.lang = "vi-Hani"; drawGlyph(sp, cellData[8]); }   // no scan of this place (yet): the character of a public text
         const r = document.createElement("span"); r.className = "tx-qn";
         // a footnote: the reading as written (where the text gives the modern one), "A corresponds to B" where a usual form is entered (the
         // character as written is given out only there) and the note of the token; public (text_page cells [6] note, [7] usual form, [8] as written)
@@ -320,6 +343,7 @@
         cell.append(r);
         row.append(cell);
       });
+      if (owner && own && own[li]) frag.push(verseHead(own[li], seq));
       frag.push(row);
       if (seq && ends.has(seq)) frag.push(trEl(ends.get(seq)));
     });
@@ -344,7 +368,7 @@
       linesOf(n + 1).catch(() => {}); passagesOf(n + 1);
       if (owner) ownOf(n + 1).catch(() => {});
       const nx = canvases[p];
-      if (nx) { if (ink === "clean") cleanUrl(nx).catch(() => {}); else scanOf(imageUrl(nx)).catch(() => {}); }
+      if (nx) ready(nx).then(() => ink === "clean" ? cleanUrl(nx) : scanOf(imageUrl(nx))).catch(() => {});
     }
   }
 
@@ -434,8 +458,9 @@
   }
   function place(cell) {
     const r = cell.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight;
+    const head = 64, foot = innerWidth < 992 ? 80 : 8;   // the bar of the site above, the bottom bar of a phone
     let top = r.bottom + 6;
-    if (top + ph > innerHeight - 8 && r.top - ph - 6 > 8) top = r.top - ph - 6;
+    if (top + ph > innerHeight - foot && r.top - ph - 6 > head) top = r.top - ph - 6;
     const left = Math.max(8, Math.min(document.documentElement.clientWidth - pw - 8, r.left + r.width / 2 - pw / 2));
     Object.assign(pop.style, { top: top + scrollY + "px", left: left + scrollX + "px" });
   }
@@ -459,11 +484,21 @@
       info.prepend(g);
       if (oc[5]) { const w = el("span", { lang: "vi-Hani" }); drawGlyph(w, oc[1]); info.append(el("div", { class: "tx-pop-modern small" }, t("As written: ", "Nguyên văn: "), w)); }
       if (oc[2]) info.append(el("div", { class: "tx-pop-note small" }, oc[2]));
-      pop.append(el("div", { class: "tx-pop-actions" },
+      if (toCheck(oc)) {
+        const chips = el("div", { class: "tx-pop-cands" }, el("span", { class: "small" }, t("The model reads", "Máy đọc là")));
+        for (const [g2, , src] of oc[4].slice(0, 4)) { const s = el("span", { class: "tx-cand", lang: "vi-Hani" }); drawGlyph(s, g2); chips.append(el("span", { class: "tx-cand-w" }, s, el("small", {}, src || ""))); }
+        pop.append(chips);
+      }
+      const one = oc[3] && oc[6] ? null : el("button", { type: "button", class: "btn btn-sm btn-quiet", title: t("Character and reading are right", "Chữ và âm đọc đều đúng"), onclick: async () => {
+        one.disabled = true; const more = toCheck(oc);
+        try { const k = cell.dataset.k; await confirmTokens([oc]); await render(); if (more) nextFrom(k); } catch (e) { one.disabled = false; one.title = e.message; one.classList.add("tx-err"); }
+      } }, el("i", { class: "bi bi-check-lg" }), " ", t("Right", "Đúng"));
+      pop.append(el("div", { class: "tx-pop-actions" }, one,
         el("button", { type: "button", class: "btn btn-sm btn-quiet", onclick: () => openEdit(cell), title: t("Edit (E)", "Sửa (E)") }, el("i", { class: "bi bi-pencil" }), " ", t("Edit", "Sửa"))));
     }
     document.body.append(pop);
     place(cell);
+    const mine = pop; setTimeout(() => { if (pop === mine && cell.isConnected) place(cell); }, 250);   // the drawn characters change its height
   }
   // the edit mask of the place is the shared one (js/token-edit.js, also used by the results page of the review); a save confirms nothing by itself
   async function openEdit(cell) {
@@ -475,12 +510,46 @@
     await TokenEdit.open(oc[0], {
       rpc: srpc, cands: oc[4] || [], draw: drawGlyph, forms: q => srpc("text_forms", { p_item: entry.item, p_qn: q }),
       onSaved: async r => {
-        const [id, g, nt, chk, q, pb, pa, qm, gm] = r;
-        cur.own[li].cells[ci] = [id, g, nt, chk, oc[4], gm, oc[6]];
+        const [, g, nt, , q, pb, pa, qm, gm] = r;
+        ownPages.delete(cur.n);   // what is confirmed now comes from the database
         const lc = cur.lines[li].cells[ci]; lc[0] = q; lc[3] = pb; lc[4] = pa; lc[5] = qm; lc[6] = nt; lc[7] = gm; lc[8] = gm || qm || nt ? g : null;
         await keepScroll(render);   // the footnotes are numbered on the page; the page stays where it was
       },
     });
+  }
+  // ---------- the owner at work: a verse confirmed with one tap, the places where the model reads something else, one after the other ----------
+  const toCheck = oc => !!(oc && oc[4] && oc[4].length && !oc[6]);
+  const undoOf = new Map();   // verse (seq) -> what the last tap confirmed: the same button takes it back
+  async function confirmTokens(cells, on = true) {   // cells of text_page_owner; returns what changed
+    const res = await srpc("text_tokens_confirm", Array.isArray(cells) ? { p_qn: cells.filter(c => !c[3]).map(c => c[0]), p_shape: cells.filter(c => !c[6]).map(c => c[0]), p_on: on } : { p_qn: cells.qn, p_shape: cells.shape, p_on: on });
+    const [qn, shape] = res.map(x => new Set(x));
+    for (const l of cur.own) for (const c of l.cells) { if (qn.has(c[0])) c[3] = on ? "owner" : null; if (shape.has(c[0])) c[6] = on ? "owner" : null; }
+    return { qn: res[0], shape: res[1] };
+  }
+  function verseHead(l, seq) {
+    const done = l.cells.every(c => c[3] && (c[6] || !c[1])), undo = undoOf.get(seq);
+    const b = el("button", { type: "button", class: "tx-ok" + (done ? " done" : ""), disabled: done && !undo, title: undo ? t("Take it back", "Hoàn tác") : t("All characters and readings of this verse are right", "Mọi chữ và âm đọc của câu này đều đúng") },
+      el("i", { class: `bi ${done ? "bi-check-circle-fill" : "bi-check-circle"}`, "aria-hidden": "true" }), " ", undo ? t("Undo", "Hoàn tác") : done ? t("Checked", "Đã kiểm tra") : t("All right", "Đúng cả câu"));
+    b.addEventListener("click", async () => {
+      b.disabled = true;
+      try {
+        if (undo) { await confirmTokens(undo, false); undoOf.delete(seq); } else undoOf.set(seq, await confirmTokens(l.cells));
+        await keepScroll(render);
+      } catch (e) { b.disabled = false; b.title = e.message; b.classList.add("tx-err"); }
+    });
+    return el("div", { class: "tx-vhead small" }, el("span", {}, `${t("Verse", "Câu")} ${seq ?? l.line}`), b);
+  }
+  // the next place to be checked: after the open popover, else from the top of the screen; then on the following pages
+  function nextFrom(k) { const c = document.querySelector(`#text .tx-cell[data-k="${k}"]`); if (c) { openPop(c); nextTodo(); } }
+  async function nextTodo() {
+    const cells = [...document.querySelectorAll("#text .tx-cell")], from = pop ? cells.findIndex(c => c.dataset.k === pop.dataset.k) + 1 : Math.max(0, cells.findIndex(c => c.getBoundingClientRect().top > 60));
+    let c = cells.slice(from).find(x => x.classList.contains("todo"));
+    for (let n = textPage() + 1; !c && n <= entry.pages; n++) {
+      if (!(await ownOf(n)).some(l => l.cells.some(toCheck))) continue;
+      await go(n + ownOffset); c = document.querySelector("#text .tx-cell.todo"); break;
+    }
+    if (!c) { closePop(); note(t("No more marked places from here on.", "Từ đây trở đi không còn chỗ nào được đánh dấu.")); return; }
+    scrollTo({ top: Math.max(0, c.getBoundingClientRect().top + scrollY - innerHeight * .22), behavior: "instant" }); openPop(c);   // room for the popover below
   }
   function step(d) {   // the popover on the previous / next token, across pages
     if (!pop) return;
@@ -622,7 +691,11 @@
     // the copy in the address: the one asked for, else the first with the same scan that the catalogue shows, else the own one
     urlItem = entry.copies[asked] != null ? asked : (Object.keys(entry.copies).find(i => catalogItems.includes(i)) || entry.item);
     urlOffset = entry.copies[urlItem]; ownOffset = entry.copies[entry.item];
-    loading(t("Opening the manuscript …", "Đang mở bản chép tay …"));
+    if (!entry.writer) {   // a print: no reading on the scan, no writer of the transcription
+      $("reader").querySelector('[data-act="qscan"]').remove();
+      $("credit").replaceChildren(el("span", { "data-vi": "Mỗi chữ được cắt từ bản quét của thư viện (IIIF); bên dưới là âm đọc trong Tủ sách." }, "Every character is cut from the scan of the library (IIIF); the reading below it is that of the Bookshelf."));
+    }
+    loading(entry.writer ? t("Opening the manuscript …", "Đang mở bản chép tay …") : t("Opening the scan …", "Đang mở bản quét …"));
     try { canvases = readCanvases(await fetch(entry.manifest).then(r => r.json())); }
     catch { loading(null); message(t("The scan could not be loaded.", "Không tải được bản quét.")); return; }
     $("total").textContent = canvases.length;
@@ -670,7 +743,8 @@
     // send events that look like a tap elsewhere
     document.addEventListener("click", e => { if (downOut && outside(e.target) && !pop.querySelector("form")) closePop(); downOut = false; });
     reader.querySelector('[data-act="nom"]').addEventListener("click", () => { nomOn = !nomOn; store.set({ nom: nomOn }); ownerUi(); render(); });
-    reader.querySelector('[data-act="qscan"]').addEventListener("click", () => { qsOn = !qsOn; store.set({ qscan: qsOn }); ownerUi(); render(); });
+    reader.querySelector('[data-act="todo"]').addEventListener("click", nextTodo);
+    reader.querySelector('[data-act="qscan"]')?.addEventListener("click", () => { qsOn = !qsOn; store.set({ qscan: qsOn }); ownerUi(); render(); });
     document.addEventListener("keydown", e => {
       if (e.key === "Escape" && pop) { const k = pop.dataset.k; closePop(); document.querySelector(`.tx-cell[data-k="${k}"]`)?.focus(); return; }
       if (e.target.closest("input, textarea, select")) return;
