@@ -293,9 +293,9 @@ window.Readings = window.Readings || (function() {
             { name: "Wiki", tile: "Wiki", url: "/wiki.html", icon: "bi-wikipedia" },
         ]
     };
-    // the round badge with the invitation to help check (the review projects, /chunom/review/, js/review.js) is always there (a click shows the
-    // request, the popup says when there is nothing to check); REVIEW_HELP: the speech bubble also comes out by itself (once a day). Off while no
-    // project is open (the owner, 2026-12-12: Bonet is done; 2026-12-13: the badge stays, the bubble opens only on a click); true turns it on again
+    // the round badge with the invitation to help check (the review projects, /chunom/review/, js/review.js): a click shows the
+    // request, and the speech bubble comes out by itself once a day. Off (no badge, no bubble) while no public project is open
+    // (the owner, 2026-12-12: Bonet is done; 2026-12-27: the badge is hidden too); true turns both on again
     const REVIEW_HELP = false;
     const nomBlock = {
         header: "Chữ Nôm",
@@ -942,7 +942,7 @@ window.Readings = window.Readings || (function() {
         badge.setAttribute('aria-label', 'Help check the dictionaries'); badge.setAttribute('data-vi-aria-label', 'Giúp kiểm tra các từ điển');
         badge.innerHTML = '<span class="help-ring"></span><i class="bi bi-patch-check"></i>';
         badge.addEventListener('click', () => bubble ? closeBubble(false) : showBubble(true));   // the badge shows the request first; Check it opens the popup
-        document.body.appendChild(badge);
+        if (REVIEW_HELP) document.body.appendChild(badge);   // off: no badge (the owner, 2026-12-27); the popup still resumes after a sign-in
         place();
         window.addEventListener('resize', place);
         // back from the sign-in that the review popup asked for (the page was reloaded; review.js keeps its options in sessionStorage.chunomReviewResume):
