@@ -428,9 +428,9 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 			const width = (win.parentElement && win.parentElement.clientWidth) || Math.min(innerWidth - 32, 600);
 			// with the box shown: only the box and a narrow margin (the headword must not be seen, only the character), enlarged up to a part of the screen height;
 			// with the box hidden: the view of the item (the headword and the box painted black)
-			const m = (d.box[2] - d.box[0]) * .18;
+			const m = (d.box[2] - d.box[0]) * (d.pad ?? .18);   // data.pad: more of the surroundings
 			const [x0, y0, x1, y1] = showBox === false ? d.view : [d.box[0] - m, d.box[1] - m, d.box[2] + m, d.box[3] + m];
-			const s = showBox === false ? Math.min(2.4, width / (x1 - x0)) : Math.min(4, width / (x1 - x0), (win.small ? Math.min(150, innerHeight * .2) : Math.min(320, innerHeight * .4)) / (y1 - y0));
+			const s = showBox === false ? Math.min(2.4, width / (x1 - x0)) : Math.min(4, width / (x1 - x0), (win.small ? Math.min(150, innerHeight * .2) : win.medium ? Math.min(230, innerHeight * .27) : Math.min(320, innerHeight * .4)) / (y1 - y0));
 			// the window as wide as the part shown, centred (nothing beside it: with the box shown not even the headword)
 			const w = Math.round((x1 - x0) * s), h = Math.round((y1 - y0) * s);
 			win.style.height = `${h}px`;
@@ -465,15 +465,20 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 		if (isIds(pre[0][0])) { c.title = pre[0][0]; drawIds(c, pre[0][0]); }
 		return el('div', { className: 'crv-pre' }, el('span', { textContent: T('The index says', 'Chỉ mục ghi') }), c, el('small', { textContent: `${Math.max(1, Math.round(pre[0][1] * 100))} %` }));
 	}
-	function question(p, claim, qn, modern, pre) {
+	const GETA = '〓';
+	function question(p, claim, qn, modern, pre, qnOpen) {   // qnOpen (data.qn_open): the reading is only expected, nobody checked it
 		// an empty claim: the frame holds no character according to the transcription
 		if (!claim) return el('div', { className: 'crv-q' }, el('p', { textContent: T('Is there no character in the frame?', 'Trong khung không có chữ nào?') }));
+		const label = open => open ? T('Expected reading, not checked', 'Âm đọc dự kiến, chưa kiểm tra') : T('Confirmed reading', 'Âm đọc đã xác nhận');
+		// 〓: the character is not known, there is nothing to confirm; the field is open at once (card)
+		if (claim === GETA) return el('div', { className: 'crv-q' }, el('p', { textContent: T('Which character is in the frame?', 'Chữ trong khung là chữ nào?') }),
+			qn ? el('div', { className: 'crv-claimrow' }, el('span', { className: 'crv-qn', lang: 'vi', textContent: qn + (qnOpen ? ' ?' : ''), title: label(qnOpen) })) : '');
 		const q = T(p.question_en, p.question_vi), [a, b] = q.split('{claim}');
 		// the sentence with "…" in the place of the claim, the claim itself large below it (an IDS drawn)
 		const c = el('span', { className: `crv-claim${p.claim_kind === 'cjk' ? ' cjk' : ''}`, textContent: claim, lang: p.claim_kind === 'cjk' ? 'zh-Hant' : 'vi' });
 		if (isIds(claim)) { c.title = claim; drawIds(c, claim); }
 		// the reading confirmed for this place (the transcription's own checked reading) beside the character
-		const row = qn ? el('div', { className: 'crv-claimrow' }, c, el('span', { className: 'crv-qn', lang: 'vi', textContent: qn, title: T('Confirmed reading', 'Âm đọc đã xác nhận') }),
+		const row = qn ? el('div', { className: 'crv-claimrow' }, c, el('span', { className: 'crv-qn', lang: 'vi', textContent: qn + (qnOpen ? ' ?' : ''), title: label(qnOpen) }),
 			modern ? el('span', { className: 'crv-qn', lang: 'vi', textContent: `(${modern})`, title: T('Modern spelling', 'Chính tả hiện nay') }) : null) : c;
 		return el('div', { className: 'crv-q' }, el('p', { textContent: a + '…' + (b ?? '') }), row, pre && pre.length ? preLine(pre) : '');
 	}
@@ -511,15 +516,17 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 	function card(image) {
 		const s = state, p = s.project, d = s.item.data, it = s.item;
 		const win = windowOf(d, p.show_box, image);
+		win.medium = d.claim === GETA;   // room for the field below
 		const b = (cls, icon, en, vi, v) => {
 			const btn = el('button', { type: 'button', className: `crv-v ${cls}` }, el('i', { className: `sign bi ${icon}`, ariaHidden: 'true' }), el('span', { textContent: T(en, vi) }));
 			btn.addEventListener('click', () => answer(v));
 			return btn;
 		};
-		s.btns = el('div', { className: 'crv-btns' }, b('wrong', 'bi-x-lg', 'Wrong', 'Sai', -1), b('unsure', 'bi-eye-slash', 'Unreadable', 'Không đọc được', 0), b('ok', 'bi-check-lg', 'Correct', 'Đúng', 1));
+		const geta = d.claim === GETA && p.correction && !p.fields, unsure = b('unsure', 'bi-eye-slash', 'Unreadable', 'Không đọc được', 0);
+		s.btns = el('div', { className: 'crv-btns' }, ...(geta ? [unsure] : [b('wrong', 'bi-x-lg', 'Wrong', 'Sai', -1), unsure, b('ok', 'bi-check-lg', 'Correct', 'Đúng', 1)]));
 		// the field switched off: a line under the buttons offers it again
 		let offer = null;
-		if (p.correction && getFix() === 'no') {
+		if (p.correction && !geta && getFix() === 'no') {
 			const yes = el('button', { type: 'button', className: 'crv-link crv-offer-yes', textContent: T('Yes', 'Có') });
 			yes.addEventListener('click', () => { setFix('yes'); offer.remove(); });
 			offer = el('div', { className: 'crv-offer' }, el('span', { textContent: T('Enter a correction after Wrong?', 'Nhập chữ đúng sau khi chọn Sai?') }), yes);
@@ -543,8 +550,9 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 		}
 		s.more = more; body.classList.remove('crv-typing');
 		const note = d.note ? el('p', { className: 'crv-note', textContent: T(d.note.en, d.note.vi || d.note.en) }) : '';
-		body.replaceChildren(question(p, d.claim, d.qn, d.qn_modern, d.pre), win, pageLink(d, it.item), note, s.btns, offer ?? '', more ?? '', el('div', { className: 'crv-skipline' }, undo, skip, el('span')), s.msg, el('div', { className: 'crv-foot' }, projects_, finish));
+		body.replaceChildren(question(p, d.claim, d.qn, d.qn_modern, d.pre_rest ? null : d.pre, d.qn_open), win, pageLink(d, it.item), note, s.btns, offer ?? '', more ?? '', el('div', { className: 'crv-skipline' }, undo, skip, el('span')), s.msg, el('div', { className: 'crv-foot' }, projects_, finish));
 		s.win = win;
+		if (geta) askFix(true);
 		// nothing to see (not loaded, or the device could not draw it): the answers greyed out, Skip stays
 		const grey = blank => { s.btns.querySelectorAll('button').forEach(b => { b.disabled = blank || s.busy; }); if (s.btns.sync) s.btns.sync(); };
 		win.onblank = grey; grey(win.blank);
@@ -629,7 +637,8 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 	}
 
 	// the field of the correction (optional): Save with the value, Continue without it, Hide the input field (from then on "Wrong" counts at once)
-	function askFix() {
+	// geta: the character is not known (〓): the field is part of the card, without the keyboard opening by itself, and the only answer beside it is Unreadable
+	function askFix(geta) {
 		const s = state, p = s.project;
 		if (s.fixing) return;
 		s.fixing = true;
@@ -659,20 +668,23 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 		const read = el('div', { className: 'crv-mine crv-read', hidden: true });   // what the machine read (data.pre)
 		const box = el('div', { className: 'crv-fix' }, read, mine,
 			el('label', { textContent: cjk ? T('What is the right character? (a character or an IDS)', 'Chữ đúng là chữ nào? (một chữ hoặc IDS)') : T('How is it written? (Telex: aa → â, ow → ơ, s → sắc)', 'Viết thế nào? (Telex: aa → â, ow → ơ, s → sắc)') }),
-			el('div', { className: 'crv-in-row' }, input, prev), as, el('div', { className: 'crv-row' }, without, save), hide);
+			el('div', { className: 'crv-in-row' }, input, prev), p.owner_only ? '' : as, el('div', { className: 'crv-row' }, geta ? '' : without, save), geta ? '' : hide);
 		input.addEventListener('input', () => {
 			const v = input.value.trim(); save.disabled = !v; prev.textContent = '';
 			if (cjk && idsComplete(v)) drawIds(prev, v, true).then(() => { if (input.value.trim() !== v) prev.textContent = ''; });
 		});
 		input.addEventListener('keydown', e => { if (e.key === 'Enter' && input.value.trim() && !document.querySelector('.vietime:not([hidden])')) { e.preventDefault(); save.click(); } e.stopPropagation(); });
-		const done = c => { box.remove(); s.fixing = false; s.btns.hidden = false; answer(-1, c); };
+		const done = c => { if (geta) { s.clickAt = performance.now(); if (!s.busy) answer(-1, c); return; } box.remove(); s.fixing = false; s.btns.hidden = false; answer(-1, c); };
 		save.addEventListener('click', () => { const v = input.value.trim(); if (v) done(cjk ? v : v.toLowerCase()); });
 		without.addEventListener('click', () => done(null));
 		hide.addEventListener('click', () => { setFix('no'); done(null); });
-		s.btns.hidden = true;
-		cancelFix(box);
-		s.btns.after(box);
-		input.focus();
+		if (geta) s.btns.before(box);
+		else {
+			s.btns.hidden = true;
+			cancelFix(box);
+			s.btns.after(box);
+			input.focus();
+		}
 		const offerValues = (row, label, values) => {
 			row.append(el('small', { textContent: label }), ...values.map(v => {
 				const b = el('button', { type: 'button', textContent: v, title: v });
