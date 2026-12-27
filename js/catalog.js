@@ -4,7 +4,7 @@
 (function () {
   "use strict";
   const DATA = "/chunom/catalog/catalog.json", COPIES = "/chunom/catalog/copies.json", SAMPLES = "/chunom-assets/catalog/sample/";
-  let main = {};   // {work: its best copy}: these works have a sample of their script (SAMPLES, one square per work)
+  let main = {};   // {work: its best copy}: these works have a sample of their script (SAMPLES, one picture per work)
   const hasSample = w => w.items.some(i => i.id === main[w.id]);
   const $ = id => document.getElementById(id);
   const t = (en, vi) => (window.Lang ? Lang.t(en, vi) : en);
@@ -69,7 +69,9 @@
   function card(work) {
     const { qn, han } = titles(work);
     const n = work.items.length;
-    const libs = [...new Set(work.items.map(i => libraryName(i.holding.institution)))].join(", ");
+    const names = [...new Set(work.items.map(i => libraryName(i.holding.institution)))];
+    const known = names.filter(n => !/^Not stated/.test(n)).length;   // an upload that names no library is not counted
+    const libs = names.length > 2 ? t(known === 1 ? "1 library" : `${known} libraries`, `${known} thư viện`) : names.join(", ");
     const types = new Set(work.items.map(i => i.physical.type));
     const typeText = types.has("woodblock-print") ? t("woodblock print", "in khắc gỗ")
       : types.has("manuscript") ? t("manuscript", "viết tay") : "";
@@ -82,7 +84,7 @@
     const sc = SCRIPTS[scriptOf(work)];
     const sample = hasSample(work);
     return el("a", { class: "card-box work d-block text-decoration-none" + (sample ? " has-sample" : ""), href: `view.html?work=${encodeURIComponent(work.id)}` },
-      sample ? el("img", { class: "work-sample", src: `${SAMPLES}${encodeURIComponent(work.id)}.webp`, width: 112, height: 112, loading: "lazy", alt: "" }) : null,
+      sample ? el("img", { class: "work-sample", src: `${SAMPLES}${encodeURIComponent(work.id)}.webp`, width: 112, height: 149, loading: "lazy", alt: "" }) : null,
       sc ? el("span", { class: `badge-script script-${scriptOf(work)}` }, t(sc[0], sc[1])) : null,
       han ? el("span", { class: "nom", lang: "vi-Hani" }, han) : null,
       el("span", { class: "qn" }, qn),
