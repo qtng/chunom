@@ -9,6 +9,9 @@
 (function () {
   "use strict";
   const t = (en, vi) => (window.Lang ? Lang.t(en, vi) : en);
+  // turning a page is always seen, however fast the library is: the old page leaves, the new one comes in and gets sharp;
+  // a loading ring, once shown, stays for RING ms (no flicker)
+  const TURN = { button: { out: 130, away: 56, in: 260, from: 56 }, swipe: { out: 180, away: .6, in: 280, from: .3 } }, RING = 400;
   const STEP = 1.5, MAX = 6;   // one press of a button; the widest page, in widths of the stage
   const BLANK = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
@@ -178,6 +181,7 @@
         down = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, at: e.timeStamp } : null;
         if (e.touches.length !== 2 || free() || !this.pages.length) return;
         if (e.cancelable) e.preventDefault();
+        this.turned();
         this.img.style.transition = "none";
         this.img.style.transform = "";
         const p = place(e);
@@ -234,8 +238,9 @@
       const hints = [[hint("prev"), -1], [hint("next"), 1]];
       let drag = null;
       const valid = i => i >= 0 && i < this.pages.length;
+      const hide = () => hints.forEach(([h]) => { h.style.opacity = 0; h.classList.remove("is-ready"); });
       const reset = () => {
-        hints.forEach(([h]) => { h.style.opacity = 0; h.classList.remove("is-ready"); });
+        hide();
         this.img.style.transition = "transform .2s ease-out";
         this.img.style.transform = "";
       };
@@ -267,12 +272,10 @@
         const { dx, h } = drag;
         drag = null;
         if (!h) return;
-        reset();
         const dir = dx < 0 ? 1 : -1;
-        if (!cancelled && Math.abs(dx) >= COMMIT && valid(this.index + dir)) {
-          this.img.style.transition = "";
-          this.go(this.index + dir);
-        }
+        if (cancelled || Math.abs(dx) < COMMIT || !valid(this.index + dir)) return reset();
+        hide();
+        this.go(this.index + dir, false, TURN.swipe);   // the page goes on from where the finger left it
       };
       this.stage.addEventListener("touchend", () => end(false), { passive: true });
       this.stage.addEventListener("touchcancel", () => end(true), { passive: true });
@@ -332,11 +335,11 @@
       }));
     }
 
-    go(i, initial = false) {
+    go(i, initial = false, how = TURN.button) {
       if (!this.pages.length) return;
       i = Math.min(Math.max(i, 0), this.pages.length - 1);
       if (i === this.index && !initial && this.img.src) return;
-      const back = !initial && i === this.index - 1;
+      const back = !initial && i === this.index - 1, dir = initial ? 0 : i < this.index ? -1 : 1;
       this.index = i;
       this.input.value = i + 1;
       this.part("label").textContent = this.pages[i].label && this.pages[i].label !== String(i + 1) ? this.pages[i].label : "";
@@ -348,15 +351,48 @@
       // centre the thumbnail in its strip without scrolling the window
       const strip = this.part("thumbs"), tb = thumbs[i];
       if (tb) strip.scrollLeft = tb.offsetLeft - strip.offsetLeft - (strip.clientWidth - tb.offsetWidth) / 2;
-      this.stage.scrollTo(0, 0);
-      this.show();
-      if (back) this.stage.scrollLeft = this.stage.scrollWidth;   // zoomed: the page before begins at its right edge, where one left it
-      this.loader.style.left = `${this.stage.scrollLeft + this.stage.clientWidth / 2}px`;   // in sight on a zoomed page too
+      this.turn(dir, how, () => {
+        this.stage.scrollTo(0, 0);
+        this.show();
+        if (back) this.stage.scrollLeft = this.stage.scrollWidth;   // zoomed: the page before begins at its right edge, where one left it
+        this.loader.style.left = `${this.stage.scrollLeft + this.stage.clientWidth / 2}px`;   // in sight on a zoomed page too
+      });
       this.onPage(i + 1);
+    }
+
+    // the old page out, put() places the new one, which comes in from the other side. Turning on meanwhile changes only what is put.
+    turn(dir, how, put) {
+      this.put = put;
+      if (this.leaving) return;
+      this.turned();
+      const from = this.img.style.transform || "none", px = v => v < 1 ? v * this.stage.clientWidth : v;
+      this.img.style.transition = this.img.style.transform = "";
+      const place = () => { const p = this.put; this.put = null; p(); };
+      if (!dir || !this.img.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return place();
+      this.stage.classList.add("turning");
+      this.leaving = this.img.animate([{ transform: from, opacity: 1 }, { transform: `translateX(${-dir * px(how.away)}px)`, opacity: 0 }],
+        { duration: how.out, easing: "ease-in", fill: "forwards" });
+      this.leaving.onfinish = () => {
+        const old = this.leaving;
+        this.leaving = null;
+        place();
+        old.cancel();
+        this.coming = this.img.animate([{ transform: `translateX(${dir * px(how.from)}px)`, opacity: 0, filter: "blur(5px)" },
+          { opacity: 1, filter: "blur(3px)", offset: .5 }, { transform: "none", opacity: 1, filter: this.loader.hidden ? "blur(0)" : "blur(2px)" }],
+          { duration: how.in, easing: "ease-out" });
+        this.coming.onfinish = () => { this.coming = null; this.stage.classList.remove("turning"); };
+      };
+    }
+    // a turn still running ends at once
+    turned() {
+      if (this.leaving) { this.leaving.onfinish = null; this.leaving.cancel(); this.leaving = null; const p = this.put; this.put = null; p?.(); }
+      if (this.coming) { this.coming.onfinish = null; this.coming.cancel(); this.coming = null; }
+      this.stage.classList.remove("turning");
     }
 
     setZoom(z, x, y) {
       if (!this.pages.length) return;
+      this.turned();
       this.resize(z < 1.08 ? 1 : z, x, y);
       this.show();
     }
@@ -402,6 +438,9 @@
       const pre = this.fetch(src, page);
       const done = () => {
         if (this.img.dataset.src !== src) return;
+        const rest = this.ring && this.ring.src === src ? this.ring.at + RING - performance.now() : 0;
+        if (rest > 0) return void setTimeout(done, rest);
+        this.ring = null;
         this.shown = page;
         this.img.src = pre.src;
         this.img.style.backgroundImage = "";
@@ -424,6 +463,7 @@
         this.img.style.backgroundImage = `url("${imageUrl(page, 90)}")`;
       }
       this.loading(this.shown !== page);
+      this.ring = this.shown !== page ? { src, at: performance.now() } : null;
       pre.addEventListener("load", done);
       pre.addEventListener("error", failed);
     }

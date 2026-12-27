@@ -45,7 +45,9 @@ dialog.overview { margin: auto; width: fit-content; max-width: min(96vw, 80rem);
 .iiif-stage.dragging { cursor: grabbing; }
 /* a page that is still coming: its thumbnail, blurred, and a ring with the page number */
 .iiif-stage img { background-size: 100% 100%; }
+.iiif-stage img { transition: filter .25s ease-out; }
 .iiif-stage img.is-loading { filter: blur(2px); }
+.iiif-stage.turning { overflow: hidden; }
 .iiif-loading { position: absolute; top: min(45%, 9rem); left: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: .5rem; white-space: nowrap; padding: .45rem .9rem; border-radius: 2rem; background: rgba(60, 64, 70, .92); color: #fff; font-size: .9rem; pointer-events: none; }
 .iiif-loading[hidden] { display: none; }
 /* swiping on a phone (js/iiif-viewer.js, swipe): the pills at the edges show the target page, as in the reader */
