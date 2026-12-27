@@ -2,14 +2,14 @@
 // one page at a time, with thumbnails, page number, zoom and panning. The images come from the IIIF Image API
 // of the library in the size that is needed (sharper when zooming in). While a page comes from the library (some are slow), its
 // thumbnail stands in its place, blurred, with a loading ring; the pages before and after are fetched ahead; on a phone a swipe turns
-// the page (not while zoomed).
+// the page (not while zoomed), two fingers zoom the page (not the website), one finger moves the zoomed page, a double tap zooms in and back.
 //   const v = new IIIFViewer(sectionElement, { onPage: n => … });
 //   await v.load(manifestUrl, startPage);   // pages count from 1
 // The markup is in catalog/view.html (data-act buttons, data-role parts).
 (function () {
   "use strict";
   const t = (en, vi) => (window.Lang ? Lang.t(en, vi) : en);
-  const ZOOMS = [1, 1.5, 2, 3, 4, 6];
+  const STEP = 1.5, MAX = 6;   // one press of a button; the widest page, in widths of the stage
   const BLANK = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
   function first(x) { return Array.isArray(x) ? x[0] : x; }
@@ -110,7 +110,7 @@
       this.input = root.querySelector(".iiif-pageno input");
       this.pages = [];
       this.index = 0;
-      this.zoom = 0;   // index into ZOOMS; 1 = the page fits the width of the stage
+      this.zoom = 1;   // 1 = the whole page fits the stage, 2 = twice as large …
       this.shown = null;   // the page whose sharp image is in place
       this.fetched = new Map();   // url -> Image: the current page and its neighbours
       this.loader = document.createElement("div");
@@ -127,20 +127,20 @@
         const b = e.target.closest("[data-act]");
         if (!b) return;
         ({ prev: () => this.go(this.index - 1), next: () => this.go(this.index + 1),
-           "zoom-in": () => this.setZoom(this.zoom + 1), "zoom-out": () => this.setZoom(this.zoom - 1),
-           fit: () => this.setZoom(0) })[b.dataset.act]?.();
+           "zoom-in": () => this.setZoom(this.zoom * STEP), "zoom-out": () => this.setZoom(this.zoom / STEP),
+           fit: () => this.setZoom(1) })[b.dataset.act]?.();
       });
       this.input.addEventListener("change", () => this.go(parseInt(this.input.value, 10) - 1));
       this.stage.addEventListener("keydown", e => {
         const k = { ArrowLeft: () => this.go(this.index - 1), ArrowRight: () => this.go(this.index + 1),
-          "+": () => this.setZoom(this.zoom + 1), "=": () => this.setZoom(this.zoom + 1),
-          "-": () => this.setZoom(this.zoom - 1), "0": () => this.setZoom(0) }[e.key];
+          "+": () => this.setZoom(this.zoom * STEP), "=": () => this.setZoom(this.zoom * STEP),
+          "-": () => this.setZoom(this.zoom / STEP), "0": () => this.setZoom(1) }[e.key];
         if (k) { e.preventDefault(); k(); }
       });
-      // drag to move a zoomed page
+      // drag with the mouse to move a zoomed page (a finger scrolls the stage by itself)
       let drag = null;
       this.stage.addEventListener("pointerdown", e => {
-        if (this.zoom === 0 || e.button !== 0) return;
+        if (this.zoom === 1 || e.button !== 0 || e.pointerType === "touch") return;
         drag = { x: e.clientX, y: e.clientY, left: this.stage.scrollLeft, top: this.stage.scrollTop };
         this.stage.setPointerCapture(e.pointerId);
         this.stage.classList.add("dragging");
@@ -155,13 +155,67 @@
       this.stage.addEventListener("pointercancel", end);
       // a double click zooms in at that place
       this.stage.addEventListener("dblclick", e => {
-        const r = this.img.getBoundingClientRect();
-        const fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
-        this.setZoom(this.zoom + 1, fx, fy);
+        this.setZoom(this.zoom * STEP, e.clientX, e.clientY);
       });
+      this.pinch();
       this.swipe();
       let resizeTimer;
       window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => this.show(), 200); });
+    }
+
+    // two fingers zoom the page around the place between them, a double tap zooms in there or back to the whole page; the pinch of a
+    // trackpad (a wheel with ctrlKey) too. While the website itself is zoomed (from outside the stage), the browser keeps its gestures.
+    pinch() {
+      const vv = window.visualViewport, free = () => !!vv && vv.scale > 1.15;
+      const watch = () => this.stage.classList.toggle("page-zoomed", free());
+      if (vv) { vv.addEventListener("resize", watch); watch(); }
+      let two = null, tap = null, down = null;
+      const place = e => {
+        const [a, b] = e.touches;
+        return { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 };
+      };
+      this.stage.addEventListener("touchstart", e => {
+        down = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, at: e.timeStamp } : null;
+        if (e.touches.length !== 2 || free() || !this.pages.length) return;
+        if (e.cancelable) e.preventDefault();
+        this.img.style.transition = "none";
+        this.img.style.transform = "";
+        const p = place(e);
+        two = { d: p.d, zoom: this.zoom, at: this.point(p.x, p.y) };   // the place of the page under the fingers, kept for the whole gesture
+      }, { passive: false });
+      this.stage.addEventListener("touchmove", e => {
+        if (!two || e.touches.length !== 2) return;
+        if (e.cancelable) e.preventDefault();
+        const p = place(e);
+        this.resize(two.zoom * p.d / two.d, p.x, p.y, two.at);
+      }, { passive: false });
+      const end = e => {
+        if (two) {
+          if (e.touches.length > 1) return;
+          two = null; tap = null;
+          if (this.zoom < 1.08) this.resize(1);
+          this.show();
+          return;
+        }
+        const c = e.changedTouches[0];
+        if (e.type !== "touchend" || !down || free() || e.timeStamp - down.at > 250 || Math.hypot(c.clientX - down.x, c.clientY - down.y) > 10) { tap = null; return; }
+        if (tap && e.timeStamp - tap.at < 350 && Math.hypot(c.clientX - tap.x, c.clientY - tap.y) < 40) {
+          tap = null;
+          if (e.cancelable) e.preventDefault();   // no second zoom from a dblclick
+          this.setZoom(this.zoom > 1 ? 1 : 2.5, c.clientX, c.clientY);
+        } else tap = { x: c.clientX, y: c.clientY, at: e.timeStamp };
+      };
+      this.stage.addEventListener("touchend", end, { passive: false });
+      this.stage.addEventListener("touchcancel", end);
+      this.stage.addEventListener("gesturestart", e => { if (!free()) e.preventDefault(); });   // Safari
+      let timer;
+      this.stage.addEventListener("wheel", e => {
+        if (!e.ctrlKey || !this.pages.length) return;
+        e.preventDefault();
+        this.resize(this.zoom * Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) * .01), e.clientX, e.clientY);
+        clearTimeout(timer);
+        timer = setTimeout(() => this.show(), 200);
+      }, { passive: false });
     }
 
     // swiping turns the page, as in the reader: the page follows the finger, a pill at the edge shows the target page,
@@ -186,7 +240,7 @@
       };
       this.stage.addEventListener("touchstart", e => {
         drag = null;
-        if (this.zoom !== 0 || e.touches.length !== 1 || (window.visualViewport && visualViewport.scale > 1.15)) return;
+        if (this.zoom !== 1 || e.touches.length !== 1 || (window.visualViewport && visualViewport.scale > 1.15)) return;
         drag = { x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, h: null };
       }, { passive: true });
       this.stage.addEventListener("touchmove", e => {
@@ -255,7 +309,7 @@
       this.part("total").textContent = this.pages.length;
       this.input.max = this.pages.length;
       this.thumbs();
-      this.zoom = 0;
+      this.zoom = 1;
       this.go(Math.min(Math.max(start, 1), this.pages.length) - 1, true);
       return true;
     }
@@ -296,28 +350,47 @@
       this.onPage(i + 1);
     }
 
-    setZoom(z, fx = 0.5, fy = 0.3) {
-      z = Math.min(Math.max(z, 0), ZOOMS.length - 1);
-      if (z === this.zoom) return;
-      const before = this.img.getBoundingClientRect();
-      this.zoom = z;
+    setZoom(z, x, y) {
+      if (!this.pages.length) return;
+      this.resize(z < 1.08 ? 1 : z, x, y);
       this.show();
-      // keep the point that was looked at in the same place
-      const after = this.img.getBoundingClientRect();
-      this.stage.scrollLeft += (after.left + fx * after.width) - (before.left + fx * before.width);
-      this.stage.scrollTop += (after.top + fy * after.height) - (before.top + fy * before.height);
-      this.root.querySelector('[data-act="zoom-out"]').disabled = z === 0;
-      this.root.querySelector('[data-act="zoom-in"]').disabled = z === ZOOMS.length - 1;
+    }
+
+    // the place of the page at x, y of the window, as fractions of its width and height
+    point(x, y) {
+      const a = this.img.getBoundingClientRect(), f = v => Math.min(1, Math.max(0, v));
+      return [f((x - a.left) / a.width), f((y - a.top) / a.height)];
+    }
+
+    // the page in another size at once, without asking for a sharper image (show() does): the place `at` of the page (else the one
+    // there now) stands at x, y of the window (else in the middle of the stage)
+    resize(z, x, y, at) {
+      const page = this.pages[this.index], s = this.stage.getBoundingClientRect();
+      if (x == null) { x = s.left + s.width / 2; y = s.top + s.height / 2; }
+      const [fx, fy] = at || this.point(x, y);
+      this.zoom = Math.min(Math.max(z, 1), this.maxZoom(page));
+      this.place(page);
+      const b = this.img.getBoundingClientRect();
+      this.stage.scrollLeft += b.left + fx * b.width - x;
+      this.stage.scrollTop += b.top + fy * b.height - y;
+    }
+
+    // width and height of the page on the stage, and what depends on the zoom
+    place(page) {
+      const { w, h } = this.size(page);
+      this.img.style.width = `${w}px`;
+      this.img.style.height = `${h}px`;
+      this.stage.classList.toggle("zoomed", this.zoom > 1);
+      this.root.querySelector('[data-act="zoom-out"]').disabled = this.zoom === 1;
+      this.root.querySelector('[data-act="zoom-in"]').disabled = this.zoom >= this.maxZoom(page) - .01;
     }
 
     show() {
       const page = this.pages[this.index];
       if (!page) return;
       this.message("");
-      const { w, h, url: src } = this.size(page);
-      this.img.style.width = `${w}px`;
-      this.img.style.height = `${h}px`;
-      this.stage.classList.toggle("zoomed", this.zoom > 0);
+      const src = this.size(page).url;
+      this.place(page);
       if (this.img.dataset.src === src) return;
       this.img.dataset.src = src;
       this.img.alt = t(`Page ${this.index + 1}`, `Trang ${this.index + 1}`);
@@ -350,14 +423,19 @@
       pre.addEventListener("error", failed);
     }
 
+    // the page that fits: wholly visible (measured without the scroll bars that a zoomed page brings)
+    fit(page) {
+      const stageW = this.stage.offsetWidth - 4;
+      const stageH = Math.max(this.stage.offsetHeight - 4, 300);
+      const ratio = page.width && page.height ? page.width / page.height : 0.7;
+      return { stageW, ratio, fitW: Math.min(stageW, stageH * ratio) };
+    }
+    maxZoom(page) { const { stageW, fitW } = this.fit(page); return MAX * stageW / fitW; }
+
     // the size of a page on the stage and the image to ask for
     size(page) {
-      const stageW = this.stage.clientWidth - 2;
-      const stageH = Math.max(this.stage.clientHeight - 2, 300);
-      const ratio = page.width && page.height ? page.width / page.height : 0.7;
-      // fit: the whole page is visible; zooming makes it wider than the stage
-      const fitW = Math.min(stageW, stageH * ratio);
-      const w = Math.round(this.zoom === 0 ? fitW : stageW * ZOOMS[this.zoom]);
+      const { ratio, fitW } = this.fit(page);
+      const w = Math.round(fitW * this.zoom);
       // ask the server for the pixels the screen needs, in steps of 400 so the browser can reuse them
       const need = Math.ceil((w * (window.devicePixelRatio || 1)) / 400) * 400;
       const url = imageUrl(page, need);
@@ -379,7 +457,7 @@
 
     // the next page and the one before, so that turning is fast; only unzoomed
     ahead() {
-      if (this.zoom !== 0) return;
+      if (this.zoom !== 1) return;
       const near = new Map([this.index, this.index + 1, this.index - 1].map(i => this.pages[i]).filter(Boolean).map(p => [this.size(p).url, p]));
       const keep = [...near.keys()];
       for (const [url, im] of this.fetched) {
