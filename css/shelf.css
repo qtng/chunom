@@ -27,6 +27,9 @@ main { max-width: 56rem; }
 @media (max-width: 575.98px) { .meta dt { margin-top: .5rem; } .read .line .no { width: 1.6rem; } .read .line { gap: .5rem; } }
 .meta .notes, .shelf-page .notes { white-space: pre-line; color: var(--muted); font-size: .9rem; overflow-wrap: anywhere; }
 .jump ol { columns: 2 16rem; padding-left: 1.6rem; }
+/* pages without titles: only their numbers, close together */
+.jump-nums ol { columns: auto; list-style: none; padding-left: 0; display: flex; flex-wrap: wrap; gap: .15rem .5rem; max-height: 12rem; overflow-y: auto; }
+.jump-nums a { display: inline-block; min-width: 2rem; padding: .15rem 0; text-align: center; }
 .jump a { text-decoration: none; }
 .shelf-tools { position: sticky; top: var(--nav-h, 60px); z-index: 5; display: flex; flex-wrap: wrap; gap: .2rem 1.5rem; padding: .45rem .9rem; margin: 1rem 0; background: var(--bs-body-bg, #fffdf8); border: 1px solid var(--line); border-radius: .7rem; }
 .shelf-tools .form-check { margin: 0; }

@@ -63,13 +63,14 @@ Unicode), 〓 is <span class="unk">. A character that has a code point is plain 
     return x;
   }
   function footnote(x) {   // lines and transcriber, then author and date, each on its own line
-    var left = '<span data-vi="' + x.lines + ' dòng,">' + x.lines + ' lines</span>' + (x.by ? ' <span data-vi="phiên âm bởi ' + e(x.by) + '">transcribed by ' + e(x.by) + '</span>' : '');
+    var left = '<span data-vi="' + x.lines + ' dòng,">' + x.lines + ' lines</span>' + (x.by === 'machine reading' ? ' <span data-vi="máy đọc từ bản in">read from the print by machine</span>' : x.by ? ' <span data-vi="phiên âm bởi ' + e(x.by) + '">transcribed by ' + e(x.by) + '</span>' : '');
     var rows = ['<span class="cd">' + left + '</span>'], au = knownAuthor(x.author);
     if (au) rows.push('<span class="cd"><b data-vi="Tác giả:">Author:</b> ' + e(au) + '</span>');
     if (x.period) rows.push('<span class="cd"><b data-vi="Thời gian:">Date:</b> ' + e(x.period) + '</span>');
     return rows.join('');
   }
   var FOOT = '<footer class="container py-4 small text-body-secondary"><span data-vi="Các văn bản do cộng đồng chép lại và phiên âm.">Texts transcribed and read by the community of Chunom.org.</span></footer>';
+  var MACHINE = '<span data-vi="Máy đọc từ bản in, chưa được người kiểm tra: chữ và âm đọc có thể sai.">Read from the print by machine, not checked by a person yet: characters and readings can be wrong.</span>';
   var COMMUNITY = '<span data-vi="Do cộng đồng Chunom.org chép lại và phiên âm.">Transcribed by the community of Chunom.org.</span>';
 
   function card(x, base, cover) {   // a card of the table of contents (base: the address of the Bookshelf for cards on other pages; cover = false: without its picture)
@@ -141,8 +142,8 @@ Unicode), 〓 is <span class="unk">. A character that has a code point is plain 
       rows.map(function (r) { return '  <dt class="col-sm-3" data-vi="' + e(r[1]) + '">' + r[0] + '</dt><dd class="col-sm-9">' + r[2] + '</dd>\n'; }).join('') + '</dl>' +
       (w.notes ? '<p class="notes mb-0 mt-2">' + linkify(w.notes) + '</p>' : '') +
       (summary ? '<div class="summary-vi mt-3"><h3 class="h6 mb-1" data-vi="Tóm tắt tiếng Việt">Summary in Vietnamese</h3>\n<p class="mb-0" lang="vi">' + e(summary.vi + (summary.vi_more ? ' ' + summary.vi_more : '')) + ' <small class="text-muted" title="Bản tóm tắt do AI tạo">[AI]</small></p></div>\n' : '') + '</details>\n');
-    if (multi) out.push('<nav class="jump card-box" aria-label="Pages"><ol class="mb-0">\n' + pages.map(function (pg) { return '  <li><a href="#p' + pg.n + '">' + e(titleCase(plain(pg.title || [], 1)) || String(pg.n)) + '</a></li>\n'; }).join('') + '</ol></nav>\n');
-    out.push('<p class="text-end text-secondary small mb-2">' + COMMUNITY + '</p>\n');
+    if (multi) out.push('<nav class="jump card-box' + (pages.some(function (pg) { return pg.title && pg.title.length; }) ? '' : ' jump-nums') + '" aria-label="Pages"><ol class="mb-0">\n' + pages.map(function (pg) { return '  <li><a href="#p' + pg.n + '">' + e(titleCase(plain(pg.title || [], 1)) || String(pg.n)) + '</a></li>\n'; }).join('') + '</ol></nav>\n');
+    out.push('<p class="text-end text-secondary small mb-2">' + (w.machine ? MACHINE : COMMUNITY) + '</p>\n');
     var trans = {};
     data.passages.forEach(function (p) { trans[p.page + '-' + p.to] = p; });
     out.push('<article class="read" data-ruby="on">\n');

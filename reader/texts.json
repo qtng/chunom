@@ -96,6 +96,23 @@
     "vi": "Một trăm câu đầu của truyện, bản khắc gỗ năm 1916."
    },
    "title_en": "A New Tale of the Butterfly and the Flower"
+  },
+  {
+   "item": "shelf-140",
+   "work": "nhi-do-mai-dien-ca",
+   "released": true,
+   "manifest": "https://iiif.archive.org/iiif/nhi-do-mai-tan-truyen/manifest.json",
+   "pages": 142,
+   "copies": {
+    "ia-nhi-do-mai-tan-truyen": 22,
+    "shelf-140": 22
+   },
+   "mode": "scan",
+   "summary": {
+    "en": "The verse tale of the plum tree that blossoms twice, the woodblock print of 1919. Read from the print by machine, not checked by a person yet.",
+    "vi": "Truyện thơ Nhị độ mai, bản khắc gỗ năm 1919. Máy đọc từ bản in, chưa được người kiểm tra."
+   },
+   "title_en": "The Plum Tree Blossoms Twice"
   }
  ]
 }
