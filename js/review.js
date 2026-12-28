@@ -354,6 +354,11 @@ dialog.crv .crv-head h2 { border: 0; padding: 0 }
 	const isSkipped = it => !!it && (skipped.get(state.project.id) || new Set()).has(it.item);
 	async function fetchItem(avoid) {
 		let it = null;
+		const no = [...new Set([...(skipped.get(state.project.id) || []), ...(avoid ? [avoid] : [])])];
+		if (no.length) {   // a project with a fixed order would give the same place again
+			it = await rpc('review_next', { p_project: state.project.id, p_skip: no });
+			if (it) return it;
+		}
 		for (let i = 0; i < 6; i++) {
 			it = await rpc('review_next', { p_project: state.project.id });
 			if (!it || (it.item !== avoid && !isSkipped(it))) return it;
