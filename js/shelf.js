@@ -153,12 +153,24 @@ Loaded only by the pages of shelf/ (a work: the switches and IDS; the table of c
       var ids = sp.getAttribute('data-ids'), tree = parseIds(ids);
       if (tree && tree.op) (uniq[ids] = uniq[ids] || { tree: tree, spans: [] }).spans.push(sp);
     });
-    Object.keys(uniq).forEach(function (ids, n) {
-      drawBest(ids, uniq[ids].tree, 'ids' + n).then(function (svg) {
-        uniq[ids].spans.forEach(function (sp) { sp.shelfSvg = svg; sp.shelfTxt = sp.textContent; });
+    var draw = function (ids) {   // one sequence, once, in all its places
+      var u = uniq[ids];
+      if (u.asked) return;
+      u.asked = true;
+      drawBest(ids, u.tree, u.key).then(function (svg) {
+        u.spans.forEach(function (sp) { sp.shelfSvg = svg; sp.shelfTxt = sp.textContent; });
         showIds();
       }).catch(function () { /* stays text */ });
-    });
+    };
+    var all = function () { Object.keys(uniq).forEach(draw); };
+    Object.keys(uniq).forEach(function (ids, n) { uniq[ids].key = 'ids' + n; });
+    if (!window.IntersectionObserver) { all(); return; }
+    // drawn when they come near the view: a long text has over a hundred sequences, and asked for at once they hold up the requests of the popup
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (en) { if (en.isIntersecting) { io.unobserve(en.target); draw(en.target.getAttribute('data-ids')); } });
+    }, { rootMargin: '800px' });
+    Object.keys(uniq).forEach(function (ids) { uniq[ids].spans.forEach(function (sp) { io.observe(sp); }); });
+    window.addEventListener('beforeprint', all);
   }
   function markMissing() {   // a character of the supplementary blocks (U+20000 and up) that no font of the device has: ■ (else it is an empty box, first a fallback box and then nothing)
     var encs = Array.prototype.filter.call(document.querySelectorAll(TEXT_ROOTS + ' span.cjk'), function (sp) { return !sp.classList.contains('missing') && sp.textContent.codePointAt(0) >= 0x20000; });
