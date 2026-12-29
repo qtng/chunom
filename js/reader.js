@@ -39,12 +39,16 @@
     return scripts.get(src);
   };
   let sp = null, spReady = null;
+  // the tag of a script that another part of the page put in (js/review-links.js, the menu) is no sign that it has run: wait for what it defines
+  const defined = async ok => { for (let i = 0; !ok(); i++) { if (i > 200) throw new Error("a script did not load"); await new Promise(r => setTimeout(r, 50)); } };
   function connect() {
     spReady ||= (async () => {
       if (typeof supabase === "undefined") await loadScript(QATT + "vendor/supabase/supabase.min.js");
+      await defined(() => typeof supabase !== "undefined");
       if (typeof SupabaseService === "undefined") await loadScript(QATT + "js/supabase.js");
+      await defined(() => typeof SupabaseService !== "undefined");
       sp = new SupabaseService(); await sp.initQuiet(); return sp;
-    })();
+    })().catch(e => { spReady = null; throw e; });   // the next call tries again
     return spReady;
   }
   async function srpc(name, args) {
