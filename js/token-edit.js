@@ -3,14 +3,11 @@
    TokenEdit.open(id, { rpc, prefill, alts, cands, forms, draw, onSaved }): rpc(name, args) → Promise of the data (text_token_get, text_token_update); prefill: { qn, qn_modern, note, glyph, glyph_modern }
    puts text into fields (marked, nothing is saved before "Save"); alts: more texts per field { qn, qn_modern, note }; cands: [[glyph, ids, source], …] the suggestions
    for the character (a button each); forms: async qn → [{ glyph, n }] the forms this reading has elsewhere; draw(element, text): draws an IDS (else plain text); onSaved(result of text_token_update) after a save. Returns a Promise of true (saved) or false (closed).
-   "Do not use" (text_token_mark): the place stays on the pages but is left out of trainings and counts; the reason presets what is left out. */
+   "State of the copy" and "Still open" (text_token_mark): the place stays on the pages, the database leaves it out of trainings and counts by the rule of the mark (text_mark_rules). */
 const TokenEdit = (() => {
   const t = (en, vi) => (window.Lang ? Lang.t(en, vi) : en);
   const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(k => k != null)); return n; };
   const PB = ['', '“', '(', '‘', '[', '«'], PA = ['', ',', '.', '?', '!', ':', ';', '…', '”', ')', '’', ']', '»', ',”', '.”', '?”', '!”', '.)', ',)'];
-  // the reasons of "Do not use" and what each leaves out at first: picture, character, reading
-  const WHY = [['misprint', 'Misprint', 'In sai', 1, 1, 0], ['damaged', 'Damaged or covered', 'Hư hỏng hoặc bị che', 1, 0, 0], ['handwritten', 'Written by hand', 'Viết tay', 1, 0, 0],
-    ['glyph_unsure', 'Character unsure', 'Chữ chưa chắc', 1, 1, 0], ['qn_unsure', 'Reading unsure', 'Âm đọc chưa chắc', 0, 0, 1]];
   let styled = false;
   function style() {
     if (styled) return; styled = true;
@@ -65,7 +62,7 @@ const TokenEdit = (() => {
     // the suggestions for the character and the forms of this reading elsewhere: a button each puts its glyph into the character field
     const glyphBtn = (gl, title, cls) => { const b = el('button', { type: 'button', className: 'btn btn-sm btn-quiet ' + (cls || ''), lang: 'vi-Hani', title: title || '', tabIndex: -1 });
       if (more.draw) more.draw(b, gl); else b.textContent = gl;
-      b.addEventListener('mousedown', e => e.preventDefault()); b.addEventListener('click', () => { g.value = gl; g.classList.add('te-pre'); }); return b; };
+      b.addEventListener('mousedown', e => e.preventDefault()); b.addEventListener('click', () => { g.value = gl; g.classList.add('te-pre'); g.focus(); }); return b; };
     const candBox = el('div', { className: 'te-cands' }, ...(more.cands || []).filter(c => c && c[0]).flatMap(([gl, ids, src]) => [glyphBtn(gl, src), ids && ids !== gl ? glyphBtn(ids, 'IDS') : null]).filter(Boolean));
     const formBox = el('div', { className: 'te-cands' });
     let ft; const loadForms = () => { clearTimeout(ft); if (!more.forms) return; ft = setTimeout(async () => {
@@ -77,18 +74,24 @@ const TokenEdit = (() => {
     const check = (id_, on, label) => { const c = el('input', { type: 'checkbox', className: 'form-check-input', id: id_ }); c.checked = !!on; return [c, el('label', { className: 'd-flex gap-1 align-items-center small mb-0' }, c, label)]; };
     const [cq, cqL] = check('te-cq', tok.qn_checked, t('Reading confirmed', 'Đã xác nhận âm đọc'));
     const [cs, csL] = check('te-cs', tok.shape_checked, t('Character confirmed', 'Đã xác nhận chữ'));
-    // "Do not use": the reason, what is left out, and for a misprint the character that is printed
-    const why = el('select', { className: 'form-select form-select-sm', id: 'te-why', ariaLabel: t('Do not use', 'Không dùng') }, el('option', { value: '', textContent: '–' }), ...WHY.map(w => el('option', { value: w[0], textContent: t(w[1], w[2]) })));
-    why.value = tok.excl_reason || '';
-    const [xs, xsL] = check('te-xs', tok.excl_shape, t('Picture', 'Hình chữ')), [xg, xgL] = check('te-xg', tok.excl_glyph, t('Character', 'Chữ')), [xq, xqL] = check('te-xq', tok.excl_qn, t('Reading', 'Âm đọc'));
-    const pr = inp(tok.printed, 'te-han', t('Character or IDS', 'Chữ hoặc IDS'), 'vi-Hani');
-    const xBox = el('div', { className: 'te-checks mt-1' }, el('span', { className: 'small text-body-secondary', textContent: t('Left out:', 'Bỏ qua:') }), xsL, xgL, xqL);
-    const prBox = el('div', {}, el('label', { className: 'te-l', textContent: t('Printed character (above: the one meant)', 'Chữ in trong bản (ô trên: chữ đúng)') }), pr);
-    const showWhy = () => { xBox.hidden = !why.value; prBox.hidden = why.value !== 'misprint'; };
-    why.addEventListener('change', () => { const w = WHY.find(x => x[0] === why.value); [xs, xg, xq].forEach((c, i) => { c.checked = !!(w && w[3 + i]); }); showWhy(); });
-    showWhy();
-    const mark = () => JSON.stringify(why.value ? [why.value, xs.checked, xg.checked, xq.checked, why.value === 'misprint' ? pr.value.trim() : ''] : ['', false, false, false, '']);
-    const mark0 = mark();
+    // the two marks of the place (text_mark_rules in the database says what each leaves out of trainings and counts): what the copy is like (stays) and what is still
+    // open (goes by itself once the character or the reading is entered or confirmed; here at once, so that one sees it)
+    const marks = field => { const e = el('select', { className: 'form-select form-select-sm', id: 'te-' + field }, el('option', { value: '', textContent: '–' }),
+      ...(tok.rules || []).filter(r => r[1] === field).map(r => el('option', { value: r[0], textContent: t(r[2], r[3]) }))); return e; };
+    const cp = marks('copy'), td = marks('todo'), pr = inp(tok.printed, 'te-han', t('Character or IDS', 'Chữ hoặc IDS'), 'vi-Hani');
+    cp.value = tok.copy_state || ''; td.value = tok.todo || '';
+    const prBox = el('div', {}, el('label', { className: 'te-l', textContent: t('Printed character (above: the right one)', 'Chữ in trong bản (ô trên: chữ đúng)') }), pr);
+    const showPr = () => { prBox.hidden = !['misprint', 'annotation'].includes(cp.value); };
+    cp.addEventListener('change', showPr); showPr();
+    const settle = part => { const v = td.value; if (v === part) td.value = ''; else if (v === 'both_unsure') td.value = part === 'glyph_unsure' ? 'qn_unsure' : 'glyph_unsure'; };
+    // on leaving the field (the IME and the buttons fill it without a change event), once per text: "unsure" chosen again after it stays
+    const entered = (f, old, part) => { let last = old || ''; f.addEventListener('blur', () => { const v = f.value.trim(); if (v === last) return; last = v; if (v && !/^(〓|[⋯….?]+)$/.test(v)) settle(part); }); };
+    entered(g, tok.glyph, 'glyph_unsure'); entered(q, tok.qn, 'qn_unsure');
+    cs.addEventListener('change', () => { if (cs.checked) settle('glyph_unsure'); });
+    cq.addEventListener('change', () => { if (cq.checked) settle('qn_unsure'); });
+    td.addEventListener('change', () => { if (['glyph_unsure', 'both_unsure'].includes(td.value)) cs.checked = false; if (['qn_unsure', 'both_unsure'].includes(td.value)) cq.checked = false; });
+    const mark = () => ({ p_copy: cp.value, p_todo: td.value, p_printed: prBox.hidden ? '' : pr.value.trim() });
+    const mark0 = JSON.stringify(mark());
     const err = el('div', { className: 'te-err', hidden: true });
     const save = el('button', { type: 'submit', className: 'btn btn-sm btn-cinnabar btn-pill', textContent: t('Save', 'Lưu') });
     const form = el('form', { method: 'dialog' },
@@ -100,17 +103,16 @@ const TokenEdit = (() => {
       el('label', { className: 'te-l', textContent: t('Punctuation (before / after)', 'Dấu câu (trước / sau)') }), el('div', { className: 'te-row' }, pb, pa),
       el('label', { className: 'te-l', textContent: t('Note', 'Ghi chú') }), n, alt(n, 'note'),
       el('div', { className: 'te-checks' }, cqL, csL),
-      el('label', { className: 'te-l', htmlFor: 'te-why', textContent: t('Do not use for trainings and counts, because', 'Không dùng để huấn luyện và thống kê, vì') }), why, xBox, prBox, err,
+      el('label', { className: 'te-l', htmlFor: 'te-copy', textContent: t('State of the copy', 'Tình trạng bản in') }), cp, prBox,
+      el('label', { className: 'te-l', htmlFor: 'te-todo', textContent: t('Still open', 'Còn phải làm rõ') }), td, err,
       el('div', { className: 'te-acts' }, save, el('button', { type: 'button', className: 'btn btn-sm btn-quiet btn-pill', textContent: t('Cancel', 'Hủy'), onclick: () => dlg.close() })));
     form.addEventListener('submit', async e => {
-      e.preventDefault(); err.hidden = true;
-      if (why.value && !xs.checked && !xg.checked && !xq.checked) { err.textContent = t('Choose what is left out.', 'Hãy chọn phần bỏ qua.'); err.hidden = false; return; }
-      save.disabled = true;
+      e.preventDefault(); err.hidden = true; save.disabled = true;
       try {
         const r = await rpc('text_token_update', { p_id: id, p_glyph: g.value, p_qn: q.value, p_note: n.value, p_punct_before: pb.value, p_punct_after: pa.value,
           p_qn_modern: m.value, p_glyph_modern: gm.value, p_confirm_qn: cq.checked, p_confirm_shape: cs.checked });
-        // only when something of the mark changed; the character is saved first, the printed one is compared with it
-        if (mark() !== mark0) { const [w, s, c, a, p] = JSON.parse(mark()); await rpc('text_token_mark', { p_id: id, p_reason: w, p_shape: s, p_glyph: c, p_qn: a, p_printed: p }); }
+        // after the save, which settles a todo itself: what the mask shows holds
+        if (JSON.stringify(mark()) !== mark0 || td.value) await rpc('text_token_mark', { p_id: id, ...mark() });
         saved(r);
       } catch (x) { err.textContent = t('Not saved: ', 'Chưa lưu: ') + x.message; err.hidden = false; save.disabled = false; }
     });
