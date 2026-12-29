@@ -121,6 +121,8 @@ const STYLE = `
 #detailModal .variants-box .v-more { grid-column: 1 / -1; justify-self: start; }
 #detailModal .variants-box .v-item:hover .v-r { color: var(--dm-cinnabar); }
 #detailModal .variants-box .v-ids { display: block; width: 28px; height: 28px; margin: 1.4px 0; font-size: 9px; line-height: 1; overflow: hidden; }
+.ids-form { display: inline-block; vertical-align: middle; line-height: 1.1; overflow: hidden; }   /* a form without a code point, drawn from its IDS */
+.ids-form svg { width: 100%; height: 100%; display: block; }
 #detailModal .variants-box .v-ids svg { width: 100%; height: 100%; display: block; }
 #detailModal .variants-box .v-r { font-size: .75rem; line-height: 1.2; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #detailModal .bonet-cut { display: block; flex: none; position: relative; width: 56px; height: 56px; overflow: hidden; border: 1px solid var(--dm-line); border-radius: .3rem; background: #fff; }
@@ -261,6 +263,33 @@ class ChunomDetail {
     return ChunomDetail.#csv ??= ChunomDetail.dictFile('dict-entries.json.sealed')
       .then(d => typeof d.csv === 'string' ? d.csv : Promise.reject(new Error('the file has no entries')))
       .catch(err => { ChunomDetail.#csv = null; throw err; });
+  }
+
+  /** The forms without a code point of Unicode that have a code of the dictionary (js/ids_forms.json: { "IDS-0001": [sequence, [reading, …]] }), loaded once:
+   *  { byIds: Map sequence -> { code, ids, readings }, byCode: Map code -> the same }. Their main character is in js/glyph_relations.json (key: the sequence). */
+  static #forms = null;
+  static #render = null;   // js/ids-render.js, loaded once
+  static #formMaps = { byIds: new Map(), byCode: new Map() };
+  static loadForms() {
+    return ChunomDetail.#forms ??= fetch(new URL('ids_forms.json', BASE))
+      .then(r => r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`)))
+      .then(list => {
+        for (const [code, [ids, readings]] of Object.entries(list)) {
+          const form = { code, ids, readings };
+          ChunomDetail.#formMaps.byIds.set(ids, form); ChunomDetail.#formMaps.byCode.set(code, form);
+        }
+        return ChunomDetail.#formMaps;
+      })
+      .catch(err => { ChunomDetail.#forms = null; console.error('Forms without a code point not available', err); return ChunomDetail.#formMaps; });
+  }
+  /** The form of a sequence or a code (IDS-0001), null for everything else (and before loadForms is through). */
+  static form(text) { return ChunomDetail.#formMaps.byIds.get(text) || ChunomDetail.#formMaps.byCode.get(String(text || '').trim().toUpperCase()) || null; }
+  /** The main characters { variant: [kind, main] } (js/glyph_relations.json), loaded once. */
+  static #relations = null;
+  static loadRelations() {
+    return ChunomDetail.#relations ??= fetch(new URL('glyph_relations.json', BASE))
+      .then(r => r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`)))
+      .catch(err => { ChunomDetail.#relations = null; throw err; });
   }
 
   /** The rows of the dictionary [reading, nom, meaning, …, rank] (loaded once; for an admin with the entries changed since the sync). */
@@ -431,7 +460,7 @@ class ChunomDetail {
       if (!document.querySelector('link[href*="bootstrap-icons"]')) document.head.append(el('link', { rel: 'stylesheet', href: ICONS_CSS }));
       await ChunomDetail.loadScript(BOOTSTRAP_JS, () => window.bootstrap);
       if (typeof Qatt != 'undefined') new Qatt().observe('qatt-code'); // draws the glyphs of the popup (an element is drawn only once)
-      this.data = await ChunomDetail.loadData();
+      [this.data] = await Promise.all([ChunomDetail.loadData(), ChunomDetail.loadForms()]);
       await ChunomDetail.loadScript(new URL('ipa.js', BASE).href, () => window.ChunomIpa).catch(() => {}); // the IPA is optional
       document.body.insertAdjacentHTML('beforeend', MODAL);
       this.toast = document.getElementById('copy-toast') || document.body.appendChild(el('div', { id: 'copy-toast' }));
@@ -498,8 +527,7 @@ class ChunomDetail {
   }
 
   initRelations() {
-    fetch(new URL('glyph_relations.json', BASE))
-      .then(response => response.ok ? response.json() : Promise.reject(new Error(`HTTP ${response.status}`)))
+    ChunomDetail.loadRelations()
       .then(relations => {
         this.mainOf = relations;
         this.variantsOf = {};
@@ -521,7 +549,7 @@ class ChunomDetail {
     this.relatedBox.replaceChildren(...(items.length ? [
       el('div', { className: 'small text-secondary mb-1', textContent: 'Related' }),
       el('div', { className: 'd-flex flex-wrap justify-content-center gap-2' }, items.map(([ch, title]) => {
-        const link = el('button', { type: 'button', className: 'btn btn-link text-reset p-0 border-0 text-decoration-none', title: `${title}: ${ch}`, 'aria-label': `${title}: ${ch}` }, this.nomChars(ch, 32));
+        const link = el('button', { type: 'button', className: 'btn btn-link text-reset p-0 border-0 text-decoration-none', title: `${title}: ${ChunomDetail.form(ch)?.code || ch}`, 'aria-label': `${title}: ${ChunomDetail.form(ch)?.code || ch}` }, this.nomChars(ch, 32));
         link.addEventListener('click', () => this.showDetails(null, ch));
         return link;
       }))
@@ -790,7 +818,18 @@ class ChunomDetail {
 
   // Nôm-Zeichen als Bild aus chunom-assets (Schrift als Ersatz), einzeln anklickbar
 
+  // a form without a code point: drawn from its IDS (js/ids-render.js), its sequence as text until then or when it cannot be drawn
+  formGlyph(form, size, opens = true) {   // opens: a click opens its details (not the big glyph of the popup, which is copied)
+    const span = el('span', { className: opens ? 'nom-char ids-form' : 'ids-form', 'data-char': form.ids, title: form.code, style: `width: ${size}px; height: ${size}px; font-size: ${Math.max(9, Math.round(size / 5))}px` }, form.ids);
+    (ChunomDetail.#render ??= ChunomDetail.loadScript(new URL('ids-render.js', BASE).href, () => window.IdsRender))
+      .then(() => IdsRender.draw(form.ids, { size: '100%', title: form.code }))
+      .then(r => { if (r?.svg && !r.missing) span.innerHTML = r.svg; }).catch(() => {});
+    return span;
+  }
+
   nomChars(text, size) {
+    const form = ChunomDetail.form(text);
+    if (form) return [this.formGlyph(form, size || 32)];
     const asImage = ChunomDetail.nomImages();
     return [...(text || '')].map(ch => {
       if (!NOM_CHAR.test(ch)) return ch;
@@ -1057,6 +1096,8 @@ class ChunomDetail {
   }
 
   showDetails(clickedId, mainNom, row, wanted = null) {
+    const form = ChunomDetail.form(mainNom);   // a form without a code point (by its sequence or its code): no Unicode, no strokes, no deck
+    if (form) mainNom = form.ids;
     let related = this.data.filter(row => row[1] && row[1].includes(mainNom));
     // the row clicked in the search (also a hit of the IME, which is not in the csv): its reading is the main reading of the head
     if (row?.[0] && !related.includes(row)) related.unshift(row);
@@ -1089,6 +1130,7 @@ class ChunomDetail {
     this.currentNom = mainNom;
     this.closeDeckSheet();
     this.updateDeckUi();
+    this.deckToggles?.forEach(t => t.classList.toggle('d-none', !!form));
     const mainEntry = sortedRelated.find(r => r[1] === mainNom && !r[0].trim().includes(' '));
     const codes = [...mainNom].map(c => c.codePointAt(0).toString(16).toUpperCase());
     // Bilder gibt es nur für Einzelzeichen; der Codepunkt kommt direkt vom Zeichen, nicht aus der CSV
@@ -1117,6 +1159,7 @@ class ChunomDetail {
     const pick = () => { const hit = wanted && readings.find(r => r.reading.toLowerCase() === wanted); if (hit) main = hit.reading; };
     if (row?.[1] === mainNom) addReading(row[0]);
     csvReadings.forEach(r => addReading(r));
+    form?.readings.forEach(r => addReading(r));
     let main = readings[0]?.reading || '';
     const head = el('div', { className: 'd-flex flex-column w-100' });
     const meta = el('div', { className: 'd-flex flex-column gap-1 mt-3 small text-secondary' });
@@ -1138,10 +1181,10 @@ class ChunomDetail {
       if (presentButton) presentButton.hidden = !main;
       if (presentButton && leftOpen && main && (all || !wanted || main.toLowerCase() === wanted)) { leftOpen = false; this.startLeftOpen(mainNom, presented, presentButton); }
       this.currentQn = main;
-      if (this.currentNom === mainNom && history.state?.modalOpen) history.replaceState(history.state, '', this.urlFor(mainNom, main));
+      if (this.currentNom === mainNom && history.state?.modalOpen) history.replaceState(history.state, '', this.urlFor(form?.code || mainNom, main));
       head.replaceChildren(main
         ? el('span', { className: 'fs-2 fw-bold lh-sm d-flex justify-content-between align-items-center' }, el('span', { lang: 'vi', textContent: main }),
-          el('span', { className: 'd-flex align-items-center gap-2' }, ChunomDetail.editLink(mainNom, main), ChunomDetail.speakButton(main)))
+          el('span', { className: 'd-flex align-items-center gap-2' }, form ? null : ChunomDetail.editLink(mainNom, main), ChunomDetail.speakButton(main)))
         : el('span', { className: 'fs-2 lh-sm text-secondary opacity-50', title: 'No reading known', 'data-vi-title': 'Chưa rõ cách đọc', textContent: '–' }));   // no reading (yet): a muted dash, also when none of the sources has one
       const qatt = main ? this.qattCodes(main) : [];
       const ipa = main && window.ChunomIpa ? ChunomIpa.fromQuocNgu(main) : {};
@@ -1150,7 +1193,8 @@ class ChunomDetail {
         ipa.north && el('div', { className: 'd-flex align-items-baseline gap-2' }, 'IPA:', el('div', { className: 'ipa-box' },
           el('div', {}, `[ ${ipa.north} ] `, el('sup', { textContent: 'north' })), el('div', {}, `[ ${ipa.south} ] `, el('sup', { textContent: 'south' })))),
         el('div', {},
-          el('span', { className: 'clickable-meta border-bottom', title: 'Click to copy hex code', 'data-copy': codes.join(' '), textContent: `Unicode: ${codes.map(c => `U+${c}`).join(' ')}` }),
+          form ? el('span', { className: 'clickable-meta border-bottom', title: window.Lang ? Lang.t('A code of this dictionary: the character is not in Unicode', 'Mã riêng của từ điển này: chữ chưa có trong Unicode') : '', 'data-copy': form.code, textContent: form.code })
+            : el('span', { className: 'clickable-meta border-bottom', title: 'Click to copy hex code', 'data-copy': codes.join(' '), textContent: `Unicode: ${codes.map(c => `U+${c}`).join(' ')}` }),
           ' - ',
           el('span', { className: 'clickable-meta border-bottom font-serif', title: 'Click to copy', 'data-copy': mainNom, textContent: mainNom })),
         strokes && el('div', { textContent: `Strokes: ${strokes}` }),
@@ -1169,7 +1213,7 @@ class ChunomDetail {
     renderHead();
 
     // Großes Bild: Animation, dann zwei SVG-Varianten, sonst das Zeichen als Schrift
-    const glyph = this.image(
+    const glyph = form ? this.formGlyph(form, 130, false) : this.image(
       hex ? ['animations/anim-' + hex + '.gif', 'glyph-composer/new/' + hex + '.svg', 'glyph-composer/svg/' + hex + '.svg'].map(path => `${SITE}chunom-assets/${path}`) : [],
       { style: 'height:150px;width:150px' },
       () => el('div', { className: 'text-center' },

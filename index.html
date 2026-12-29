@@ -552,6 +552,13 @@ class ChunomDict {
   async init() {
     try {
       this.data = await ChunomDetail.loadData();
+      // the forms without a code point (js/ids_forms.json) with their main characters: found by their reading, their code, their sequence and every character of their group
+      Promise.all([ChunomDetail.loadForms(), ChunomDetail.loadRelations()]).then(([{ byIds }, relations]) => {
+        const main = c => relations[c]?.[1] || c;
+        this.idsForms = [...byIds.values()].map(f => ({ ...f, main: main(f.ids) }));
+        this.mainOf = main;
+        if (this.searchInput.value.trim()) this.search(this.searchInput.value);
+      }).catch(() => {});
       ChunomDetail.loadMeanings().then(m => { this.cpMeanings = m; });
       this.finishLoading();
     } catch (err) {
@@ -573,7 +580,7 @@ class ChunomDict {
     let detail = params.get('detail');
     detail = detail && (this.codePointChar(detail) || detail);
     // Nur Nicht-ASCII (CJK usw.): Links sollen Zeichen öffnen, keinen beliebigen Text
-    if (detail && /^[^\x00-\x7f]+$/.test(detail)) {
+    if (detail && /^([^\x00-\x7f]+|IDS-\d{4})$/i.test(detail)) {
       // Basiseintrag ohne Parameter; das Popup legt seinen eigenen Eintrag an, Zurück schließt es
       history.replaceState(null, '', this.linkUrl());
       this.showDetails(null, detail, null, params.get('r'));
@@ -812,8 +819,14 @@ class ChunomDict {
         if (!shown.has(glyph)) rows.push([reading, glyph, definition || ChunomDetail.compoundBrief(this.cpMeanings?.[`${glyph}|${reading}`])]);
       }
     }
+    // the forms without a code point: among the exact ones
+    const plain = x => x.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd');
+    for (const f of this.idsForms || []) {
+      const reading = f.readings.find(r => r === query || (plain(query) === query && plain(r) === query));
+      if (reading || query === f.code.toLowerCase() || query === f.ids || this.mainOf(query) === f.main) rows.push(Object.assign([reading || f.readings[0] || '', f.ids, ''], { form: f }));
+    }
     // Exakte Aussprache zuerst, dann mit Beschreibung, dann der Rest – jeweils nach Rang (ohne Rang zuletzt), dann kürzere Aussprache
-    const group = row => row[0].trim().toLowerCase() === query || row[1] === query ? 0 : row[2] ? 1 : 2;
+    const group = row => row[0].trim().toLowerCase() === query || row[1] === query ? 0 : row[2] || row.form ? 1 : 2;
     const rank = row => parseInt(row[5]) || Infinity;
     rows.sort((a, b) => group(a) - group(b) || rank(a) - rank(b) || a[0].trim().length - b[0].trim().length);
     const seen = new Set();   // one row per glyph (its other readings are shown in it)

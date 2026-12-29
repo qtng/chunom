@@ -234,6 +234,7 @@ Loaded only by the pages of shelf/ (a work: the switches and IDS; the table of c
       });
     });
     markMissing();
+    markForms();
   }
   var looked = {};
   function inDictionary(ch) {   // ime.js holds every character of the dictionary entries, so its dictionaries decide
@@ -241,7 +242,19 @@ Loaded only by the pages of shelf/ (a work: the switches and IDS; the table of c
       return VietIme.lookupGlyph(ch).length > 0;
     }).catch(function () { return false; });
   }
+  // an IDS sequence that has a code of the dictionary (js/ids_forms.json) opens its popup too
+  function markForms() {
+    var spans = document.querySelectorAll('span.ids.open[data-ids]:not(.sub)');
+    if (!spans.length) return;
+    fetch('/chunom/js/ids_forms.json').then(function (r) { return r.json(); }).then(function (list) {
+      var code = {};
+      Object.keys(list).forEach(function (c) { code[list[c][0]] = c; });
+      spans.forEach(function (sp) { var c = code[sp.getAttribute('data-ids')]; if (c) { sp.dataset.form = c; sp.title = c; sp.style.cursor = 'pointer'; } });
+    }).catch(function () { /* the sequences stay without a popup */ });
+  }
   document.addEventListener('click', function (e) {
+    var fo = e.target.closest && e.target.closest('.ids[data-form]');
+    if (fo) { load('/chunom/js/detail.js').then(function () { ChunomDetail.open(fo.dataset.form); }); return; }
     var sp = e.target.closest && e.target.closest('.cjk');
     if (!sp) return;
     var ch = sp.dataset.char;
