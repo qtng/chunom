@@ -915,7 +915,7 @@ class ChunomDict {
     const words = single ? own.length || ime.length ? this.wordsWith(nom).slice(0, matchMedia('(max-width: 575.98px)').matches ? 3 : 5) : [] : [];
     const n = single ? this.freq.get(nom) : undefined, level = n >= 100 ? 3 : n >= 20 ? 2 : n > 0 ? 1 : 0;
     const item = el('div', { className: 'list-group-item list-group-item-action result-row' },
-      el('span', { className: 'result-glyph' }, this.nomChars(nom, [...nom].length > 1 ? 25 : 32)),   // a compound a little smaller
+      el('span', { className: 'result-glyph' }, this.nomChars(nom, row.form ? 36 : [...nom].length > 1 ? 25 : 32)),   // a compound a little smaller
       el('div', { className: 'result-body' },
         el('div', { className: 'result-head' },
           el('span', { className: 'result-reading qn-text', lang: 'vi', textContent: quocNgu }),
