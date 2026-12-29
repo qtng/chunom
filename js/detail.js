@@ -121,8 +121,6 @@ const STYLE = `
 #detailModal .variants-box .v-more { grid-column: 1 / -1; justify-self: start; }
 #detailModal .variants-box .v-item:hover .v-r { color: var(--dm-cinnabar); }
 #detailModal .variants-box .v-ids { display: block; width: 28px; height: 28px; margin: 1.4px 0; font-size: 9px; line-height: 1; overflow: hidden; }
-.ids-form { display: inline-block; vertical-align: middle; line-height: 1.1; overflow: hidden; }   /* a form without a code point, drawn from its IDS */
-.ids-form svg { width: 100%; height: 100%; display: block; }
 #detailModal .variants-box .v-ids svg { width: 100%; height: 100%; display: block; }
 #detailModal .variants-box .v-r { font-size: .75rem; line-height: 1.2; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #detailModal .bonet-cut { display: block; flex: none; position: relative; width: 56px; height: 56px; overflow: hidden; border: 1px solid var(--dm-line); border-radius: .3rem; background: #fff; }
@@ -818,12 +816,12 @@ class ChunomDetail {
 
   // Nôm-Zeichen als Bild aus chunom-assets (Schrift als Ersatz), einzeln anklickbar
 
-  // a form without a code point: drawn from its IDS (js/ids-render.js), its sequence as text until then or when it cannot be drawn
+  // a form without a code point (its style is on the element: lists show it before the popup and its styles exist): drawn from its IDS (js/ids-render.js), its sequence as text until then or when it cannot be drawn
   formGlyph(form, size, opens = true) {   // opens: a click opens its details (not the big glyph of the popup, which is copied)
-    const span = el('span', { className: opens ? 'nom-char ids-form' : 'ids-form', 'data-char': form.ids, title: form.code, style: `width: ${size}px; height: ${size}px; font-size: ${Math.max(9, Math.round(size / 5))}px` }, form.ids);
+    const span = el('span', { className: opens ? 'nom-char ids-form' : 'ids-form', 'data-char': form.ids, title: form.code, style: `display: inline-block; vertical-align: middle; line-height: 1.1; overflow: hidden; width: ${size}px; height: ${size}px; font-size: ${Math.max(9, Math.round(size / 5))}px` }, form.ids);
     (ChunomDetail.#render ??= ChunomDetail.loadScript(new URL('ids-render.js', BASE).href, () => window.IdsRender))
       .then(() => IdsRender.draw(form.ids, { size: '100%', title: form.code }))
-      .then(r => { if (r?.svg && !r.missing) span.innerHTML = r.svg; }).catch(() => {});
+      .then(r => { if (r?.svg && !r.missing) { span.innerHTML = r.svg; Object.assign(span.firstChild.style, { display: 'block', width: '100%', height: '100%' }); } }).catch(() => {});
     return span;
   }
 
@@ -1000,7 +998,7 @@ class ChunomDetail {
     const similar = items.filter(x => x.grade !== 'sure')
       .sort((a, b) => b.score - a.score || ChunomVariants.RANK[a.grade] - ChunomVariants.RANK[b.grade] || a.c.codePointAt(0) - b.c.codePointAt(0));
     const item = x => {
-      if (ChunomVariants.isIds(x.c)) {   // a form without a code point: drawn from its IDS (js/ids-render.js), a link to its first place in the texts
+      if (ChunomVariants.isIds(x.c)) {   // a form without a code point (its style is on the element: lists show it before the popup and its styles exist): drawn from its IDS (js/ids-render.js), a link to its first place in the texts
         const [item, work, page, line] = v.texts[x.c]?.[2] || [];
         const href = !item ? null : item.startsWith('shelf-') ? `${SITE}chunom/shelf/?w=${item.slice(6)}#l${page}-${line}`
           : `${SITE}chunom/reader/?work=${encodeURIComponent(work)}&item=${encodeURIComponent(item)}#p=${page}`;
