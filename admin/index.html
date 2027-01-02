@@ -58,7 +58,7 @@
   </div>
 </main>
 <script>
-  // what the page shows: [title, icon, short text, [name, address, text]]; addresses with a domain open the other site
+  // what the page shows: [title, icon, short text, [name, address, text, released]]; released: a private page for all admins; addresses with a domain open the other site
   const SECTIONS = [
     ['Numbers and data', 'bi-bar-chart-line', 'What the sites and the functions do', [
       ['Statistics', 'stats.html', 'sign-ups, translator, decks, practice'],
@@ -82,6 +82,7 @@
       ['Reader', '../reader.html', 'the slides as texts to read: a collection, a list, one text at a time with previous and next (not linked anywhere else)'],
       ['Published decks', 'decks.html', 'all published decks of Chunom; make a deck official (chunom.org)'],
       ['Review groups', '../review/admin/', 'the groups of the review projects: state, dates, projects and their settings'],
+      ['Nôm vocabulary', 'view.html?f=lm&p=admin/vocabulary.html', 'words and characters of the language model, with their sentences', true],
       ['Dictionary entries', 'entries.html', 'all entries of the dictionary: filter, search, edit; the sync: the Sync page of the owner'],
       ['Chữ Nôm → Quốc Ngữ (draft)', 'https://chunom.org/chunom/translate_nom.html', 'the way back of the translator: the reading of Chữ Nôm text; linked only here until it is ready'],
     ]],
@@ -112,9 +113,9 @@
   document.getElementById('sections').replaceChildren(...SECTIONS.map(([title, icon, text, tiles]) => el('section', { className: 'sect' },
     el('h2', {}, el('i', { className: 'bi ' + icon }), title),
     el('p', { className: 'note', textContent: text }),
-    ...tiles.filter(t => owner || !isPrivate(t[1])).map(([name, href, desc]) => el('a', { className: 'tile', href },
+    ...tiles.filter(t => owner || t[3] || !isPrivate(t[1])).map(([name, href, desc, all]) => el('a', { className: 'tile', href },
       /^https?:/.test(href) ? el('i', { className: 'bi bi-box-arrow-up-right ext' }) : '',
-      isPrivate(href) ? el('i', { className: 'bi bi-shield-lock-fill ext', title: 'Private page: kept in the private repository, shown to the owner only' }) : '',
+      isPrivate(href) ? el('i', { className: 'bi bi-shield-lock-fill ext', title: 'Private page: kept in the private repository, shown to ' + (all ? 'admins' : 'the owner') + ' only' }) : '',
       el('b', { textContent: name }), el('small', { textContent: desc }))))));
   }
   build(false);
