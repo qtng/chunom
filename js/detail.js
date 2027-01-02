@@ -21,6 +21,9 @@ const SB_URL = 'https://kfgqhhmdzboszpwsqkxt.supabase.co', SB_KEY = 'sb_publisha
 const adminSession = () => {
   try { const s = JSON.parse(localStorage.getItem('sb-kfgqhhmdzboszpwsqkxt-auth-token')); return s?.user?.app_metadata?.is_admin === true ? s : null; } catch { return null; }
 };
+// the characters in scanned Nôm books: chars/<code>.json ({ c, n, works: { work: places }, sheets: [[[work, page, box, sure, star], …], …] }), one sprite a sheet
+// (chars/<code>-<1…>.webp, cells of 64 px, 10 a row), works.json (titles and sources); <code> = the code points in hex, joined by "-"; no file = no finds
+const CDN_SCANS = 'https://cdn.qatt.org/nom-index/';
 const BONET_OFFSET = 39, BONET_WIDTH = 1422;   // as in dict/dictionaries.js: image number = page + offset; the boxes of bonet-checked.json are in pixels of a page 1422 wide
 // the dictionaries whose page of a character is shown as a link (no picture of the page): key of dict-refs.json (the sync, from the database) -> name and address
 const DICTIONARIES = {
@@ -116,6 +119,12 @@ const STYLE = `
 #detailModal .compounds .cp-more { border: 0; background: none; padding: 0 .2rem; color: var(--bs-secondary-color); text-decoration: underline dotted; }
 #detailModal .bonet-box { display: flex; align-items: center; gap: .75rem; }
 #detailModal .bonet-box a:hover, #detailModal .refs-box a:hover { color: var(--dm-cinnabar) !important; }
+#detailModal .scans-box .s-list { display: flex; flex-wrap: wrap; gap: .3rem; }
+#detailModal .scans-box .s-item { display: block; width: 48px; height: 48px; border: 1px solid var(--dm-line); border-radius: .3rem; background-color: #fff; background-repeat: no-repeat; }
+#detailModal .scans-box .s-item:hover, #detailModal .scans-box .s-item:focus-visible { border-color: var(--dm-cinnabar); }
+#detailModal .scans-box .s-item.unsure { border-style: dashed; opacity: .75; }
+#detailModal .scans-box .s-item.star { border: 2px solid var(--dm-cinnabar); }
+#detailModal .scans-box .s-all { max-height: 24rem; overflow-y: auto; }
 #detailModal .variants-box .v-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(4rem, 1fr)); gap: .4rem; }
 #detailModal .variants-box .v-item { display: flex; flex-direction: column; align-items: center; min-width: 0; background: none; border: 0; padding: .1rem; color: inherit; }
 #detailModal .variants-box .v-more { grid-column: 1 / -1; justify-self: start; }
@@ -977,6 +986,51 @@ class ChunomDetail {
   // of the dictionary entries: the glyphs and the reading, a click opens their details; the first 24, the rest behind "Show all"
   // The variants of a character and similar characters (admins only for now): found from its IDS by js/variants.js. Sure ones are variants;
   // the likely and possible ones are "similar characters", the readings most alike first (the readings of the dictionary entries and the IME).
+  /** The character in the scanned Nôm books: a few places (marked ones first, then one of each book in turn), a button shows all, by book; a click opens the page (dict/scan.html). */
+  static #scanWorks = null;
+  async renderScans(box, mainNom, text) {
+    const code = [...text].map(c => c.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')).join('-');
+    const get = path => fetch(CDN_SCANS + path).then(r => r.ok ? r.json() : null).catch(() => null);
+    const d = await get(`chars/${code}.json`);
+    if (!d || this.currentNom !== mainNom) return;
+    const works = await (ChunomDetail.#scanWorks ??= get('works.json').then(w => w || (ChunomDetail.#scanWorks = null, {})));
+    if (this.currentNom !== mainNom) return;
+    const t = (en, vi) => window.Lang ? Lang.t(en, vi) : en, SIZE = 46, SHOWN = 8;   // SIZE: a cell of the sprite as shown (inside the border)
+    const places = d.sheets.flatMap((sheet, s) => sheet.map(([work, page, at, sure, star], i) => ({ work, page, at, sure, star, i, sheet: s + 1, cols: Math.min(10, sheet.length) })));
+    const name = key => { const w = works[key]; return w ? w.title + (w.year ? `, ${w.year}` : '') : key; };
+    const item = p => el('a', {
+      className: `s-item${p.sure ? '' : ' unsure'}${p.star ? ' star' : ''}`, href: `${SITE}chunom/dict/scan.html#${p.work}/${p.page}@${p.at.join(',')}`,
+      title: `${name(p.work)}${p.sure ? '' : ` (${t('uncertain', 'chưa chắc')})`}`, 'aria-label': `${text}: ${name(p.work)}`,
+      style: `background-image:url("${CDN_SCANS}chars/${code}-${p.sheet}.webp");background-size:${p.cols * SIZE}px auto;background-position:${-(p.i % 10) * SIZE}px ${-Math.floor(p.i / 10) * SIZE}px`,
+    });
+    const byWork = new Map(Object.keys(d.works).map(k => [k, places.filter(p => p.work === k)]));
+    const few = places.filter(p => p.star).slice(0, SHOWN);
+    for (const sure of [1, 0]) {   // one of each book in turn, the sure places first
+      const rows = [...byWork.values()].map(x => x.filter(p => !p.star && p.sure === sure));
+      for (let i = 0; few.length < SHOWN && rows.some(x => x[i]); i++) for (const x of rows) if (x[i] && few.length < SHOWN) few.push(x[i]);
+    }
+    const list = el('div', { className: 's-list' }, few.map(item));
+    const more = places.length > few.length && el('button', { type: 'button', className: 'btn btn-link btn-sm p-0 align-self-start', 'aria-expanded': 'false' });
+    let open = false;
+    const draw = () => {
+      if (!more) return;
+      more.textContent = open ? t('Show fewer', 'Thu gọn') : `${t('Show all books', 'Xem tất cả sách')} (${byWork.size})`;
+      more.setAttribute('aria-expanded', String(open));
+      list.className = open ? 's-all d-flex flex-column gap-2' : 's-list';
+      list.replaceChildren(...(open
+        ? [...byWork].filter(([, x]) => x.length).map(([key, x]) => el('div', {},
+          el('div', { className: 'small text-secondary' }, el('span', { lang: 'vi', textContent: name(key) }), ` · ${x.length < d.works[key] ? `${x.length} / ` : ''}${d.works[key]}`),
+          el('div', { className: 's-list' }, x.map(item))))
+        : few.map(item)));
+    };
+    if (more) more.addEventListener('click', () => { open = !open; draw(); });
+    draw();
+    box.hidden = false;
+    box.replaceChildren(...[
+      el('div', { className: 'small text-secondary', textContent: `${t('In old books', 'Trong sách cổ')} · ${d.n}` }), list, more,
+      el('div', { className: 'small text-secondary fst-italic', textContent: t('Mostly recognised by machine, not checked', 'Phần lớn do máy nhận dạng, chưa kiểm tra') })].filter(Boolean));
+  }
+
   async renderVariants(box, mainNom, readings) {
     const v = await ChunomDetail.loadVariants();
     if (!v || this.currentNom !== mainNom) return;
@@ -1226,6 +1280,8 @@ class ChunomDetail {
     // show the same printed glyph), beside it the readings of its places, each once, a link to the first place with it; a click opens the page with
     // the glyph framed (#<page>@x0,y0,x1,y1). A glyph B of "A et B" has the frame of A: it is linked, but not cut from the scan.
     const bonetBox = el('div', { className: 'bonet-box', hidden: true });
+    const scansBox = el('div', { className: 'scans-box d-flex flex-column gap-1', hidden: true });
+    if (hex || form || /^[⿰-⿻]/.test(mainNom)) this.renderScans(scansBox, mainNom, form?.ids || mainNom);
     const variantsBox = el('div', { className: 'variants-box d-flex flex-column gap-2', hidden: true });
     // the pages of further dictionaries (DICTIONARIES): the name, below it every reading of the book as a link to its page (Nôm upright, purely Hán-Việt italic)
     const refsBox = el('div', { className: 'refs-box d-flex flex-column gap-1', hidden: true });
@@ -1298,7 +1354,7 @@ class ChunomDetail {
           presentButton,
           this.relatedBox),
         el('div', { className: 'flex-grow-1' }, head, meta)),
-      el('div', { className: 'px-2 mb-3 d-flex flex-column gap-3' }, others, bonetBox, refsBox, variantsBox),
+      el('div', { className: 'px-2 mb-3 d-flex flex-column gap-3' }, others, bonetBox, scansBox, refsBox, variantsBox),
       !entries.length ? '' : el('div', { className: 'list-group list-group-flush border-top' }, entries.map(r => {
         const item = el('div', { className: `list-group-item ${r[1] !== mainNom ? 'list-group-item-action' : ''} py-3 px-0` },
           el('div', { className: 'd-flex align-items-center justify-content-between mb-1' },
