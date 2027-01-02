@@ -122,6 +122,10 @@
       this.loader.hidden = true;
       this.loader.append(Object.assign(document.createElement("span"), { className: "spinner-border spinner-border-sm" }), document.createElement("span"));
       this.stage.append(this.loader);
+      // a place of a page that an address names (load(…, at)): a frame that stays on its page at every zoom
+      this.mark = null;   // { index, box: [x0, y0, x1, y1] in 1/10000 of the width and height of the page }
+      this.frame = Object.assign(document.createElement("div"), { className: "iiif-mark", hidden: true });
+      this.stage.append(this.frame);
       this.bind();
     }
 
@@ -289,8 +293,10 @@
       this.img.hidden = !!text;
     }
 
-    async load(manifestUrl, start = 1) {
+    async load(manifestUrl, start = 1, at = null) {
       this.pages = [];
+      this.mark = null;
+      this.frame.hidden = true;
       this.shown = null;
       this.fetched.clear();
       this.part("thumbs").replaceChildren();
@@ -315,7 +321,9 @@
       this.input.max = this.pages.length;
       this.thumbs();
       this.zoom = 1;
+      if (at) this.mark = { index: start - 1, box: at };
       this.go(Math.min(Math.max(start, 1), this.pages.length) - 1, true);
+      if (at) this.toMark();
       return true;
     }
 
@@ -389,6 +397,14 @@
       this.stage.classList.remove("turning");
     }
 
+    // the framed place in the middle, and large enough to be seen (36px)
+    toMark() {
+      const [x0, y0, x1] = this.mark.box, y1 = this.mark.box[3], width = this.img.getBoundingClientRect().width * (x1 - x0) / 10000;
+      if (!(width > 0)) return;
+      if (width < 36) this.resize(36 / width, null, null, [(x0 + x1) / 20000, (y0 + y1) / 20000]);
+      this.show();
+    }
+
     setZoom(z, x, y) {
       if (!this.pages.length) return;
       this.turned();
@@ -421,6 +437,12 @@
       this.img.style.width = `${w}px`;
       this.img.style.height = `${h}px`;
       this.stage.classList.toggle("zoomed", this.zoom > 1);
+      const here = this.mark?.index === this.index;
+      this.frame.hidden = !here;
+      if (here) {
+        const [x0, y0, x1, y1] = this.mark.box, left = this.img.offsetLeft, top = this.img.offsetTop;
+        this.frame.style.cssText = `left:${left + w * x0 / 10000}px;top:${top + h * y0 / 10000}px;width:${w * (x1 - x0) / 10000}px;height:${h * (y1 - y0) / 10000}px`;
+      }
       this.root.querySelector('[data-act="zoom-out"]').disabled = this.zoom === 1;
       this.root.querySelector('[data-act="zoom-in"]').disabled = this.zoom >= this.maxZoom(page) - .01;
     }

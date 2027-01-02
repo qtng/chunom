@@ -313,11 +313,14 @@
     $("source").replaceChildren(el("h2", { class: "h6 mb-3" }, t("Source and licence", "Nguồn và giấy phép")), dl);
   }
 
+  // the place framed on a page: #p=<page>&at=x0,y0,x1,y1 (1/10000 of its width and height); from the popup of a character
+  let framed = null;   // { item, page, at }
   function state(page) {
     const p = new URLSearchParams(location.search);
     p.set("work", work.id);
     if (work.items.length > 1) p.set("item", item.id); else p.delete("item");
-    history.replaceState(null, "", `?${p}${page > 1 ? `#p=${page}` : ""}`);
+    const at = framed && framed.item === item.id && framed.page === page ? `&at=${framed.at.join(",")}` : "";
+    history.replaceState(null, "", `?${p}${page > 1 || at ? `#p=${page}${at}` : ""}`);
     textLink(page);
   }
 
@@ -327,7 +330,7 @@
     renderSource();
     state(page);
     shelfLink();
-    await viewer.load(item.digital.iiif_manifest, page);
+    await viewer.load(item.digital.iiif_manifest, page, framed && framed.item === item.id && framed.page === page ? framed.at : null);
   }
 
   function renderWork() {
@@ -388,7 +391,10 @@
     $("overview").addEventListener("click", e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
     document.addEventListener("langchange", () => { renderWork(); renderSummary(); renderCopies(); renderSource(); });
     loadShelf();
-    await showItem(params.get("item"), page);
+    const at = (location.hash.match(/at=(\d+),(\d+),(\d+),(\d+)/) || []).slice(1).map(Number), copy = params.get("item") || work.items[0].id;
+    if (at.length) framed = { item: copy, page, at };
+    await showItem(copy, page);
+    if (at.length) $("viewer").scrollIntoView({ block: "start" });
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();

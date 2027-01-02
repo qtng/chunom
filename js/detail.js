@@ -22,7 +22,7 @@ const adminSession = () => {
   try { const s = JSON.parse(localStorage.getItem('sb-kfgqhhmdzboszpwsqkxt-auth-token')); return s?.user?.app_metadata?.is_admin === true ? s : null; } catch { return null; }
 };
 // the characters in scanned Nôm books: chars/<code>.json ({ c, n, works: { work: places }, sheets: [[[work, page, box, sure, star], …], …] }), one sprite a sheet
-// (chars/<code>-<1…>.webp, cells of 64 px, 10 a row), works.json (titles and sources); <code> = the code points in hex, joined by "-"; no file = no finds
+// (chars/<code>-<1…>.webp, cells of 64 px, 10 a row), works.json (titles, ids of the catalogue), page = canvas of the copy, box in 1/10000; <code> = the code points in hex, joined by "-"; no file = no finds
 const CDN_SCANS = 'https://cdn.qatt.org/nom-index/';
 const BONET_OFFSET = 39, BONET_WIDTH = 1422;   // as in dict/dictionaries.js: image number = page + offset; the boxes of bonet-checked.json are in pixels of a page 1422 wide
 // the dictionaries whose page of a character is shown as a link (no picture of the page): key of dict-refs.json (the sync, from the database) -> name and address
@@ -986,7 +986,7 @@ class ChunomDetail {
   // of the dictionary entries: the glyphs and the reading, a click opens their details; the first 24, the rest behind "Show all"
   // The variants of a character and similar characters (admins only for now): found from its IDS by js/variants.js. Sure ones are variants;
   // the likely and possible ones are "similar characters", the readings most alike first (the readings of the dictionary entries and the IME).
-  /** The character in the scanned Nôm books: a few places (marked ones first, then one of each book in turn), a button shows all, by book; a click opens the page (dict/scan.html). */
+  /** The character in the scanned Nôm books: a few places (marked ones first, then one of each book in turn), a button shows all, by book; a click opens the page in the scan viewer (catalog/view.html). */
   static #scanWorks = null;
   async renderScans(box, mainNom, text) {
     const code = [...text].map(c => c.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')).join('-');
@@ -998,8 +998,9 @@ class ChunomDetail {
     const t = (en, vi) => window.Lang ? Lang.t(en, vi) : en, SIZE = 46, SHOWN = 8;   // SIZE: a cell of the sprite as shown (inside the border)
     const places = d.sheets.flatMap((sheet, s) => sheet.map(([work, page, at, sure, star], i) => ({ work, page, at, sure, star, i, sheet: s + 1, cols: Math.min(10, sheet.length) })));
     const name = key => { const w = works[key]; return w ? w.title + (w.year ? `, ${w.year}` : '') : key; };
+    const link = ({ work, page, at }) => { const w = works[work]; return w && page ? `${SITE}chunom/catalog/view.html?work=${w.work}&item=${w.item}#p=${page}&at=${at.join(',')}` : null; };
     const item = p => el('a', {
-      className: `s-item${p.sure ? '' : ' unsure'}${p.star ? ' star' : ''}`, href: `${SITE}chunom/dict/scan.html#${p.work}/${p.page}@${p.at.join(',')}`,
+      className: `s-item${p.sure ? '' : ' unsure'}${p.star ? ' star' : ''}`, href: link(p),
       title: `${name(p.work)}${p.sure ? '' : ` (${t('uncertain', 'chưa chắc')})`}`, 'aria-label': `${text}: ${name(p.work)}`,
       style: `background-image:url("${CDN_SCANS}chars/${code}-${p.sheet}.webp");background-size:${p.cols * SIZE}px auto;background-position:${-(p.i % 10) * SIZE}px ${-Math.floor(p.i / 10) * SIZE}px`,
     });
